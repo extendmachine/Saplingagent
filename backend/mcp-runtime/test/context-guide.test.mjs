@@ -56,6 +56,11 @@ test('an exact customer service is found through its existing public docs and ca
   const feature = await findProjectContext(root, 'front/features/notes');
   assert.equal(feature.matches[0].service, 'front/features/notes');
   assert.equal(feature.matches[0].excerptUnavailable, true);
+  await fs.mkdir(path.join(root, 'front/features/实验记录'));
+  await fs.writeFile(path.join(root, 'front/features/实验记录/README.md'), '# 实验记录\n\n实验记录项目说明。\n');
+  const chinese = await findProjectContext(root, '检查 front/features/实验记录 的组件');
+  assert.equal(chinese.matches[0].document, 'front/features/实验记录/README.md');
+  assert.match(chinese.excerpts[0].content, /实验记录项目说明/);
   await fs.writeFile(contract, '# Notes contract\n\nUpdated interface.\n');
   assert.match((await findProjectContext(root, request)).excerpts[0].content, /Updated interface/);
 });

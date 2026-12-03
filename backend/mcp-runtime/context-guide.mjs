@@ -83,11 +83,12 @@ async function excerpt(root, relative, terms, aliases) {
   }
 }
 
-async function customRoutes(root, topic) {
+async function customRoutes(root, request) {
   // Probe names supplied in the request. Never enumerate or descend a source tree.
-  const paths = [...topic.matchAll(/(?:backend|front\/features)\/([a-z0-9][a-z0-9_-]{1,63})(?![a-z0-9_-])/g)].map(match => match[1]);
-  const words = topic.match(/[a-z0-9][a-z0-9_-]{1,63}/g) || [];
-  const names = [...new Set([...paths, ...words])].slice(0, 10);
+  const paths = [...request.matchAll(/(?:backend|front\/features)\/([\p{L}\p{N}][\p{L}\p{N}_-]{0,63})(?![\p{L}\p{N}_-])/gu)];
+  const explicit = new Set(paths.map(match => match[0]));
+  const words = request.match(/[\p{L}\p{N}][\p{L}\p{N}_-]{0,63}/gu) || [];
+  const names = [...new Set([...paths.map(match => match[1]), ...words])].slice(0, 10);
   const routes = await Promise.all(names.flatMap(name => ['backend', 'front/features'].map(async prefix => {
     const directory = prefix + '/' + name;
     if (directory === 'backend/features' || services.some(service => service.source.startsWith(directory + '/'))) return null;
@@ -95,7 +96,7 @@ async function customRoutes(root, topic) {
     const docs = ['CONTRACT.md', 'SERVICE.md', 'README.md'].map(file => directory + '/' + file);
     const available = await Promise.all(docs.map(file => publicPath(root, file, 'file')));
     const source = docs[available.findIndex(Boolean)] || null;
-    return { service: directory, entries: [directory + '/'], source, terms: [name], score: mentions(topic, directory) ? 100 : 35 };
+    return { service: directory, entries: [directory + '/'], source, terms: [normalized(name)], score: explicit.has(directory) ? 100 : 35 };
   })));
   return routes.filter(Boolean);
 }
@@ -111,7 +112,7 @@ export async function findProjectContext(root, request) {
     const named = mentions(topic, service.service) || entries.some(entry => mentions(topic, entry));
     return [{ ...service, terms, score: (named ? 60 : 0) + specificity + Math.min(5, terms.length - 1) }];
   });
-  matches.push(...await customRoutes(projectRoot, topic));
+  matches.push(...await customRoutes(projectRoot, request));
   const byDocument = new Map();
   for (const match of matches.sort((a, b) => b.score - a.score)) {
     const key = match.source || match.service;
