@@ -476,14 +476,14 @@
     },
     {
       "path": "kernel/engines/providers/grok.mjs",
-      "sha256": "d759955c321d018b46cc0b7737b88f25298a4114b67a4efc916ea146122164ee",
-      "bytes": 15932,
+      "sha256": "aa8d4a4decdc0659d44a676976ef955b274ba3c099af2d722ec0267249a1d9f6",
+      "bytes": 16052,
       "executable": false
     },
     {
       "path": "kernel/engines/providers/opencode.mjs",
-      "sha256": "992db4a897dc5c0c4bdcf9ab05155c892e9ad3e9e695993538a9babe1f6d673f",
-      "bytes": 17432,
+      "sha256": "260e93d394e8c3f8bc43a8e68d3df181053a6a6b81568adf9d94fe8f77249d4c",
+      "bytes": 18255,
       "executable": false
     },
     {
@@ -518,8 +518,8 @@
     },
     {
       "path": "kernel/engines/shared-ai.mjs",
-      "sha256": "aa219ee8a67d617fd54d0b84db624f9d9d622ab5e196aa55cf419ea0417b05bb",
-      "bytes": 3539,
+      "sha256": "92c77eb6f1e0f32b84928b99bf3a771adfb09d6c40b611946872b05d4af1f8ac",
+      "bytes": 4155,
       "executable": false
     },
     {
@@ -548,8 +548,8 @@
     },
     {
       "path": "kernel/engines/test/configured-engine.test.mjs",
-      "sha256": "c380ad77b46fdba8ace74841ef8c802bae608833338ca5daa2ebce3eea50b27b",
-      "bytes": 11245,
+      "sha256": "3de44d7561ed0bb24b992e5f569000d899cc27e52df545784f8c27c6dc78679e",
+      "bytes": 13527,
       "executable": false
     },
     {
@@ -1328,8 +1328,8 @@
     },
     {
       "path": "kernel/services/ai-config/shared.mjs",
-      "sha256": "988c1d61be41078392ccbca23e5e4fc82f7ee71eec9e51f9b6c6cf9233ab5d10",
-      "bytes": 5862,
+      "sha256": "ec09a940e740eba9937c022702ae0e4ec1f964286b0d26a35ea4034683876292",
+      "bytes": 5946,
       "executable": false
     },
     {
@@ -1418,8 +1418,8 @@
     },
     {
       "path": "kernel/services/ai-manager/accounts.mjs",
-      "sha256": "7f3c7f120fcbd00515e706488c310148506949dd03e6805da598bc3c1ac25d7b",
-      "bytes": 16493,
+      "sha256": "bfa1511935e36757e711e7c5bbb47b3483a1316df0f2ede3d8b4cef15ea0423a",
+      "bytes": 16291,
       "executable": false
     },
     {
@@ -1430,8 +1430,8 @@
     },
     {
       "path": "kernel/services/ai-manager/codex-login.mjs",
-      "sha256": "cdef746492027d1d3d614bbefa64d5e7878354e5618e66d167c73370f333ed29",
-      "bytes": 13835,
+      "sha256": "28316cd6c5d56194ecadac9f024ac4aaf0d4b187addf6eff8d36dba8931eb506",
+      "bytes": 13894,
       "executable": false
     },
     {
@@ -1484,8 +1484,8 @@
     },
     {
       "path": "kernel/services/ai-manager/test/accounts.test.mjs",
-      "sha256": "3f8d723e6e6ae3a3fdb36e53e6a1f286aa1e51174b86c0b4fa5cfe15062533eb",
-      "bytes": 15851,
+      "sha256": "3fffd2e3e0dd1df4cc82d750e9d1b47aeb57f7dd8e9a7dc7216cacda1c35557f",
+      "bytes": 16508,
       "executable": false
     },
     {

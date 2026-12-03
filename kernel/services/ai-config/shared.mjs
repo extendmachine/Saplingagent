@@ -91,6 +91,7 @@ export class SharedAIConfiguration {
     return publicAccounts(await this.call(method, args));
   }
   async login(method = 'getCodexLogin', args = {}) {
+    if (method !== 'startCodexLogin' && !this.ownsSignIn) return { phase: 'idle' };
     const result = await this.call(method, args);
     const phase = loginPhases.has(result?.phase) ? result.phase : 'failed';
     if (method === 'startCodexLogin') this.ownsSignIn = activeLogin.has(phase);

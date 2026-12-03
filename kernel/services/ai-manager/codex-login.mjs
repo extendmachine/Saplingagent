@@ -248,8 +248,9 @@ export function createCodexLogin({ store, fetchImpl, now }) {
 
   async function start(options) {
     if (closed) throw accountError('SHARED_AI_LOGIN_UNAVAILABLE', 'The shared AI manager is shutting down.', 503);
-    if (current.phase === 'pending' || current.phase === 'completing') return snapshot();
-    if (starting) return starting;
+    if (starting || current.phase === 'pending' || current.phase === 'completing') {
+      throw accountError('LOGIN_BUSY', 'A shared ChatGPT sign-in is already running.', 409);
+    }
     current = { phase: 'starting' };
     starting = begin(options).catch(error => {
       current = { phase: 'failed', code: error.code || 'SHARED_AI_LOGIN_UNAVAILABLE', message: 'Could not start sign-in. Try again.' };

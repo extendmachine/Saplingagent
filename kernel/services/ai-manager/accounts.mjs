@@ -131,7 +131,7 @@ export function createAccounts({ home, sourceHome = os.homedir(), env = process.
   const sources = discoverySources(sourceHome, env);
   const refreshing = new Map();
   const rotated = new Map();
-  let discoveryTask, sourceTask, recentlyChecked, initiallyDiscovered = false;
+  let discoveryTask, sourceTask, recentlyChecked;
 
   function inspect(force = false) {
     if (sourceTask) return sourceTask;
@@ -148,11 +148,7 @@ export function createAccounts({ home, sourceHome = os.homedir(), env = process.
     };
   }
 
-  async function list() {
-    if (!initiallyDiscovered) return discover();
-    const [data, found] = await Promise.all([store.read(), inspect()]);
-    return publicState(data, found);
-  }
+  const list = () => discover({ force: false });
 
   async function discover({ force = true } = {}) {
     if (discoveryTask) return discoveryTask;
@@ -198,7 +194,6 @@ export function createAccounts({ home, sourceHome = os.homedir(), env = process.
         }
         return changed;
       });
-      initiallyDiscovered = true;
       return publicState(data, found);
     })().finally(() => { discoveryTask = null; });
     return discoveryTask;

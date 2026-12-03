@@ -43,6 +43,18 @@ export function sharedProviderId(account) {
   return `sapling-shared-${account.id}`;
 }
 
+export async function availableSharedAI(accounts, prepare) {
+  const results = await Promise.allSettled(accounts.map(prepare));
+  return results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+}
+
+export function redactCredentialError(error, secrets) {
+  if (typeof error?.message !== 'string') return error;
+  let message = error.message;
+  for (const secret of secrets) if (typeof secret === 'string' && secret) message = message.replaceAll(secret, '[redacted]');
+  return message === error.message ? error : Object.assign(new Error(message), { code: error.code, status: error.status });
+}
+
 export async function resolveSharedAI(lease, account) {
   const result = await lease.call('resolve', { id: account.id, engine: account.engine });
   const resolved = result?.account;

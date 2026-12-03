@@ -7,7 +7,7 @@ import { kernelStatus } from '../../kernel/contracts/kernel.mjs';
 import { readConnections,defaultSelection,codexConnection,codexCredentialStatus,claudeProviderProfile,openCodeProviderConfig } from '../../kernel/contracts/ai-configuration.mjs';
 import { grokProviderId } from '../../kernel/contracts/grok-auth.mjs';
 import { openAIManager } from '../../kernel/services/ai-manager/client.mjs';
-import { sharedAILease,sharedProviderId,resolveSharedAI,sharedCodexConnection } from '../../kernel/engines/shared-ai.mjs';
+import { sharedAILease,sharedProviderId,resolveSharedAI,sharedCodexConnection,availableSharedAI,redactCredentialError } from '../../kernel/engines/shared-ai.mjs';
 import { createDrainGate } from '../../kernel/contracts/runtime-drain.mjs';
 import { attachmentIds, attachmentSummary, ATTACHMENT_JSON_BYTES } from '../../contracts/attachments.mjs';
 import http from 'node:http';
@@ -102,7 +102,12 @@ export async function createAgentServer({ root = process.env.SEED_ROOT || defaul
   const recovery = await terminalRecovery(root);
   const shared = !externalOnly && connectSharedAI ? sharedAILease(connectSharedAI) : null;
   let sharedState;
-  try { sharedState = await shared?.call('list'); }
+  try {
+    sharedState = await shared?.call('list').catch(error => {
+      if (error.code !== 'AI_MANAGER_DISCONNECTED') throw error;
+      return shared.call('list');
+    });
+  }
   catch (error) { await log('shared_ai_unavailable', { code: error.code || 'AI_MANAGER_UNAVAILABLE' }); }
   const sharedAccounts = sharedState?.accounts || [];
   const sharedDefault = connections.activeId ? null : sharedAccounts.find(account => account.id === sharedState?.defaultId);
@@ -110,18 +115,22 @@ export async function createAgentServer({ root = process.env.SEED_ROOT || defaul
   const configuredSelection = sharedDefault && sharedDefault.engine !== 'codex'
     ? { engine: sharedDefault.engine, providerId: sharedDefault.engine === 'grok' ? grokProviderId : sharedProviderId(sharedDefault), modelId: sharedDefault.engine === 'grok' ? 'auto' : sharedDefault.model }
     : defaultSelection(connections);
-  const sharedCodex = selectedConnection?.engine === 'codex' && selectedConnection !== sharedDefault ? null
-    : (sharedDefault?.engine === 'codex' ? sharedDefault : sharedAccounts.find(account => account.engine === 'codex' && account.status === 'ready'));
+  const savedCodex = !externalOnly && (await codexCredentialStatus(root).catch(() => ({ saved: false }))).saved;
+  const sharedCodex = sharedDefault?.engine === 'codex' ? sharedDefault
+    : selectedConnection?.engine === 'codex' || savedCodex ? null
+      : sharedAccounts.find(account => account.engine === 'codex' && account.status === 'ready');
   const sharedGrok = sharedDefault?.engine === 'grok' ? sharedDefault : !connections.profiles.some(profile => profile.engine === 'grok') && sharedAccounts.find(account => account.engine === 'grok');
   const sharedClaude = sharedAccounts.filter(account => account.engine === 'claude' && account.kind === 'api');
   const sharedOpenCode = sharedAccounts.filter(account => account.engine === 'opencode' && account.kind === 'api');
   const grokConfigured = Boolean(sharedGrok) || connections.profiles.some(profile => profile.engine === 'grok');
   let rpc, codexCredentialVersion, startup, openCodeStartup, claudeStartup, grokStartup, shutdown, closing = false, gitSwitching = false, pendingChats = 0, lastStart = 0;
+  const codexSecrets = new WeakMap();
+  const safeCodexError = (error, client = rpc) => redactCredentialError(error, codexSecrets.get(client) || []);
   const preparing=new AbortController();
   const prepareEngine=engine=>prepareProviderTools(root,[engine],{signal:preparing.signal});
   const managedTools=hasTooling(root);
   const probeDefault=engine=>!managedTools||engine===configuredSelection.engine;
-  const canStartOptionalCodex = !externalOnly && configuredSelection.engine !== 'codex' && (Boolean(sharedCodex) || (await codexCredentialStatus(root).catch(()=>({saved:false}))).saved);
+  const canStartOptionalCodex = !externalOnly && configuredSelection.engine !== 'codex' && (Boolean(sharedCodex) || savedCodex);
   let status = { ready: false, authenticated: false, provider: 'Codex App Server', model: '', skills: [], mcp: { ready: false, tools: [] }, permissions };
   let openCodeStatus = { id: 'opencode', label: 'OpenCode', ready: false, authenticated: false, providers: [], error: null };
   let claudeStatus = { id: 'claude', label: 'Claude Agent', ready: false, authenticated: false, providers: [], error: null };
@@ -356,7 +365,7 @@ export async function createAgentServer({ root = process.env.SEED_ROOT || defaul
       } else if (item?.type === 'reasoning') broadcast(run.session.id, { type: 'status', label: 'Thinking…' });
     } else if (message.method === 'turn/completed') {
       const state = ['completed', 'interrupted', 'failed'].includes(p.turn?.status) ? p.turn.status : 'failed';
-      await finish(run, run.abortError ? 'failed' : state, run.abortError || (state === 'failed' ? new Error(p.turn?.error?.message || 'Model execution failed. Please try again') : undefined));
+      await finish(run, run.abortError ? 'failed' : state, run.abortError || (state === 'failed' ? safeCodexError(new Error(p.turn?.error?.message || 'Model execution failed. Please try again')) : undefined));
     } else if (message.method === 'error') broadcast(run.session.id, { type: 'status', label: p.willRetry ? 'Retrying model connection…' : 'Handling model error…' });
   }
   function serverRequest(message) {
@@ -398,10 +407,10 @@ export async function createAgentServer({ root = process.env.SEED_ROOT || defaul
     port: Number(process.env.SEED_OPENCODE_PORT || config.openCodePort || 4315),
     mcpEnv: sharedMcpEnv,
     instructions,
-    ...(sharedOpenCode.length ? { sharedProviders: async () => Object.fromEntries(await Promise.all(sharedOpenCode.map(async account => {
+    ...(sharedOpenCode.length ? { sharedProviders: async () => Object.fromEntries(await availableSharedAI(sharedOpenCode, async account => {
       const credential = await resolveSharedAI(shared, account);
       return [sharedProviderId(account), openCodeProviderConfig(account, credential.apiKey)];
-    }))) } : {}),
+    })) } : {}),
     onDisconnect: error => {
       openCodeStatus = { ...openCodeStatus, ready: false, error: safeError(error) };
       if (!closing) for (const run of active.values()) if (run.session?.engine === 'opencode') finish(run, 'failed', error).catch(() => {});
@@ -410,7 +419,7 @@ export async function createAgentServer({ root = process.env.SEED_ROOT || defaul
   });
   const claude = new ClaudeProviderClass({ root, mcpEnv: sharedMcpEnv, instructions, onEvent: providerEvent,
     ...(sharedClaude.length ? {
-      sharedProfiles: () => Promise.all(sharedClaude.map(sharedClaudeProfile)),
+      sharedProfiles: () => availableSharedAI(sharedClaude, sharedClaudeProfile),
       sharedProfileForTurn: id => sharedClaudeProfile(sharedClaude.find(account => sharedProviderId(account) === id)),
     } : {}),
   });
@@ -495,6 +504,7 @@ export async function createAgentServer({ root = process.env.SEED_ROOT || defaul
       const env = { ...process.env, ...connection.env, CODEX_HOME: path.join(root, 'local-secrets/codex'), SEED_ROOT: root, ...sharedMcpEnv };
       if (account) for (const key of ['OPENAI_API_KEY', 'CODEX_API_KEY', 'CODEX_ACCESS_TOKEN']) delete env[key];
       rpc = client = new AppServerClass({ cwd: root, ...(hasTooling(root)?{command:codexBinary(root)}:{}), env, args });
+      if (account) codexSecrets.set(client, Object.values(connection.env));
       codexCredentialVersion = account ? sharedCodexVersion(account) : null;
       client.on('notification', message => { if (rpc === client) notification(message).catch(error => log('notification_error', { code: error.code || 'INTERNAL' })); });
       client.on('request', message => { if (rpc === client) Promise.resolve(serverRequest(message)).catch(() => log('server_request_error')); });
@@ -510,7 +520,11 @@ export async function createAgentServer({ root = process.env.SEED_ROOT || defaul
       else if (!status.mcp.ready) status.error = 'Saplingagent MCP tools are not ready';
       else delete status.error;
       await log('agent_ready', { model: status.model, authenticated: status.authenticated, tools: status.mcp.tools.length, sandbox: initialThread.sandbox.type, approvalPolicy: initialThread.approvalPolicy });
-    })().catch(async error => { if (!client || rpc === client) { status.ready = false; status.error = safeError(error); await (client || previous)?.close(); } throw error; }).finally(() => { startup = null; });
+    })().catch(async error => {
+      const clean = safeCodexError(error, client);
+      if (!client || rpc === client) { status.ready = false; status.error = safeError(clean); await (client || previous)?.close(); }
+      throw clean;
+    }).finally(() => { startup = null; });
     return startup;
   }
   async function refreshCodexModels() {
@@ -694,7 +708,13 @@ export async function createAgentServer({ root = process.env.SEED_ROOT || defaul
       } finally { turnReady(); }
       if (!currentRun(run)) return;
       if (run.cancelRequested) await interrupt(run);
-    } catch (error) { if (!currentRun(run)) return; if (run.turnId || run.startUnknown) await abortRun(run, run.startUnknown ? undefined : error); else if (run.cancelRequested) await finishStopped(); else await finish(run, 'failed', error); }
+    } catch (error) {
+      if (!currentRun(run)) return;
+      const clean = safeCodexError(error, run.codexClient || rpc);
+      if (run.turnId || run.startUnknown) await abortRun(run, run.startUnknown ? undefined : clean);
+      else if (run.cancelRequested) await finishStopped();
+      else await finish(run, 'failed', clean);
+    }
   }
   function runtimeContext(preferences, run, engineLabel) {
     const files = (run.attachments || []).map(value => ({ name: value.name, contentType: value.contentType, size: value.size, path: path.resolve(root, value.path) }));

@@ -117,6 +117,18 @@ test('a shared API credential cannot be rebound to another endpoint or replaced 
   await assert.rejects(accounts.setDefault({ id: 'unknown' }), { code: 'SHARED_AI_ACCOUNT_NOT_FOUND' });
 });
 
+test('a new project can discover a newly signed-in source while the manager is already running', async t => {
+  let clock = Date.now();
+  const { accounts, sourceHome } = await fixture(t, { now: () => clock });
+  assert.deepEqual((await accounts.list()).accounts, []);
+  await put(path.join(sourceHome, '.grok', 'auth.json'), grok('recent-local-login', clock, clock + 120_000));
+  clock += 1001;
+  const state = await accounts.list();
+  assert.equal(state.discovery.grok, true);
+  assert.equal(state.accounts.length, 1);
+  assert.equal(state.defaultId, state.accounts[0].id);
+});
+
 test('inherited per-project provider paths resolve only through eligible user sources', async t => {
   const { directory, home, sourceHome } = await fixture(t);
   const isolated = path.join(directory, 'project', 'local-secrets');
@@ -194,6 +206,7 @@ test('official ChatGPT sign-in validates PKCE and claims, then concurrently refr
   const oauth = oauthFixture(() => clock);
   const { accounts, home, optionsForManager } = await fixture(t, { now: () => clock, fetchImpl: oauth.fetchImpl });
   const started = await accounts.startCodexLogin();
+  await assert.rejects(accounts.startCodexLogin(), { code: 'LOGIN_BUSY' });
   assert.equal(started.phase, 'pending');
   const params = oauth.authorize(started.authUrl);
   assert.equal(new URL(started.authUrl).origin, 'https://auth.openai.com');
