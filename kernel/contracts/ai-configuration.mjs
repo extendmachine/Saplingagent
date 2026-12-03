@@ -1,5 +1,6 @@
 import {ensureNativeConfigurationCommitted} from './configuration-write.mjs';
 import {connectionsFile,codexAuthFile,withConfigurationSnapshot,readConfigurationFiles} from './configuration-transaction.mjs';
+import {grokAccountId,grokProviderId,grokAccountStatus} from './grok-auth.mjs';
 import path from 'node:path';
 export const connectionsPath = root => path.join(root, 'local-secrets/ai-config/connections.json');
 export const credentialPath = (root, id) => {
@@ -7,7 +8,10 @@ export const credentialPath = (root, id) => {
   return path.join(root, 'local-secrets/api-keys', `ai-${id}.json`);
 };
 function validProfile(profile) {
-  if (!profile || !/^[a-z0-9-]{1,80}$/.test(profile.id) || !['codex','opencode','claude'].includes(profile.engine) || !['api','chatgpt','subscription'].includes(profile.kind) || typeof profile.label !== 'string' || !profile.label.trim() || profile.label.length > 80 || /[\x00-\x1f\x7f]/.test(profile.label)) return false;
+  if (!profile || !/^[a-z0-9-]{1,80}$/.test(profile.id) || typeof profile.label !== 'string' || !profile.label.trim() || profile.label.length > 80 || /[\x00-\x1f\x7f]/.test(profile.label)) return false;
+  if (profile.engine === 'grok' || profile.kind === 'grok-account' || profile.id === grokAccountId)
+    return profile.engine === 'grok' && profile.kind === 'grok-account' && profile.id === grokAccountId && Object.keys(profile).every(key => ['id','label','engine','kind'].includes(key));
+  if (!['codex','opencode','claude'].includes(profile.engine) || !['api','chatgpt','subscription'].includes(profile.kind)) return false;
   if (profile.kind === 'chatgpt') return profile.engine === 'codex';
   if (profile.kind === 'subscription') return profile.engine === 'claude' && ['protocol','baseUrl','noAuth','contextWindow','maxOutput','apiKey','oauthToken'].every(key => !Object.hasOwn(profile,key)) && typeof profile.model === 'string' && Boolean(profile.model.trim()) && profile.model.length <= 240 && !/[\x00-\x1f\x7f]/.test(profile.model);
   if (!['chat','responses','anthropic'].includes(profile.protocol) || (profile.engine === 'codex' && profile.protocol !== 'responses') || (profile.engine === 'claude' && profile.protocol !== 'anthropic') || typeof profile.noAuth !== 'boolean' || typeof profile.model !== 'string' || !profile.model.trim() || profile.model.length > 240 || /[\x00-\x1f\x7f]/.test(profile.model)) return false;
@@ -30,6 +34,7 @@ function parseConnections(bytes) {
 }
 export function defaultSelection(connections) {
   const profile = connections.profiles.find(p => p.id === connections.activeId);
+  if (profile?.engine === 'grok') return {engine:'grok', providerId:grokProviderId, modelId:'auto'};
   return profile && profile.engine !== 'codex' ? { engine: profile.engine, providerId: `sapling-${profile.id}`, modelId: profile.model } : { engine: 'codex', providerId: null, modelId: null };
 }
 const unavailable = () => Object.assign(Error('A saved AI credential is unavailable. Reconfigure that scheme in the setup page.'), {code:'CREDENTIAL_UNAVAILABLE'});
@@ -65,7 +70,7 @@ export function withAIConnections(root, query, revision) {
   return withConfigurationSnapshot(root, async readFile => {
     const data = parseConnections(await readFile(connectionsFile));
     if (revision !== undefined && data.revision !== revision) throw changed();
-    return query(data, profile => secretFor(readFile,profile), () => accountStatus(readFile));
+    return query(data, profile => secretFor(readFile,profile), () => accountStatus(readFile), () => grokAccountStatus(readFile));
   });
 }
 

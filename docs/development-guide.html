@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saplingagent development guide</title>
+  <style>
+    :root { color-scheme: light; --ink: #192b24; --muted: #446055; --accent: #206148; --paper: #fff; --canvas: #f5f7f2; --line: #d7e4da; --tint: #eaf3e9; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 1rem/1.6 system-ui, sans-serif; }
+    a { color: var(--accent); text-underline-offset: 0.18em; }
+    a:hover { text-decoration-thickness: 0.13em; }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 0.15em; }
+    .frame { width: min(100% - 3rem, 72rem); margin-inline: auto; }
+    .site-header { position: sticky; z-index: 1; top: 0; border-bottom: 1px solid var(--line); background: var(--paper); }
+    [id] { scroll-margin-top: 4.65rem; }
+    .top-nav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; min-height: 4rem; padding-block: 0.5rem; }
+    .brand { font-weight: 750; text-decoration: none; }
+    .language { display: flex; gap: 0.25rem; }
+    .language a { padding: 0.3rem 0.55rem; border-radius: 0.4rem; color: var(--muted); text-decoration: none; }
+    .language a[aria-current="true"] { background: var(--tint); color: var(--ink); font-weight: 650; }
+    main { padding-block: clamp(2rem, 6vw, 5rem); }
+    article { min-width: 0; }
+    article:not([hidden]) + article:not([hidden]) { margin-top: 4rem; }
+    [hidden] { display: none !important; }
+    h1, h2, h3, h4, p { margin: 0; }
+    h1 { max-width: 22ch; font-size: clamp(2rem, 5.5vw, 3.7rem); line-height: 1.1; letter-spacing: -0.035em; }
+    [lang="zh-CN"] h1 { max-width: none; letter-spacing: 0; }
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.25; letter-spacing: -0.02em; }
+    h3, h4 { font-size: 1.08rem; line-height: 1.4; }
+    .lead { margin-top: 0.85rem; max-width: 62ch; font-size: 1.1rem; color: var(--muted); }
+    .sections, .doc-links { display: flex; flex-wrap: wrap; gap: 0.35rem 1.05rem; padding: 0; list-style: none; }
+    .sections { margin: 1rem 0 0; }
+    section { margin-top: clamp(2.2rem, 6vw, 4rem); }
+    section > p, section > ul, section > ol { margin-top: 0.85rem; max-width: 76ch; }
+    section > ul, section > ol { padding-inline-start: 1.35rem; margin-bottom: 0; }
+    section > ul > li + li, section > ol > li + li { margin-top: 0.55rem; }
+    .guide-block { background: var(--tint); border: 1px solid var(--line); padding: clamp(1rem, 4vw, 1.6rem); border-radius: 0.75rem; }
+    .group { margin-top: 1.5rem; }
+    .group-title { margin-bottom: 0.7rem; color: var(--muted); }
+    .group > p { margin-top: 0.75rem; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    .service { min-width: 0; display: grid; grid-template-rows: auto auto 1fr auto; gap: 0.35rem; padding: 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: 0.65rem; }
+    .path { color: var(--muted); }
+    code { font: 0.88em/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+    .doc-links { margin: 0.25rem 0 0; font-size: 0.89rem; }
+    pre { max-width: 76ch; margin: 0.95rem 0 0; padding: 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: 0.55rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .troubleshoot { margin: 0.9rem 0 0; }
+    .troubleshoot > div { padding-block: 0.75rem; border-bottom: 1px solid var(--line); }
+    .troubleshoot dt { font-weight: 700; }
+    .troubleshoot dd { margin: 0.25rem 0 0; max-width: 76ch; }
+    @media (max-width: 44rem) {
+      .frame { width: calc(100% - 2rem); }
+      .grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media print {
+      .site-header, .sections { display: none; }
+      section { margin-top: 1.5rem; }
+      .service { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="frame top-nav">
+      <a class="brand" href="index.html">Saplingagent</a>
+      <nav class="language" aria-label="Language / 语言">
+        <a href="#en" lang="en" data-language="en">English</a>
+        <a href="#zh" lang="zh-CN" data-language="zh">简体中文</a>
+      </nav>
+    </div>
+  </header>
+  <main class="frame">
+    <article id="en" lang="en">
+      <header>
+        <h1>Develop your Saplingagent app</h1>
+        <p class="lead">Find the right files, give your AI a focused task, and check the result before building further.</p>
+        <nav aria-label="On this page">
+          <ul class="sections">
+            <li><a href="#en-start">Before an edit</a></li>
+            <li><a href="#en-services">Service map</a></li>
+            <li><a href="#en-example">Add a Notes feature</a></li>
+            <li><a href="#en-recovery">Troubleshoot and recover</a></li>
+          </ul>
+        </nav>
+      </header>
+
+      <section id="en-start" class="guide-block">
+        <h2>Before an edit</h2>
+        <ol>
+          <li><strong>Define what should change.</strong> Name the feature or failing behavior and say how you will tell it works. Ordinary features start in application files and use existing chat, storage and startup interfaces where appropriate. Use the kernel contracts for planned changes to setup, launch, AI connections or platform behavior.</li>
+          <li><strong>Find the owning service.</strong> Ask the AI to read <a href="../AGENTS.md">AGENTS.md</a> and <a href="../rules/README.md">project rules</a>, then the relevant <code>SERVICE.md</code> and <code>CONTRACT.md</code>. Before changing a public interface, trace its callers and preserve supported requests and saved data.</li>
+          <li><strong>Verify the affected path.</strong> Ask for the files changed, the checks that actually ran and any remaining issues. For an API change, update the service contract and <a href="api-interfaces.html">API reference</a> together.</li>
+        </ol>
+        <p>In the built-in chat, ask the AI to call <code>project_context({ topic: "workspace" })</code>. A focused result suggests paths for up to two services and includes short excerpts from up to two public documents, with their names. For custom code, use the exact directory name under <code>backend/</code> or <code>front/features/</code>. An unknown topic returns the service index and a search hint. Use <code>modification: true</code> only for an authorized edit. Users of the separate External AI / MCP connection or an older client can open the linked contracts directly.</p>
+        <p>Full Access follows the current OS user. This guide helps you scope changes and choose checks. Install from the complete source folder. You can manage your own Git repository independently.</p>
+      </section>
+
+      <section id="en-services">
+        <h2>Find a service</h2>
+        <p>Open a module’s contract for request fields, responses, errors and compatibility. The related test is a starting point. Find the full list in the <a href="../services/README.md">source index</a>.</p>
+        <div class="group">
+          <h3 class="group-title">Application code</h3>
+          <div class="grid">
+          <div class="service" id="en-front">
+            <h4>Frontend and chat</h4>
+            <code class="path">front/</code>
+            <p>Mount business screens from <code>front/App.tsx</code> and keep their components under <code>front/features/</code>. Work in <code>front/chat/</code> for the composer, chat controls or live updates. The main entry mounts chat, language, Settings and the page bridge.</p>
+            <ul class="doc-links">
+              <li><a href="../front/CONTRACT.md">Contract</a></li>
+              <li><a href="../front/DEPLOY.md">Run and deploy</a></li>
+              <li><a href="../front/chat/session-recovery.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          <div class="service" id="en-agent">
+            <h4>Chat Agent</h4>
+            <code class="path">backend/agent-runtime/</code>
+            <p>Receives <code>POST /api/chat</code>, streams messages with SSE, dispatches engines and coordinates cancellation, attachments and session handoff. Use its documented API from the browser.</p>
+            <ul class="doc-links">
+              <li><a href="../backend/agent-runtime/CONTRACT.md">Contract</a></li>
+              <li><a href="../backend/agent-runtime/DEPLOY.md">Run and deploy</a></li>
+              <li><a href="../backend/agent-runtime/test/session-handoff.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          <div class="service" id="en-workspace">
+            <h4>Workspace</h4>
+            <code class="path">backend/workspace/</code>
+            <p>Owns saved sessions, attachments, preferences and request records. Read or write through its internal API so existing data and revision handling are respected.</p>
+            <ul class="doc-links">
+              <li><a href="../backend/workspace/CONTRACT.md">Contract</a></li>
+              <li><a href="../backend/workspace/DEPLOY.md">Run and deploy</a></li>
+              <li><a href="../backend/workspace/test/workspace.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          <div class="service" id="en-builder">
+            <h4>App builder</h4>
+            <code class="path">backend/app-builder/</code>
+            <p>Runs file operations and shell commands and handles page captures through the page bridge. File snapshots are best effort. Check any change ID and warnings before relying on recovery.</p>
+            <ul class="doc-links">
+              <li><a href="../backend/app-builder/CONTRACT.md">Contract</a></li>
+              <li><a href="../backend/app-builder/DEPLOY.md">Run and deploy</a></li>
+              <li><a href="../backend/app-builder/test/builder.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          <div class="service" id="en-mcp">
+            <h4>Application MCP and Skills</h4>
+            <code class="path">backend/mcp-runtime/ · .agents/skills/</code>
+            <p>Exposes project tools over stdio for the built-in engines. Tool schemas live in the MCP service. Reusable project instructions live in <code>.agents/skills/</code>.</p>
+            <ul class="doc-links">
+              <li><a href="../backend/mcp-runtime/CONTRACT.md">Contract</a></li>
+              <li><a href="../backend/mcp-runtime/DEPLOY.md">Run and deploy</a></li>
+              <li><a href="../backend/mcp-runtime/test/protocol.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          <div class="service" id="en-features">
+            <h4>Custom services</h4>
+            <code class="path">backend/&lt;service&gt;/ · front/features/&lt;feature&gt;/</code>
+            <p>Give an independent capability its own folder and API. Add a unique service name, dependencies, a startup entry and a health check as described in the startup contract.</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/services/runtime-manager/CONTRACT.md">Contract</a></li>
+              <li><a href="../docs/project-services.html">Run and deploy</a></li>
+              <li><a href="../kernel/services/runtime-manager/test/services.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          </div>
+        </div>
+        <div class="group">
+          <h3 class="group-title">Platform and kernel</h3>
+          <div class="grid">
+          <div class="service" id="en-runtime">
+            <h4>Service manager</h4>
+            <code class="path">kernel/services/runtime-manager/</code>
+            <p>Allocates actual ports, starts services in dependency order and stops owned processes. Project status and Restart app are available through <code>/__saplingagent/runtime</code> while the gateway is running.</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/services/runtime-manager/CONTRACT.md">Contract</a></li>
+              <li><a href="../kernel/services/runtime-manager/DEPLOY.md">Run and deploy</a></li>
+              <li><a href="../kernel/services/runtime-manager/test/manager.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          <div class="service" id="en-ai-config">
+            <h4>AI configuration</h4>
+            <code class="path">kernel/services/ai-config/ · kernel/ui/setup/</code>
+            <p>Owns the separate setup page and account, API, model and credential settings. Use Configure AI for connection changes and apply them through the existing workflow.</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/services/ai-config/CONTRACT.md">Contract</a></li>
+              <li><a href="../kernel/services/ai-config/DEPLOY.md">Run and deploy</a></li>
+              <li><a href="../kernel/services/ai-config/test/configuration.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          <div class="service" id="en-engines">
+            <h4>Engine adapters</h4>
+            <code class="path">kernel/engines/</code>
+            <p>Connects Codex, Claude Agent, OpenCode and Grok Build to the application Agent. Consult this contract when changing a provider protocol, session binding or runtime behavior.</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/engines/CONTRACT.md">Contract</a></li>
+              <li><a href="../kernel/engines/DEPLOY.md">Run and deploy</a></li>
+              <li><a href="../kernel/engines/test/provider-contract.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          <div class="service" id="en-configuration">
+            <h4>Setup lifecycle</h4>
+            <code class="path">kernel/configuration/</code>
+            <p>Coordinates the independent configuration process, project-folder changes and handoff. Use its lifecycle contract for setup, renaming and AI-only configuration.</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/configuration/CONTRACT.md">Contract</a></li>
+              <li><a href="../kernel/configuration/DEPLOY.md">Run and deploy</a></li>
+              <li><a href="../kernel/configuration/test/flow.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          <div class="service" id="en-launcher">
+            <h4>Native launcher</h4>
+            <code class="path">kernel/launcher/</code>
+            <p>Builds the native launcher and prepares project dependencies before startup. It works with the complete project folder and uses the runtime for status.</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/launcher/CONTRACT.md">Contract</a></li>
+              <li><a href="../kernel/launcher/DEPLOY.md">Run and deploy</a></li>
+              <li><a href="../kernel/launcher/test/native-bootstrap.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          <div class="service" id="en-external-mcp">
+            <h4>External MCP access</h4>
+            <code class="path">kernel/services/mcp-access/</code>
+            <p>Lets an external AI client use local file and command tools over stdio. Connect and manage it from the External AI / MCP settings.</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/services/mcp-access/CONTRACT.md">Contract</a></li>
+              <li><a href="../kernel/services/mcp-access/DEPLOY.md">Run and deploy</a></li>
+              <li><a href="../kernel/services/mcp-access/test/protocol.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          <div class="service" id="en-tooling">
+            <h4>Tool dependencies</h4>
+            <code class="path">kernel/tooling/</code>
+            <p>Prepares local or shared Node, CLI and SDK tools for each platform. Keep application dependency declarations with their own modules.</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/tooling/CONTRACT.md">Contract</a></li>
+              <li><a href="../docs/shared-runtime.html">Run and deploy</a></li>
+              <li><a href="../kernel/tooling/test/tools.test.mjs">Related test</a></li>
+            </ul>
+          </div>
+          </div>
+          <p><a href="../kernel/CONTRACT.md">Kernel ownership and update contract</a></p>
+        </div>
+      </section>
+
+      <section id="en-example">
+        <h2>Add a Notes feature</h2>
+        <p>Open your project chat and give it a request like this.</p>
+        <pre><code>Add a Notes page where I can save a note and reopen it after restart.
+Put the UI in front/features/notes/ and mount it from front/App.tsx.
+Put note storage and routes in backend/notes/. Keep note data in data/notes/.
+Read the service startup and interface contracts first. Use the managed port and
+document how the page calls the service. Keep the existing chat and session APIs
+working. Show me how you verified saving and reopening a note.</code></pre>
+        <ol>
+          <li><strong>Service startup.</strong> A conventional Node entry such as <code>backend/notes/server.mjs</code> is discovered on restart. Listen on loopback with <code>process.env.PORT</code> and implement <code>GET /health</code>. For custom commands, workers or startup dependencies, use the existing <a href="project-services.html">service registration</a> in <code>config/services.json</code>.</li>
+          <li><strong>Interface.</strong> For example, the Notes service could define <code>GET /notes</code> and <code>POST /notes</code> in its own contract. Use the managed port mapping and make the frontend connection explicit. The default gateway routes <code>/api/*</code> to the Agent, so startup registration alone does not publish a new browser route. Document the actual route and keep internal credentials server-side.</li>
+          <li><strong>Verification.</strong> Use <strong>Restart app</strong> in Project status and check that Notes starts. Create a note and reopen it after a restart. Also open an existing chat and its history. Ask the AI to report what it verified and any checks it could not run.</li>
+        </ol>
+      </section>
+
+      <section id="en-recovery">
+        <h2>Troubleshoot and recover</h2>
+        <dl class="troubleshoot">
+          <div><dt>The page or a service stopped working</dt><dd>Open <a href="project-status.html">Project status</a> at the current launch address and identify the failing service. If the status page is unavailable, run <code>bash Saplingagent.sh doctor</code> from the project folder. Use the service’s logs and review the recent changes before restarting.</dd></div>
+          <div><dt>You have a recorded application change</dt><dd>Check which originals the app builder recorded and compare them with the current files. Request a restore of the selected change only after checking for later edits. Shell commands and native file edits may fall outside that record. Preserve separate copies of important application files before risky changes.</dd></div>
+          <div><dt>You changed kernel files</dt><dd>Use the <a href="kernel-management.html">kernel recovery guide</a> to inspect the available backup and conflicts. A kernel backup covers its owned source files. Application source, business data, conversations and credentials use their own backups.</dd></div>
+        </dl>
+      </section>
+    </article>
+    <article id="zh" lang="zh-CN">
+      <header>
+        <h1>开发自己的 Saplingagent 应用</h1>
+        <p class="lead">先找到该改的文件，给 AI 一个范围清楚的任务，再验证结果。</p>
+        <nav aria-label="本页目录">
+          <ul class="sections">
+            <li><a href="#zh-start">改动前</a></li>
+            <li><a href="#zh-services">服务索引</a></li>
+            <li><a href="#zh-example">添加笔记示例</a></li>
+            <li><a href="#zh-recovery">诊断与恢复</a></li>
+          </ul>
+        </nav>
+      </header>
+
+      <section id="zh-start" class="guide-block">
+        <h2>改动前</h2>
+        <ol>
+          <li><strong>说清目标。</strong> 指出要加什么功能或修什么故障，以及怎样算通过。普通功能从应用层实现，按需复用现有聊天、存储和启动接口。配置、启动、AI 接入或平台行为的改动，先查对应的内核契约。</li>
+          <li><strong>找准服务。</strong> 请 AI 先看 <a href="../AGENTS.md">AGENTS.md</a> 和<a href="../rules/README.md">项目规则</a>，再读目标服务的 <code>SERVICE.md</code>、<code>CONTRACT.md</code>。修改公开接口前查清调用方，兼容仍在使用的请求以及已有数据。</li>
+          <li><strong>验证改到的流程。</strong> 请 AI 列出实际改动、已完成的检查和待验证项。接口有变化时，同时更新服务契约和 <a href="api-interfaces.html">API 参考</a>。</li>
+        </ol>
+        <p>在内置聊天中，可以让 AI 调用 <code>project_context({ topic: "workspace" })</code>。结果最多给出两个相关服务的路径建议，以及至多两份公开文档的短摘录，附文档名称。查找自定义功能时，请输入 <code>backend/</code> 或 <code>front/features/</code> 下的准确目录名。找不到主题时，工具会返回服务索引和查找提示。仅在执行已授权的修改时使用 <code>modification: true</code>。通过独立「外部 AI / MCP」连接或使用旧客户端时，可直接打开本文链接的契约。</p>
+        <p>Full Access 沿用当前系统用户的权限。本指南用于确定改动范围及验证方式。按完整源码目录安装，Git 仓库由你独立管理。</p>
+      </section>
+
+      <section id="zh-services">
+        <h2>找到负责的服务</h2>
+        <p>请求字段、响应、错误和兼容约定以模块契约为准。每张卡片链接到一个相关测试，可按改动范围扩展验证。完整路径见<a href="../services/README.md">源码索引</a>。</p>
+        <div class="group">
+          <h3 class="group-title">应用层</h3>
+          <div class="grid">
+          <div class="service" id="zh-front">
+            <h4>页面与聊天界面</h4>
+            <code class="path">front/</code>
+            <p>业务页面从 <code>front/App.tsx</code> 接入，组件放在 <code>front/features/</code>。输入框、对话控件和实时消息属于 <code>front/chat/</code>。应用入口负责挂载聊天、语言、设置及页面桥接。</p>
+            <ul class="doc-links">
+              <li><a href="../front/CONTRACT.md">接口契约</a></li>
+              <li><a href="../front/DEPLOY.md">启动与部署</a></li>
+              <li><a href="../front/chat/session-recovery.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          <div class="service" id="zh-agent">
+            <h4>对话 Agent</h4>
+            <code class="path">backend/agent-runtime/</code>
+            <p>接收 <code>POST /api/chat</code>，以 SSE 推送消息，并处理引擎调用、中断、附件和会话交接。网页按契约调用其公开接口。</p>
+            <ul class="doc-links">
+              <li><a href="../backend/agent-runtime/CONTRACT.md">接口契约</a></li>
+              <li><a href="../backend/agent-runtime/DEPLOY.md">启动与部署</a></li>
+              <li><a href="../backend/agent-runtime/test/session-handoff.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          <div class="service" id="zh-workspace">
+            <h4>会话与工作区</h4>
+            <code class="path">backend/workspace/</code>
+            <p>管理会话、附件、偏好与请求记录。通过内部接口读写，沿用现有数据格式和修订版本检查。</p>
+            <ul class="doc-links">
+              <li><a href="../backend/workspace/CONTRACT.md">接口契约</a></li>
+              <li><a href="../backend/workspace/DEPLOY.md">启动与部署</a></li>
+              <li><a href="../backend/workspace/test/workspace.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          <div class="service" id="zh-builder">
+            <h4>文件操作与页面构建</h4>
+            <code class="path">backend/app-builder/</code>
+            <p>负责文件操作和命令执行，通过页面桥接读取渲染结果。文件快照为尽力保存，恢复前先检查变更编号及备份警告。</p>
+            <ul class="doc-links">
+              <li><a href="../backend/app-builder/CONTRACT.md">接口契约</a></li>
+              <li><a href="../backend/app-builder/DEPLOY.md">启动与部署</a></li>
+              <li><a href="../backend/app-builder/test/builder.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          <div class="service" id="zh-mcp">
+            <h4>应用 MCP 与 Skills</h4>
+            <code class="path">backend/mcp-runtime/ · .agents/skills/</code>
+            <p>为内置引擎通过 stdio 提供项目工具。工具定义在 MCP 服务中，可复用的项目说明放在 <code>.agents/skills/</code>。</p>
+            <ul class="doc-links">
+              <li><a href="../backend/mcp-runtime/CONTRACT.md">接口契约</a></li>
+              <li><a href="../backend/mcp-runtime/DEPLOY.md">启动与部署</a></li>
+              <li><a href="../backend/mcp-runtime/test/protocol.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          <div class="service" id="zh-features">
+            <h4>自定义业务服务</h4>
+            <code class="path">backend/&lt;service&gt;/ · front/features/&lt;feature&gt;/</code>
+            <p>给独立业务能力单独建目录和接口。按启动契约提供唯一服务名、依赖、启动入口和健康检查。</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/services/runtime-manager/CONTRACT.md">接口契约</a></li>
+              <li><a href="../docs/project-services.html">启动与部署</a></li>
+              <li><a href="../kernel/services/runtime-manager/test/services.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          </div>
+        </div>
+        <div class="group">
+          <h3 class="group-title">平台与内核</h3>
+          <div class="grid">
+          <div class="service" id="zh-runtime">
+            <h4>服务管理器</h4>
+            <code class="path">kernel/services/runtime-manager/</code>
+            <p>分配实际端口，按依赖次序启动服务并停止所属进程。网关运行时，可在 <code>/__saplingagent/runtime</code> 查看项目状态及重启应用。</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/services/runtime-manager/CONTRACT.md">接口契约</a></li>
+              <li><a href="../kernel/services/runtime-manager/DEPLOY.md">启动与部署</a></li>
+              <li><a href="../kernel/services/runtime-manager/test/manager.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          <div class="service" id="zh-ai-config">
+            <h4>AI 配置</h4>
+            <code class="path">kernel/services/ai-config/ · kernel/ui/setup/</code>
+            <p>负责独立配置页，以及账号、API、模型和凭据设置。切换连接时走现有「配置 AI」流程。</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/services/ai-config/CONTRACT.md">接口契约</a></li>
+              <li><a href="../kernel/services/ai-config/DEPLOY.md">启动与部署</a></li>
+              <li><a href="../kernel/services/ai-config/test/configuration.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          <div class="service" id="zh-engines">
+            <h4>引擎适配器</h4>
+            <code class="path">kernel/engines/</code>
+            <p>将 Codex、Claude Agent、OpenCode 和 Grok Build 接入应用 Agent。修改服务商协议、会话绑定或运行行为时查阅此处。</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/engines/CONTRACT.md">接口契约</a></li>
+              <li><a href="../kernel/engines/DEPLOY.md">启动与部署</a></li>
+              <li><a href="../kernel/engines/test/provider-contract.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          <div class="service" id="zh-configuration">
+            <h4>项目配置生命周期</h4>
+            <code class="path">kernel/configuration/</code>
+            <p>协调独立配置进程、项目目录变更及交接。处理首次配置、改名或仅修改 AI 时查阅生命周期契约。</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/configuration/CONTRACT.md">接口契约</a></li>
+              <li><a href="../kernel/configuration/DEPLOY.md">启动与部署</a></li>
+              <li><a href="../kernel/configuration/test/flow.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          <div class="service" id="zh-launcher">
+            <h4>本机启动器</h4>
+            <code class="path">kernel/launcher/</code>
+            <p>构建本机启动器并在启动前准备项目依赖。启动器与完整项目文件夹一起使用，项目状态由运行管理器提供。</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/launcher/CONTRACT.md">接口契约</a></li>
+              <li><a href="../kernel/launcher/DEPLOY.md">启动与部署</a></li>
+              <li><a href="../kernel/launcher/test/native-bootstrap.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          <div class="service" id="zh-external-mcp">
+            <h4>外部 MCP 访问</h4>
+            <code class="path">kernel/services/mcp-access/</code>
+            <p>让外部 AI 客户端通过 stdio 使用本地文件和命令工具。连接和管理入口在「外部 AI / MCP」设置。</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/services/mcp-access/CONTRACT.md">接口契约</a></li>
+              <li><a href="../kernel/services/mcp-access/DEPLOY.md">启动与部署</a></li>
+              <li><a href="../kernel/services/mcp-access/test/protocol.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          <div class="service" id="zh-tooling">
+            <h4>工具依赖</h4>
+            <code class="path">kernel/tooling/</code>
+            <p>为各平台准备本机或共享的 Node、CLI 和 SDK。应用依赖声明放在所属模块中。</p>
+            <ul class="doc-links">
+              <li><a href="../kernel/tooling/CONTRACT.md">接口契约</a></li>
+              <li><a href="../docs/shared-runtime.html">启动与部署</a></li>
+              <li><a href="../kernel/tooling/test/tools.test.mjs">相关测试</a></li>
+            </ul>
+          </div>
+          </div>
+          <p><a href="../kernel/CONTRACT.md">内核的文件归属与更新契约</a></p>
+        </div>
+      </section>
+
+      <section id="zh-example">
+        <h2>添加一个笔记功能</h2>
+        <p>打开项目的聊天窗口，可以从这段任务说明开始。</p>
+        <pre><code>请加一个笔记页面，要求能保存笔记，重启后也能打开。
+界面组件放在 front/features/notes/，从 front/App.tsx 挂载。
+后端放在 backend/notes/，笔记数据保存在 data/notes/。
+请先阅读服务启动和接口契约，使用管理器分配的端口，说明页面怎样访问笔记服务。
+保留现有聊天及会话接口，并告诉我如何验证保存和重新打开笔记。</code></pre>
+        <ol>
+          <li><strong>接入启动。</strong> 常规 Node 入口 <code>backend/notes/server.mjs</code> 会在重启时被发现。用 <code>process.env.PORT</code> 监听本机环回地址，并提供 <code>GET /health</code>。自定义命令、后台任务或启动依赖通过 <code>config/services.json</code><a href="project-services.html">注册服务</a>。</li>
+          <li><strong>约定接口。</strong> 例如笔记服务可在自己的契约里定义 <code>GET /notes</code>、<code>POST /notes</code>。使用实际分配的端口映射，并明确网页如何访问服务。默认网关把 <code>/api/*</code> 转给 Agent，注册服务只负责其启动。写清实际路由，内部凭据留在服务端。</li>
+          <li><strong>验收。</strong> 在「项目状态」点「重启应用」，确认笔记服务启动。新增一条笔记并在重启后重新打开，同时打开已有聊天并查看历史。请 AI 写明这些检查的实际结果。</li>
+        </ol>
+      </section>
+
+      <section id="zh-recovery">
+        <h2>诊断与恢复</h2>
+        <dl class="troubleshoot">
+          <div><dt>页面打不开，或者一项服务报错</dt><dd>使用启动器显示的当前地址进入<a href="project-status.html">项目状态</a>，定位故障服务。如果状态页也打不开，在项目目录运行 <code>bash Saplingagent.sh doctor</code>。先看该服务的日志并核对最近的改动，再重启。</dd></div>
+          <div><dt>应用层改动有记录</dt><dd>先确认构建器保存了哪些原文件，并与当前文件比较。检查后续编辑后，再明确请求恢复指定改动。Shell 命令和 AI 原生写入可能没有可用快照。影响较大的修改前，可以另外保存重要应用文件的副本。</dd></div>
+          <div><dt>改动涉及内核</dt><dd>按<a href="kernel-management.html">内核恢复指南</a>检查可用备份和冲突。内核备份只覆盖其负责的源码，应用源码、业务数据、会话和凭据分别依靠自己的备份。</dd></div>
+        </dl>
+      </section>
+    </article>
+  </main>
+  <script>
+    const guides = [...document.querySelectorAll("main > article")];
+    const languageLinks = [...document.querySelectorAll("[data-language]")];
+
+    function showGuide() {
+      const section = document.getElementById(location.hash.slice(1));
+      const active = section?.closest("article") ?? guides[0];
+      for (const guide of guides) guide.hidden = guide !== active;
+      for (const link of languageLinks) {
+        link.setAttribute("aria-current", String(link.dataset.language === active.id));
+      }
+      document.documentElement.lang = active.lang;
+      document.title = active.id === "zh" ? "Saplingagent 开发指南" : "Saplingagent development guide";
+      if (section === active) window.scrollTo(0, 0);
+      else section?.scrollIntoView();
+    }
+
+    for (const link of languageLinks) {
+      link.addEventListener("click", event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const current = location.hash.match(/^#(?:en|zh)-(.+)$/)?.[1];
+        const target = current && document.getElementById(link.dataset.language + "-" + current);
+        event.preventDefault();
+        location.hash = target ? target.id : link.dataset.language;
+      });
+    }
+    window.addEventListener("hashchange", showGuide);
+    showGuide();
+  </script>
+</body>
+</html>

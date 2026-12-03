@@ -32,3 +32,27 @@ session history. Native Windows and real subscription acceptance are separate.
 ## Codex model catalog checks (2026-10-29)
 
 Run `node --test kernel/engines/test/codex-models.test.mjs kernel/engines/test/provider-contract.test.mjs` with project-local Node. Tests use synthetic RPC responses, including pagination and explicit/API selection failures, with no account or model request. App Server remains pinned; no dependency installation or authentication migration is introduced. Runtime catalog refresh is a metadata RPC, not inference or account-entitlement verification.
+
+## Grok Build account (2026-12-03)
+
+Install the official CLI with the platform-specific instructions in
+[Grok Build Terminal UI](https://docs.grok.com/build/overview). The normal
+installer puts the binary in the user's `~/.grok/bin`; a matching CLI on PATH
+is also recognized. Saplingagent starts it only when the Grok account is
+configured. CLI upgrades remain under the user's control.
+
+Sign in through `grok login`, open **Settings → Configure AI**, and select the
+Grok account import. The import stores an access-only copy in the project's
+private directory. Re-import a fresh login when it expires or is revoked.
+Each Saplingagent instance keeps its own native conversations and process
+ownership. Provider account limits and plan charges apply.
+
+Run the synthetic tests with the project's Node. Where the official CLI is
+already installed, set `SAPLING_TEST_NATIVE_GROK=1` to run the ACP startup
+and session creation checks with an isolated home and a synthetic credential. The suite issues no
+real model request.
+
+```sh
+node --test kernel/engines/test/grok-acp.test.mjs
+SAPLING_TEST_NATIVE_GROK=1 node --test kernel/engines/test/grok-acp.test.mjs
+```

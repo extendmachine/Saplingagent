@@ -113,6 +113,27 @@ test('native pinned OpenCode streams an actual reply, MCP call and resumed turn 
   assert.ok(!received.some(e=>e.type==='text'||(e.type==='done'&&e.status==='completed')));assert.equal(p.runs.size,0);
 });
 
+test('native OpenCode instances sharing a port preference listen independently', {skip:process.platform!=='darwin',timeout:60000},async t=>{
+  let first, second, foreignRequests=0;
+  const firstRoot=await fixture(t,async()=>{await first?.close();});
+  const secondRoot=await fixture(t,async()=>{await second?.close();});
+  const foreign=http.createServer((req,res)=>{foreignRequests++;res.end('unrelated listener');});
+  const port=await listen(foreign);
+  t.after(()=>new Promise(resolve=>{foreign.closeAllConnections();foreign.close(resolve);}));
+  await Promise.all([linkNativeProvider(project,firstRoot,'opencode'),linkNativeProvider(project,secondRoot,'opencode')]);
+  first=new OpenCodeProvider({root:firstRoot,port,mcpEnv:{}});
+  second=new OpenCodeProvider({root:secondRoot,port,mcpEnv:{}});
+  const catalogs=await Promise.all([first.start(),second.start()]);
+  assert.equal(catalogs.every(catalog=>catalog.ready),true);
+  assert.notEqual(first.address,second.address);
+  assert.notEqual(first.address,`http://127.0.0.1:${port}`);
+  assert.notEqual(second.address,`http://127.0.0.1:${port}`);
+  await first.close();
+  assert.equal((await second.catalog()).ready,true);
+  assert.equal(foreignRequests,0);
+  assert.equal(await (await fetch(`http://127.0.0.1:${port}/`)).text(),'unrelated listener');
+});
+
 test('older text snapshots cannot rewind deduplication and repeat previously rendered content',async t=>{
   const {p,events,id}=await provider(t);await p.handleEvent(meta('msg_reply',id));
   for(const text of ['Hello','Hel','Hello','Hello world'])await p.handleEvent(part('msg_reply',text));

@@ -13,8 +13,9 @@ link-unavailable filesystems get a Node/npm copy. Machine PATH and original
 installations are not edited. ensureTools checks saved bindings, PATH/common CLI
 paths and shared versions before installing. Detection uses version/help only.
 
-The first implementation reuses exact tested versions: Node24.21.0,
-Codex0.146.1 (with app-server), Claude Code2.1.296, OpenCode1.19.0, Go1.27.2.
+The resolver reuses exact tested versions. These are Node 24.21.0,
+Codex 0.171.0 (with App Server), Claude Code 2.1.296, OpenCode 1.19.0, and Go 1.27.2.
+Codex preparation ensures the project-local Codex directory exists before probing the executable.
 A newer unverified tool is retained; the supported version coexists.
 
 Default home: Windows %LOCALAPPDATA%/Saplingagent; macOS
@@ -117,3 +118,5 @@ project-local alias points to it in shared mode; portable mode copies the Node
 executable and npm tree under .runtime/tool-store and uses a relative alias.
 The default shared AI tool library is ~/.local/share/Saplingagent. Linux
 terminal startup uses no Go compiler or native desktop launcher.
+
+A shared tool installer releases its verified lock even when it cannot remove its own failed staging directory. Published tool versions and unrelated locks retain their existing ownership checks. Grok Build uses the installed official local CLI; it is outside the managed download set. A Grok-only selection prepares the normal project and Node dependencies without pulling a Codex/Claude/OpenCode package for Grok.

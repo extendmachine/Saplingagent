@@ -235,4 +235,9 @@ Retries get distinct native Codex client IDs. The Agent can recover an ambiguous
 
 ## Preparing a chat engine
 
-POST /api/engines/prepare accepts a JSON object containing engine (codex, claude or opencode) and returns the current engine catalog. An explicit engine choice can install the selected engine's missing programs. GET /api/engines reads available engine state without installing unselected providers. External-only MCP does not start a built-in engine in the background.
+POST /api/engines/prepare accepts a JSON object containing engine (codex, claude, opencode or grok) and returns the current engine catalog. An explicit engine choice can install the selected engine's missing programs. GET /api/engines reads available engine state without installing unselected providers. External-only MCP does not start a built-in engine in the background.
+
+
+## Grok Build account
+
+A saved Grok Build account binds `{engine:'grok',providerId:'sapling-grok-account',modelId:'auto'}`. The app uses the installed CLI's ACP account default. `auto` is a binding, not an observed model ID. Preparing the engine checks compatible local CLI and cached login without sending a prompt. MCP belongs to the native turn session. Saved conversations retain their native `threadId`; explicit cross-engine changes retain the visible history and use the existing handoff. Stop preserves the active slot until termination is confirmed and leaves other runs intact. Grok requires the main application Agent, Workspace and chat source along with the kernel; the app-owned capability marker at `backend/agent-runtime/capabilities.json` advertises that support to Setup, including after kernel-only updates.

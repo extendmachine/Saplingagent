@@ -8,9 +8,10 @@ import { ensureManagedDirectory } from './local-storage.mjs';
 export const connectionsFile = 'ai-config/connections.json';
 export const ledgerFile = 'notes/project-secrets.json';
 export const codexAuthFile = 'codex/auth.json';
+export const grokAuthFile = 'grok/auth.json';
 const journalFile = 'ai-config/configuration-journal.json';
 const location = (root, name) => path.join(root, 'local-secrets', name);
-const managed = name => typeof name === 'string' && ([connectionsFile, ledgerFile, codexAuthFile].includes(name) || /^api-keys\/ai-[a-z0-9-]{1,80}\.json$/.test(name));
+const managed = name => typeof name === 'string' && ([connectionsFile, ledgerFile, codexAuthFile, grokAuthFile].includes(name) || /^api-keys\/ai-[a-z0-9-]{1,80}\.json$/.test(name));
 const invalid = () => Object.assign(Error('Preserve and repair the local configuration journal before continuing.'), {code:'CONFIG_STORAGE_ERROR', status:500});
 const serialize = value => JSON.stringify(value, null, 2) + '\n';
 
@@ -22,6 +23,15 @@ async function readBytes(file) {
     if (error.code === 'ENOENT') return null;
     throw error;
   }
+}
+async function readGrokBytes(root) {
+  const secrets = path.join(root,'local-secrets');
+  for (const directory of [secrets,path.join(secrets,'grok')]) {
+    const stat = await fs.lstat(directory).catch(error=>{if(error.code==='ENOENT')return null;throw error;});
+    if (!stat) return null;
+    if (!stat.isDirectory() || stat.isSymbolicLink()) throw invalid();
+  }
+  return readBytes(location(root,grokAuthFile));
 }
 
 async function journal(root) {
@@ -52,7 +62,8 @@ export async function withConfigurationSnapshot(root, query) {
         const bytes = before.get(name);
         return bytes === null ? null : Buffer.from(bytes, 'base64').toString('utf8');
       }
-      return (await readBytes(location(root, name)))?.toString('utf8') ?? null;
+      const bytes = name===grokAuthFile ? await readGrokBytes(root) : await readBytes(location(root,name));
+      return bytes?.toString('utf8') ?? null;
     };
     let result, error;
     try { result = await query(readFile); } catch (issue) { error = issue; }

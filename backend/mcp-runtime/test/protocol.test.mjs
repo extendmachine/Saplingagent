@@ -28,6 +28,8 @@ test('official MCP stdio transport, 16 full-access tools, HTTP mapping and nonbl
     await mkdir(dirname(join(fixture, file)), { recursive: true });
     await writeFile(join(fixture, file), `Public fixture for ${file}\n`);
   }
+  await mkdir(join(fixture, 'backend/workspace'), { recursive: true });
+  await writeFile(join(fixture, 'backend/workspace/CONTRACT.md'), '# Workspace contract\n\nA session snapshot preserves its history.\n');
   const skillDirectory = join(fixture, '.agents/skills/check-one');
   await mkdir(skillDirectory, { recursive: true });
   await writeFile(join(skillDirectory, 'SKILL.md'), '---\nname: check-one\ndescription: Check one known process.\n---\nUse only the requested process.\n');
@@ -231,7 +233,20 @@ test('official MCP stdio transport, 16 full-access tools, HTTP mapping and nonbl
   const beforeContext = requests.length;
   assert.equal(result(await managedClient.callTool({ name: 'project_context', arguments: {} })).taskId, undefined);
   assert.equal(result(await managedClient.callTool({ name: 'project_context', arguments: { modification: false } })).taskId, undefined);
+  const topic = '  修复历史会话加载  ';
+  const focused = result(await managedClient.callTool({ name: 'project_context', arguments: { topic } }));
+  assert.equal(focused.taskId, undefined);
+  assert.equal(focused.mode, 'focused');
+  assert.equal(focused.matches[0].service, 'workspace');
+  assert.match(focused.excerpts[0].content, /A session snapshot/);
+  assert.equal(focused.files, undefined);
+  assert.doesNotMatch(JSON.stringify(focused), new RegExp(token));
   assert.equal(requests.length, beforeContext);
+  const focusedEdit = { topic, modification: true };
+  const registeredFocus = result(await managedClient.callTool({ name: 'project_context', arguments: focusedEdit }));
+  assert.equal(registeredFocus.taskId, 'RUN-managed-fixture');
+  assert.equal(registeredFocus.mode, 'focused');
+  assert.equal(requests.at(-1).body.fingerprint, toolFingerprint('project_context', focusedEdit));
   const registeredContext = result(await managedClient.callTool({ name: 'project_context', arguments: { modification: true } }));
   assert.equal(registeredContext.taskId, 'RUN-managed-fixture');
   assert.equal(requests.at(-1).body.fingerprint, toolFingerprint('project_context', { modification: true }));

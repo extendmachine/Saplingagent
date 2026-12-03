@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { ConfigurationStore,failure } from './store.mjs';
 import { AccountSetup } from './auth.mjs';
 import { CredentialImport } from './credentials.mjs';
+import { grokAccountId, requireGrokApp } from '../../contracts/grok-auth.mjs';
 import { ProjectLauncher, prepareSetupUI } from '../../launcher/public.mjs';
 import { readMcpAccess, saveMcpAccess, getMcpAccess } from '../../contracts/mcp-access.mjs';
 import {readLanguage, writeLanguage} from '../../localization/store.mjs';
@@ -32,7 +33,7 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
   const settingsSaved=async()=>{const state=await project.state();return state.settingsSaved===true;};
   const mcpSummary=async()=>{const {revision,enabled,externalOnly,available}=await getMcpAccess(root);return {revision,enabled,externalOnly,available};};
   const configurationState=async(state)=>({...state,configurationMode:mode,login:auth.snapshot(),mcp:await mcpSummary()});
-  const accessConfigured=async()=>{if((await store.state()).activeId)return true;const mcp=await readMcpAccess(root);return mcp.enabled&&mcp.externalOnly;};
+  const accessConfigured=async()=>{const state=await store.state();if(state.activeId&&(state.activeId!==grokAccountId||state.grok.available&&state.grok.ready))return true;const mcp=await readMcpAccess(root);return mcp.enabled&&mcp.externalOnly;};
   const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"};
   const send=(res,status,body)=>{res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(body));};
   const server=http.createServer(async(req,res)=>{
@@ -116,6 +117,7 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
           try{
             if(!aiOnly&&!await settingsSaved())throw failure('PROJECT_SETTINGS_REQUIRED','Save project settings before configuring AI.',409);
             if(project.busy)throw failure('PROJECT_BUSY','Wait for the project operation before changing configuration.',409);
+            if(aiRoute==='credentials/import'&&body.engine==='grok'||aiRoute==='activate'&&body.id===grokAccountId)await requireGrokApp(root);
             if(aiOnly){if(aiRoute!=='models')await project.prepareAIChange();ensureOpen();}
             if(aiRoute==='mcp'){await saveMcpAccess(root,body);if(!aiOnly)await project.invalidateSetup();return send(res,200,await getMcpAccess(root));}
             if(!aiOnly&&aiRoute!=='models')await project.invalidateSetup();

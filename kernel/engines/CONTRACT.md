@@ -34,3 +34,26 @@ or subscription token affects its own profile. The application keeps the user's
 existing model and engine binding and can select another healthy scheme. A
 profile retained across a concurrent settings edit cannot reuse a credential
 that now belongs to a different origin or authentication kind.
+
+## Grok Build account adapter (TASK-20261203-002)
+
+The runtime starts the installed official Grok Build CLI in ACP stdio mode.
+The account choice is `grok / sapling-grok-account / auto`. The adapter uses the
+native account default and can report the active model setting when ACP provides
+it. No usage or billed-model inference is derived from that setting.
+
+AI setup provides a project-local access-token snapshot. The adapter checks the
+committed snapshot and its expiry before sending it to the CLI. The CLI receives
+the project Grok home, and ambient Grok/xAI provider overrides and API keys are
+removed. ACP initialization requests only the cached token method. An expired or
+rejected login requires signing in with the official CLI and importing again.
+There is no synthetic API token or automatic fallback to metered API keys.
+
+Account readiness verifies the cached-token handshake without a model prompt.
+Each chat run owns its stdio child and supplies the application's existing MCP
+registration to that session. Model text, native image input, tool updates and a
+native conversation ID use the app's existing chat contract. Resume loads that
+exact conversation and suppresses native history replay in the current turn.
+No extra listening port or persistent shared Grok daemon is started. Stop
+cancels the selected turn and waits for its owned process tree to exit. An
+unconfirmed stop retains the active slot for retry.

@@ -1,5 +1,39 @@
 # AI configuration contract v1.1
 
+## Grok Build account import (TASK-20261203-001)
+
+The existing POST `/api/config/credentials/import` accepts `engine:'grok'`
+with `source:'local'|'upload'`, current `revision`, optional `replace` and
+`json` for upload. Local reads only the OS user's `~/.grok/auth.json` on
+explicit request and rejects aliases of the project's own file. Upload uses
+the same 32 KiB JSON-file limit. Both accept the official Grok Build default
+xAI OIDC scope in the native scope-keyed auth store. API keys, legacy web
+login and alternate OIDC scopes do not satisfy account mode.
+
+Import checks the access credential's local expiration timestamp and publishes
+one scoped access-only entry at `local-secrets/grok/auth.json`, the fixed
+`{id:'grok-account',engine:'grok',kind:'grok-account',label:'Grok account'}`
+profile, and a ledger reference in one existing private transaction. The
+original login file is left intact. Only necessary account fields and applicable
+account restrictions are retained. Refresh tokens and unrelated account scopes
+are omitted, so another application or project keeps control of its own refresh
+token. Reimport after expiration, explicitly replacing the earlier copy. This
+profile has no API key, custom endpoint or model discovery configuration. It
+uses the native default model through the `auto` binding.
+
+State and mutation responses add `grok:{available,saved,ready,expired,repairRequired}`.
+The account engine is available only when the application-owned
+`backend/agent-runtime/capabilities.json` declares schemaVersion `1` and includes
+`grok` in `accountEngines`. A kernel-only update preserves that file and the
+application Agent. When support is missing, setup hides Grok and returns409
+`GROK_APP_UNSUPPORTED` before stopping services for an import or activation.
+The remaining booleans describe local credential-file state. They contain no account
+identity, credential, remote authentication result or usage estimate. Explicit
+activation and full-setup validation require a usable local credential.
+`GROK_AUTH_NOT_FOUND`, `GROK_AUTH_UNSUPPORTED` and `GROK_AUTH_EXPIRED` direct
+the user to sign in to the official CLI and reimport. Host/Origin/configuration
+token checks, revision and replacement requirements remain the same.
+
 ## Personal Claude subscription token (TASK-20261022-002)
 
 `POST /api/config/profiles` additionally accepts a Claude-only
@@ -85,7 +119,7 @@ All responses no-store. JSON only, bounded body64KiB. Static assets served from 
 
 ## Explicit credential import (2026-10-13 / TASK-20261013-002)
 
-POST `/api/config/credentials/import`: `{engine:codex|claude,source:local|upload,revision,replace?:boolean,json?:string,profile?:object}`. Same loopback/token/origin protection as other writes. Required revision and exclusive configuration writer lock; refused during owned OAuth or another import (`LOGIN_BUSY`/`IMPORT_BUSY`). Returns sanitized state including login, never source file content or keys. No inference, external authentication check, global write or shell/keychain/helper execution.
+POST `/api/config/credentials/import`: `{engine:codex|claude|grok,source:local|upload,revision,replace?:boolean,json?:string,profile?:object}`. Same loopback/token/origin protection as other writes. Required revision and exclusive configuration writer lock; refused during owned OAuth or another import (`LOGIN_BUSY`/`IMPORT_BUSY`). Returns sanitized state including login, never source file content or keys. No inference, external authentication check, global write or shell/keychain/helper execution. Grok behavior is defined above.
 
 - Codex local: on explicit click, read an external `CODEX_HOME/auth.json` if supplied, otherwise `user-home/.codex/auth.json`. If `CODEX_HOME` identifies the project’s own credential file, including through a filesystem alias, use the user-home file. If that file is absent or also identifies the project’s file, return `LOCAL_AUTH_NOT_FOUND`. Upload: JSON text from a selected file. Maximum decoded credential document 32KiB, plain object with nonempty token strings `tokens.id_token`, `tokens.access_token`, `tokens.refresh_token`; optional account_id/auth_mode/last_refresh retained, unrelated fields dropped. API-key-only files are rejected; use API configuration instead. Publish to project `local-secrets/codex/auth.json`, register credential reference, select codex-account. Existing destination (including malformed files) requires replace:true; no automatic backup or silent overwrite. Source stays unchanged. File/keychain-only fallback failures are actionable, not reported as successful login.
 - Claude local API: read inherited `ANTHROPIC_API_KEY`, optional ANTHROPIC_BASE_URL/ANTHROPIC_MODEL; otherwise read only `<CLAUDE_CONFIG_DIR or user-home/.claude>/settings.json` and extract env.ANTHROPIC_API_KEY/ANTHROPIC_BASE_URL/ANTHROPIC_MODEL plus top-level model. No `.credentials.json`, keychain, OAuth token or apiKeyHelper execution. Upload: accept `apiKey`, `ANTHROPIC_API_KEY` or `env.ANTHROPIC_API_KEY` with optional baseUrl/model (or equivalent env fields). Reject subscription OAuth documents. profile supplies id/label/baseUrl/model/token limits; explicit nonblank form fields override document hints. Create/select a Claude/Anthropic Messages scheme via existing profile validation, keeping custom provider URL. Existing selected API key requires replace:true. Never put credential values in state/TOML/argv/ledger. API documents may be named auth.json, but Claude Code subscription credential files are not API key documents.

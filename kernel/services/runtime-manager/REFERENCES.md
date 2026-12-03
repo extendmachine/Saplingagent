@@ -1,5 +1,14 @@
 # Runtime manager sources
 
+## Concurrent listener startup (TASK-20261203-003)
+
+Checked 2026-12-03 against the public pinned-version sources. Reading these resources requires no account or API call.
+
+| Source | Purpose and version |
+| --- | --- |
+| [Node TCP listen diagnostics](https://nodejs.org/download/release/v24.21.0/docs/api/diagnostics_channel.html#event-tracingnetserverlistenasyncend) | Node.js 24.21.0 reports when a socket has bound. Saplingagent's built-in listeners report their bound port to their own manager. |
+| [OpenCode serve command](https://github.com/anomalyco/opencode/blob/v1.19.0/packages/opencode/src/cli/cmd/serve.ts) and [listener fallback](https://github.com/anomalyco/opencode/blob/v1.19.0/packages/opencode/src/server/server.ts) | OpenCode 1.19.0 prints the address after startup. `--port=0` tries 4096 and then accepts an OS-selected port. |
+
 ## Disconnected mutation accounting (TASK-20261021-001)
 
 - https://nodejs.org/docs/latest-v24.x/api/http.html#class-httpclientrequest —
@@ -36,7 +45,7 @@ Executable behavior is checked through real isolated Node child processes and lo
 
 - Node24.21 child_process: https://nodejs.org/download/release/v24.21.0/docs/api/child_process.html — Windows .cmd limitations, signal behavior and owned process lifecycle. Public; project Node24.21.0.
 - Microsoft taskkill: https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/taskkill — /PID /T /F termination of an owned live process tree. Public; Windows10/11 x64; current-user OS rights.
-- OpenAI Windows: https://learn.chatgpt.com/docs/windows/windows-sandbox — native PowerShell, Windows11 recommendation and recent Windows10 best effort. Public; this project still pins Codex0.146.1 and retains Full Access. Real account required for inference; no sandbox migration is inferred from newer docs.
+- OpenAI Windows: https://learn.chatgpt.com/docs/windows/windows-sandbox — native PowerShell, Windows11 recommendation and recent Windows10 best effort. Public; the Windows check used Codex 0.146.1 with Full Access. Real account required for inference; no sandbox migration is inferred from newer docs.
 - Exact npm metadata https://registry.npmjs.org/@openai/codex/0.146.1 and https://registry.npmjs.org/opencode-ai/1.19.0 — native Windows optional dependencies; local OpenCode postinstall selects executable. Public, downloads/install required; no model request.
 
 ## Ascending port allocation (TASK-20261014-002)

@@ -4,7 +4,9 @@ import {hasTooling,ensureTools,toolSetStatus} from './tools.mjs';
 
 export async function runtimeEngines(root) {
   if((await readMcpAccess(root)).externalOnly)return [];
-  return [defaultSelection(await readConnections(root)).engine];
+  const {engine}=defaultSelection(await readConnections(root));
+  // Grok Build is a user-installed CLI. Core readiness still prepares Node.
+  return engine==='grok'?[]:[engine];
 }
 
 export async function prepareProviderTools(root,engines,options={}) {

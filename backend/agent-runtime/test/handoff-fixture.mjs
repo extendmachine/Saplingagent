@@ -10,6 +10,7 @@ export const selections = {
   codex: { engine: 'codex', providerId: null, modelId: null },
   claude: { engine: 'claude', providerId: 'sapling-claude', modelId: 'synthetic-model' },
   opencode: { engine: 'opencode', providerId: 'sapling-opencode', modelId: 'synthetic-model' },
+  grok: { engine: 'grok', providerId: 'sapling-grok-account', modelId: 'auto' },
 };
 export async function until(check) { for (let i = 0; i < 500; i++) { if (await check()) return; await new Promise(r => setTimeout(r, 10)); } throw Error('Synthetic condition did not finish'); }
 export async function handoffFixture(options = {}) {
@@ -55,7 +56,8 @@ export async function handoffFixture(options = {}) {
     async start() {
       if (catalogGate) { const gate = catalogGate, writeFault = '', rejectReads = false; catalogGate = null; gate.entered = true; await gate.promise; }
       this.ready = ready;
-      return { id: engine, label: engine, ready, authenticated: ready, mcp: { ready }, providers: [{ id: `sapling-${engine}`, label: `Synthetic ${engine}`, models: [{ id: 'synthetic-model', label: 'Synthetic model' }, { id: 'synthetic-second', label: 'Second synthetic model' }] }] };
+      const models = engine === 'grok' ? [{ id: 'auto', label: 'Default' }] : [{ id: 'synthetic-model', label: 'Synthetic model' }, { id: 'synthetic-second', label: 'Second synthetic model' }];
+      return { id: engine, label: engine, ready, authenticated: ready, mcp: { ready }, providers: [{ id: selections[engine].providerId, label: `Synthetic ${engine}`, models }] };
     }
     async execute(run, text, options) {
       if (!run.session.threadId) { run.session.threadId = `${engine}-${++nextThread}`; await run.save(); }
@@ -68,8 +70,9 @@ export async function handoffFixture(options = {}) {
   for (const dir of ['config', 'local-secrets/runtime', 'local-secrets/ai-config']) await fs.mkdir(path.join(root, dir), { recursive: true });
   await fs.writeFile(path.join(root, 'local-secrets/runtime/service-token'), token);
   const profiles = ['claude', 'opencode'].map(engine => ({ id: engine, label: engine, engine, kind: 'api', protocol: engine === 'claude' ? 'anthropic' : 'chat', model: 'synthetic-model', baseUrl: 'http://127.0.0.1:1/v1', noAuth: true, contextWindow: 128000, maxOutput: 1000 }));
+  if (options.grok) profiles.push({ id: 'grok-account', engine: 'grok', kind: 'grok-account', label: 'Synthetic Grok' });
   if (options.apiModel) profiles.push({ ...profiles[0], engine: 'codex', id: 'codex-api', protocol: 'responses', model: options.apiModel });
-  await fs.writeFile(path.join(root, 'local-secrets/ai-config/connections.json'), JSON.stringify({ schemaVersion: 1, revision: 0, activeId: options.apiModel ? 'codex-api' : null, profiles }));
+  await fs.writeFile(path.join(root, 'local-secrets/ai-config/connections.json'), JSON.stringify({ schemaVersion: 1, revision: 0, activeId: options.apiModel ? 'codex-api' : options.grokDefault ? 'grok-account' : null, profiles }));
   const workspace = await createWorkspaceServer({ root, token });
   await new Promise(resolve => workspace.listen(0, '127.0.0.1', resolve));
   const proxy = http.createServer(async (req, res) => {
@@ -84,7 +87,7 @@ export async function handoffFixture(options = {}) {
   });
   await new Promise(resolve => proxy.listen(0, '127.0.0.1', resolve));
   await fs.writeFile(path.join(root, 'config/runtime.json'), JSON.stringify({ workspacePort: proxy.address().port, frontPort: 6120, agentPort: 4310, builderPort: 4312, reasoningEffort: 'medium', preferredModel: options.preferredModel }));
-  const server = await createAgentServer({ root, AppServerClass: FakeCodex, OpenCodeProviderClass: providerClass('opencode'), ClaudeProviderClass: providerClass('claude') });
+  const server = await createAgentServer({ root, AppServerClass: FakeCodex, OpenCodeProviderClass: providerClass('opencode'), ClaudeProviderClass: providerClass('claude'), GrokProviderClass: providerClass('grok') });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   if (!options.deferStartup) await server.startAgent();
   const base = `http://127.0.0.1:${server.address().port}`;

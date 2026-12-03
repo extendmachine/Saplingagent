@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { codexAuthFile } from '../../contracts/configuration-transaction.mjs';
+import { codexAuthFile, grokAuthFile } from '../../contracts/configuration-transaction.mjs';
+import { grokAccountCredential, grokCredentialExpired, requireGrokApp } from '../../contracts/grok-auth.mjs';
 import { failure } from './store.mjs';
 
 export const credentialLimit = 32768;
@@ -57,35 +58,42 @@ async function readDocument(file, missingCode, missingMessage, excludedFile) {
   } finally { await handle?.close(); }
 }
 
-async function readLocalCodex(root, home, codexHome) {
-  const destination = path.resolve(root, 'local-secrets', codexAuthFile);
-  const missingCode = 'LOCAL_AUTH_NOT_FOUND';
-  const missingMessage = 'No separate local Codex auth.json was found. Use official sign-in or upload auth.json. Keychain or desktop-only login may have no file.';
+async function readLocalAccount(root, relative, candidates, missingCode, missingMessage) {
+  const destination = path.resolve(root, 'local-secrets', relative);
   const projectFile = await fs.stat(destination, { bigint: true }).catch(error => {
     if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return null;
     throw failure('LOCAL_AUTH_UNREADABLE', 'Cannot inspect the project credential file. Check file access or use a JSON upload.', 500);
   });
-  const fallback = path.resolve(home, '.codex', 'auth.json');
-  const candidates = new Set(codexHome ? [path.resolve(codexHome, 'auth.json'), fallback] : [fallback]);
-  for (const file of candidates) {
-    // The running app exports its private CODEX_HOME. Skip that file and any alias.
+  for (const file of new Set(candidates)) {
+    // Never import the running project's own credentials, including file aliases.
     if (file === destination) continue;
     const value = await readDocument(file, missingCode, missingMessage, projectFile);
     if (value) return value;
   }
   throw failure(missingCode, missingMessage, 404);
 }
+function readLocalCodex(root, home, codexHome) {
+  const fallback = path.resolve(home, '.codex', 'auth.json');
+  return readLocalAccount(root, codexAuthFile, codexHome ? [path.resolve(codexHome, 'auth.json'), fallback] : [fallback],
+    'LOCAL_AUTH_NOT_FOUND', 'No separate local Codex auth.json was found. Use official sign-in or upload auth.json. Keychain or desktop-only login may have no file.');
+}
+function readLocalGrok(root, home) {
+  return readLocalAccount(root, grokAuthFile, [path.resolve(home, '.grok', 'auth.json')],
+    'GROK_AUTH_NOT_FOUND', 'No separate ~/.grok/auth.json was found. Sign in to the Grok Build CLI or upload its credential file.');
+}
 
 export class CredentialImport {
   constructor(store, { home = os.homedir(), env = process.env } = {}) { Object.assign(this, { store, home, env }); }
   async run(input) {
     if (this.busy) throw failure('IMPORT_BUSY', 'Another credential import is running. Wait for it to finish.', 409);
-    if (!['codex', 'claude'].includes(input.engine) || !['local', 'upload'].includes(input.source) || !Number.isSafeInteger(input.revision) || input.revision < 0 || input.replace !== undefined && typeof input.replace !== 'boolean') throw failure('INVALID_CONFIG', 'Choose an import method and reload configuration before importing.');
+    if (!['codex', 'claude', 'grok'].includes(input.engine) || !['local', 'upload'].includes(input.source) || !Number.isSafeInteger(input.revision) || input.revision < 0 || input.replace !== undefined && typeof input.replace !== 'boolean') throw failure('INVALID_CONFIG', 'Choose an import method and reload configuration before importing.');
     this.busy = true;
     try {
+      if (input.engine === 'grok') await requireGrokApp(this.store.root);
       let value;
       if (input.source === 'upload') value = parseCredentialJSON(input.json);
       else if (input.engine === 'codex') value = await readLocalCodex(this.store.root, this.home, this.env.CODEX_HOME);
+      else if (input.engine === 'grok') value = await readLocalGrok(this.store.root, this.home);
       else if (this.env.ANTHROPIC_API_KEY) value = { ANTHROPIC_API_KEY: this.env.ANTHROPIC_API_KEY, baseUrl: this.env.ANTHROPIC_BASE_URL, model: this.env.ANTHROPIC_MODEL };
       else {
         value = await readDocument(path.join(this.env.CLAUDE_CONFIG_DIR || path.join(this.home, '.claude'), 'settings.json'), 'LOCAL_API_NOT_FOUND', 'No local Claude API settings were found. Set ANTHROPIC_API_KEY in the launcher terminal, upload an API key JSON or enter a key. Subscription/keychain login is not imported.');
@@ -93,6 +101,11 @@ export class CredentialImport {
         value = { ANTHROPIC_API_KEY:value.env.ANTHROPIC_API_KEY, baseUrl:value.env.ANTHROPIC_BASE_URL, model:value.model || value.env.ANTHROPIC_MODEL };
       }
       if (input.engine === 'codex') return await this.store.importCodex(input, codexCredentials(value));
+      if (input.engine === 'grok') {
+        const credential = grokAccountCredential(value);
+        if (grokCredentialExpired(credential)) throw failure('GROK_AUTH_EXPIRED', 'The Grok account access token expired. Sign in to Grok Build and import the renewed login.');
+        return await this.store.importGrok(input, credential);
+      }
       return await this.store.importClaude(input, claudeCredentials(value));
     } finally { this.busy = false; }
   }

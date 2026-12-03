@@ -648,7 +648,10 @@ export function useSeedRuntime() {
 
   const selectedEngine = engines.find(engine => engine.id === selection.engine);
   const modelReady = codexModelSelectable(selectedEngine, selection.modelId, Boolean(enginesError));
-  const engineReady = selection.engine === 'codex' ? Boolean(status?.codexReady ?? status?.ready) && modelReady : Boolean(selectedEngine?.ready && selectedEngine.authenticated && selection.providerId && selection.modelId);
-  const engineError = selection.engine === 'codex' && !modelReady ? message('engine.modelUnavailable') : selection.engine !== 'codex' && !selectedEngine?.authenticated ? message('chat.configure') : selectedEngine?.error || '';
+  const grokDefaultReady = selection.engine === 'grok' && status?.defaultEngine === 'grok' && status.ready;
+  const engineReady = selection.engine === 'codex' ? Boolean(status?.codexReady ?? status?.ready) && modelReady
+    : Boolean((grokDefaultReady || selectedEngine?.ready && selectedEngine.authenticated) && selection.providerId && selection.modelId);
+  const engineError = selection.engine === 'codex' && !modelReady ? message('engine.modelUnavailable')
+    : selection.engine !== 'codex' && !engineReady && !selectedEngine?.authenticated ? message('chat.configure') : selectedEngine?.error || '';
   return { messages, status, engines, enginesLoading, enginesError, modelUsage, selection, setSelection, changeEngine, isChangingEngine, isRestarting, engineRevision, handoff, contextUsage, sessions, activeSessionId, sessionsLoading, sessionsError, refreshSessions, switchSession, renameSession, engineReady, engineError: resolveText(engineError, language), engineErrorIssue: engineError, canSelectEngine: !isRunning && !isLoading && !isChangingEngine && !isRestarting, isLoading, isRunning, activity: resolveText(activity, language), tools, approvals, approvalBusy, error: resolveText(error, language), errorIssue: error, retryable, onNew, onCancel, startNew, retry, respondApproval, refreshStatus, refreshEngines };
 }

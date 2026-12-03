@@ -204,3 +204,10 @@ Finish & restart validates enabled pending API fields before disabling inputs, s
 
 
 AI-only validation uses the real setup App with explicit React/HTTP/MCP fixture adapters. It covers delayed mode discovery, no project component, legacy setup fallback, unsaved API validation before busy state, ordered API/MCP/close writes, failed saves and handoffs, pending sign-in cancellation, imported/saved/default notices, hidden draft review, language retention and duplicate Finish clicks. The shared fixture is also used by existing subscription regressions. Specific mode/closing/restart failure messages retain original technical codes. Configuration return does not imply a completed restart: an unchanged running app may continue, while changed connections restart through the lifecycle owner.
+## Grok Build
+
+The Grok tab supports explicit local `~/.grok/auth.json` import and JSON upload
+in both full setup and AI-only mode. It shows local account state, replacement
+guidance and a link to install the official CLI. The tab does not expose custom
+endpoint or model inputs. It appears when the application Agent declares support
+in its capabilities file. See [the AI configuration contract](../../services/ai-config/CONTRACT.md).

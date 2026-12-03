@@ -18,7 +18,8 @@
 <p align="center">
   <a href="#demo"><strong>▶ 中文演示 · 1:41</strong></a> &nbsp;·&nbsp;
   <a href="#quick-start">开始使用</a> &nbsp;·&nbsp;
-  <a href="docs/index.html">使用文档</a>
+  <a href="docs/index.html">使用文档</a> &nbsp;·&nbsp;
+  <a href="docs/development-guide.html#zh">开发指南</a>
 </p>
 
 <p align="center"><sub>macOS 13.5+ · Windows 10/11 x64 / ARM64 · GNU/Linux 无桌面 x64 / ARM64 · MIT 开源 · 允许商业使用</sub></p>
@@ -111,7 +112,7 @@ Office 支持基础编辑：Word 格式作用于整段，PowerPoint 以文字修
 多个项目还可复用已验证的公开 npm 安装包。各项目分别安装可写依赖、管理自己的进程，关闭其中一个项目时其他项目可以继续运行。在设备上长期运行时，可在 `config/runtime.json` 中加入 `"frontendMode": "static"`，再点击**重启应用**。前端构建后由现有网关提供页面，可省去常驻的 Vite 进程。需要边改边看时，使用默认的 `development` 模式。
 
 
-## 内核 1.0.0
+## 内核 1.0.1
 
 同一个 Bash 入口支持 macOS、Windows 和无桌面的 GNU/Linux。安装时可按回车接受检测结果，也可手动选择平台；探测失败时默认 Linux。每台设备仅安装对应系统和 CPU 的运行包。
 
@@ -121,9 +122,9 @@ Office 支持基础编辑：Word 格式作用于整段，PowerPoint 以文字修
 
 默认页面恢复为纯对话布局。源码保留可选的 GitHub → Saplingagent 工作流**界面原型**，但默认页面不再加载；分析、生成和发布仍为示例，尚未实现对应后端。**仅升级内核会保留用户自己的前后端**，不会安装该原型或覆盖自定义聊天界面。旧标签与第三方条款保持不变。
 
-## 1.0.0：网页配置、本机启动器与内核归并
+## 配置和启动
 
-当前源码版本为 **内核 1.0.0**。下方一行安装命令下载公开 release 分支。在 Linux 上，无桌面 x64 或 ARM64 设备请按 [Linux 终端安装指南](docs/linux-install.html) 操作。以下原生应用步骤适用于 macOS 和 Windows。
+当前源码版本为 **内核 1.0.1**。下方一行安装命令下载公开 release 分支。在 Linux 上，无桌面 x64 或 ARM64 设备请按 [Linux 终端安装指南](docs/linux-install.html) 操作。以下原生应用步骤适用于 macOS 和 Windows。
 
 右侧聊天支持历史会话切换与改名、各会话独立草稿、附件、GFM 表格和数学公式。收起面板后可拖动聊天入口，并记住位置。上下文条显示 Codex 最近报告的 token 数量和上下文容量；没有报告时显示未知。它不是费用统计，也不承诺自动压缩阈值。这些组件属于用户可编辑的应用部分，独立于内核升级。
 
@@ -205,6 +206,7 @@ macOS 和 Windows 安装程序会查找固定版本的 Node **24.21.0**，下载
 | Codex API | 填写方案名称、API Base URL、API key 和准确模型 ID；自定义端点需要支持 Responses |
 | OpenCode API | 支持 Chat Completions、Responses 或 Anthropic Messages，按服务商协议选择 |
 | Claude Agent API | 使用 Anthropic Messages 协议、你自己的 API key 和准确模型 ID |
+| Grok Build 账号 | 安装[官方 CLI](https://x.ai/cli)，运行 `grok login`，再选择 **Grok → 使用本机已登录的 Grok** 或 **上传 auth.json** |
 
 在 **API Base URL** 字段填写 API 基础地址，不要填写网站首页。预设可辅助配置 OpenAI、OpenRouter、Anthropic 或本地 Ollama 兼容端点。编辑已有方案时，原地址的协议、主机和端口都相同，可以留空继续使用已保存的密钥。更换其中任一项后，请先填写新密钥，再读取模型或保存。需要其他协议、任意自定义请求头或独立订阅 OAuth 的服务商，仍需对应适配。
 
@@ -248,7 +250,7 @@ bash Saplingagent.sh logout
 
 主页面右上角的**设置（Settings）**会在新标签页打开当前项目的 `/__saplingagent/runtime`，保留原聊天页与草稿，在那里查看状态、重启或停止应用。主页面不再显示底部内核标识和独立的重启／内核按钮。更新内核时直接打开 `/__saplingagent/kernel`，依次选择**检查内核更新 → 升级内核并重启**（英文界面对应 Check for kernel update → Upgrade kernel & restart）。升级器固定 release 提交并校验清单，显示变更和冲突，再停止当前应用、备份和替换内核、修复内核自己的依赖、完整重启并跳转到实际端口。页面、聊天、MCP、Skills、自定义业务和应用依赖声明保留。独立进度网页在原服务停止后继续工作，失败时可重试或手动恢复；不自动回退。
 
-当前内核版本为 **1.0.0 / schema3**；release 分支同步本版本；GitHub Releases 的旧标签和附件另行管理。0.9.1 的 schema2 原型不能直接跨边界升级：请下载0.9.2到新目录，保留原目录，再人工迁移自己的应用/数据/配置；不要覆盖真实凭据或重新生成旧目录基线。之后同 schema3 内核可在网页升级。完整说明：[内核管理](docs/kernel-management.html)。
+当前内核版本为 **1.0.1 / schema3**。发布后可在 release 分支和 GitHub Releases 获取本版本。0.9.1 的 schema2 原型不能直接跨边界升级：请下载0.9.2到新目录，保留原目录，再人工迁移自己的应用/数据/配置；不要覆盖真实凭据或重新生成旧目录基线。之后同 schema3 内核可在网页升级。完整说明：[内核管理](docs/kernel-management.html)。
 
 
 ## 导入已有的本地凭据
@@ -258,6 +260,8 @@ bash Saplingagent.sh logout
 Claude 使用 **Claude → API 密钥**，填写服务地址与模型，再选择**导入本机 Claude API 凭据（Import local Claude API credentials）**或**上传 API 凭据 JSON（Upload API credential JSON）**。本地导入读取启动终端继承的 `ANTHROPIC_API_KEY`，或 `CLAUDE_CONFIG_DIR` / `~/.claude/settings.json` 中的 API 环境字段。JSON 支持 `apiKey`、`ANTHROPIC_API_KEY`、`env.ANTHROPIC_API_KEY`，可附带 `baseUrl` / `model`；非空表单优先。替换已有方案密钥也需要明确选择。
 
 个人本机使用 Claude 套餐时，在 **Claude → 订阅 Token（本人自用）** 选择独立认证方式，在官方 CLI 运行 `claude setup-token`，然后填写 Token 和模型 ID。此方式不填写自定义 API 地址，也不读取模型列表。Token 仅存于项目 `local-secrets/`；编辑同类方案时留空可保留，切换认证方式需要新凭据。保存不验证额度、有效性或免费使用；仍适用 Anthropic 的账号和集成条件，不代表第三方产品已获批准。详见[个人订阅 Token 指南](docs/claude-subscription.html)。
+
+Grok Build 本机导入读取 `~/.grok/auth.json`（Windows 为 `%USERPROFILE%\.grok\auth.json`），也可上传自己的文件。项目只保存访问令牌快照到 `local-secrets/grok/auth.json`。令牌过期后，请在官方 CLI 重新登录，再导入一次。聊天通过官方 CLI 使用当前账号可用的默认模型，额度随账号而定。
 
 导入不读取 Claude 订阅 OAuth 文件、系统钥匙串或可执行凭据助手。文件最大 32KiB，只发送给受保护的本地配置服务。密钥保存在 Git 忽略的项目文件中，不写入状态响应或浏览器存储。导入只验证本地结构与保存，不验证有效期、额度或模型推理；保存并构建应用、完成配置后再打开 App；更换服务商时可在空闲对话中选择 AI 并点击“应用”，保留当前历史，也可按需新建对话。详见 [AI 配置指南](docs/ai-configuration.html)。
 
@@ -307,7 +311,7 @@ SDK 固定为 `0.3.296`。共享模式复用匹配的 Claude Code，缺少时将
 | 整轮超时 | `turnTimeoutMs: 0` | 默认关闭；显式非零值启用总时限 |
 | 无进展提醒 | `turnIdleWarningMs: 600000` | 10 分钟无有效进展时提醒，不自动停止或重发 |
 
-界面与状态显示**实际选中的模型**，目录中有某个模型不代表账号一定有权限。工具命令有独立超时，通常 60 秒，可明确配置到一小时。
+内核使用 Codex CLI **0.171.0**，其模型目录包含 GPT-6.2 Sol 和 Astra。重启后，在输入框上方选择 Codex，点击**刷新模型**，再从当前账号返回的列表里选择模型。已有会话需要点击**应用**。发送消息后可查看**最近确认模型**。启动器会自动准备项目所需的版本。工具命令有独立超时，通常为 60 秒，可配置到一小时。[Codex 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
 
 Full Access 使用当前操作系统用户已有权限，可操作前后端、MCP、Skills、规则及文件 / 命令；不会获得 root，也不会绕过系统权限。没有项目目录白名单、强制编译 / 哈希门槛或自动回滚。保存的原件可能支持用户主动要求的恢复，但任意命令或原生写入不保证可撤销。
 
@@ -442,9 +446,9 @@ Windows 内部借助系统 PowerShell 做检测 / 下载 / 解压，但用户仍
 
 ## 发布版本识别
 
-当前统一称为 **内核版本 1.0.0**，唯一依据为 `kernel/manifest.json`，不再区分产品版本。页面、配置、安装和更新均读取内核版本；数据不可用时如实显示不可用。旧 `config/release.json` 与 `releaseVersion` 字段仅为兼容别名，不作为运行时版本依据。
+当前统一称为 **内核版本 1.0.1**，唯一依据为 `kernel/manifest.json`，不再区分产品版本。页面、配置、安装和更新均读取内核版本；数据不可用时如实显示不可用。旧 `config/release.json` 与 `releaseVersion` 字段仅为兼容别名，不作为运行时版本依据。
 
-源码 ZIP 的 `delivery.json` 记录 `kernelVersion` 和精确的 `sourceCommit`，`releaseVersion` 是同值兼容别名。下载当前 **1.0.0** 修订版，请使用 [最新发布页面](https://github.com/extendmachine/Saplingagent/releases/latest) 中的 macOS、Linux、Windows 源码 ZIP 和 SHA-256 校验文件；一行安装命令下载当前 release 分支。不可移动的标签、发布页面和包内回执必须对应同一份已核对源码，旧标签保持不变。参见[发布检查表](docs/release-checklist.html)。源码包不是已签名的原生安装器；真机和真实模型验收单独记录。
+源码 ZIP 的 `delivery.json` 记录 `kernelVersion` 和精确的 `sourceCommit`，`releaseVersion` 是同值兼容别名。下载当前 **1.0.1** 修订版，请使用 [最新发布页面](https://github.com/extendmachine/Saplingagent/releases/latest) 中的 macOS、Linux、Windows 源码 ZIP 和 SHA-256 校验文件；一行安装命令下载当前 release 分支。不可移动的标签、发布页面和包内回执必须对应同一份已核对源码，旧标签保持不变。参见[发布检查表](docs/release-checklist.html)。源码包不是已签名的原生安装器；真机和真实模型验收单独记录。
 
 ## 旧内核编号的一次性升级
 

@@ -25,6 +25,8 @@ YAML parsing and name formatting are used for Skills discovery, not file write p
 - Self-test: service directory `npm run check`, `npm test`; the latter uses the real stdio client of the official SDK and the isolated HTTP test pile.
 - Stop: client closes transport or send SIGTERM/SIGINT. There is no MCP HTTP listener and no other resident service port.
 
+The optional `topic` argument to `project_context` routes small-model requests to a bounded set of service guides and literal contract excerpts. The lookup reads the project's own documents through `context-guide.mjs`. It runs in the existing stdio process.
+
 ## Service dependence
 
 |Service|Interface|Purpose|When it is not available|

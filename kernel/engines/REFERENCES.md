@@ -5,7 +5,7 @@ used for documentation/protocol verification.
 
 | Information | Official source | Purpose and access | Applicable version |
 | --- | --- | --- | --- |
-| App Server threads and resume | https://learn.chatgpt.com/docs/app-server | Public OpenAI documentation; confirms thread-ID resume, experimental opt-in and effective per-thread configuration. No login required to read. | Current documentation; local implementation pins0.146.1. |
+| App Server threads and resume | https://learn.chatgpt.com/docs/app-server | Public OpenAI documentation; confirms thread-ID resume, experimental opt-in and effective per-thread configuration. No login required to read. | This row records the original 0.146.1 check. |
 | Exact native resume path field | `codex app-server generate-json-schema --experimental --out DIR`, generated `v2/ThreadResumeParams.json` | Official pinned local executable. `path` is marked unstable; a nonempty path overrides threadId for a nonrunning thread, requiring independent ID checks. Generation needs no account or model request. Generated files are verification cache, not shipped source. | codex-cli0.146.1 |
 
 The public documentation does not promise a stable project-directory relocation
@@ -40,3 +40,23 @@ the project's shared private configuration contract.
 ## Codex account model selection (TASK-20261029-003)
 
 Checked2026-10-29 by Codex using the public [App Server documentation](https://learn.chatgpt.com/docs/app-server), plus the existing pinned0.146.1 local JSON schemas. No login is required for the documentation; schema inspection uses no model request. `ModelListParams.cursor` / `ModelListResponse.nextCursor` paginate the catalog; `ThreadStartResponse.model` and `ThreadResumeResponse.model` report native model selection. `ModelReroutedNotification` binds `threadId`, `turnId`, `fromModel`, `toModel` and `reason`. TurnStartResponse has no authoritative model field. Account/model access still needs actual provider acceptance; catalog membership alone is insufficient.
+
+## Codex CLI 0.171.0 (2026-11-23)
+
+TASK-20261123-001. [OpenAI release notes](https://github.com/openai/codex/releases/tag/rust-v0.171.0) document the GPT-6.2 catalog, and the [App Server model interface](https://learn.chatgpt.com/docs/app-server#list-models-modellist) documents client and account availability. The [official npm package](https://registry.npmjs.org/@openai/codex/0.171.0) lists the native targets. These sources are public. The local macOS ARM64 tests used the pinned executable, isolated synthetic files and a loopback provider. Actual account access requires user authentication.
+
+## Grok Build terminal account and ACP (TASK-20261203-002)
+
+| Source | Publisher | Purpose | Access | Version | Checked |
+| --- | --- | --- | --- | --- | --- |
+| [Terminal UI and installation](https://docs.grok.com/build/overview) | SpaceXAI | Official platform installers and sign-in entry points | Public docs, use requires an eligible account | Grok Build CLI | 2026-12-03 |
+| [Headless and scripting](https://docs.grok.com/build/cli/headless-scripting#acp) | SpaceXAI | ACP stdio, cached authorization, streamed updates and final-frame drain | Public docs | ACP v1 | 2026-12-03 |
+| [Native agent guide](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/15-agent-mode.md) | SpaceXAI | Per-process stdio agent, session configuration and MCP | Public docs | Grok Build CLI | 2026-12-03 |
+| [Authentication storage](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-login/src/storage.rs) and [auth type](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-login/src/model.rs) | SpaceXAI | Private account cache format, scope and single-use refresh-token coordination | Public code | Grok Build CLI | 2026-12-03 |
+| [ACP session setup](https://agentclientprotocol.com/protocol/v1/session-setup) and [prompt lifecycle](https://agentclientprotocol.com/protocol/v1/prompt-turn) | Agent Client Protocol | Native session continuation, message stream, tool updates and cancellation | Public spec | ACP v1 | 2026-12-03 |
+| [Grok Build plans and usage](https://docs.grok.com/build/agents-window/models-and-pricing) | SpaceXAI | Account usage pools and plan-dependent charges | Public docs, account dashboard requires login | Grok Build | 2026-12-03 |
+
+The local macOS ARM64 binary 1.0.100 accepts the synthetic scoped
+access-only cache and opens a native session through ACP. The test uses an
+isolated home and makes no model requests. Real inference and account
+entitlements require a user test.

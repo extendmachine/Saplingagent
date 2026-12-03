@@ -1,7 +1,14 @@
 export const ENGINE_CODEX = 'codex';
 export const ENGINE_OPENCODE = 'opencode';
 export const ENGINE_CLAUDE = 'claude';
-export const ENGINE_IDS = Object.freeze([ENGINE_CODEX, ENGINE_OPENCODE, ENGINE_CLAUDE]);
+export const ENGINE_GROK = 'grok';
+export const ENGINE_IDS = Object.freeze([ENGINE_CODEX, ENGINE_OPENCODE, ENGINE_CLAUDE, ENGINE_GROK]);
+
+// Grok opens its MCP connection inside each native turn. Other managed
+// providers advertise a project MCP connection before accepting a turn.
+export function agentReady(status) {
+  return Boolean(status?.ready && status.authenticated && (status.defaultEngine === ENGINE_GROK || status.mcp?.ready));
+}
 
 export function validateEngineSelection(input = {}) {
   const engine = input.engine === undefined ? ENGINE_CODEX : input.engine;

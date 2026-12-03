@@ -8,8 +8,8 @@ The UTF8 .sh embeds a UTF16LE/base64 EncodedCommand to preserve Chinese and Unic
 
 Official sources checked2026-10-11 (public unless model auth noted):
 - https://learn.chatgpt.com/docs/windows/windows-sandbox : native Windows and Windows10 best-effort upstream.
-- https://learn.chatgpt.com/docs/app-server : stdio protocol, account requirements; project pins0.146.1.
-- https://registry.npmjs.org/@openai/codex/0.146.1 : native win32-x64 optional binary.
+- https://learn.chatgpt.com/docs/app-server — stdio protocol and account requirements. The current project pin is 0.171.0.
+- https://registry.npmjs.org/@openai/codex/0.171.0 — native Windows x64 and ARM64 optional packages.
 - https://registry.npmjs.org/opencode-ai/1.19.0 and https://opencode.ai/docs/ : native Windows package, upstream recommends WSL for best experience; this candidate implements requested native Windows.
 - https://raw.githubusercontent.com/nodejs/node/v24.21.0/BUILDING.md : exact Node Windows platform support.
 - https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.archive/expand-archive : ZIP extraction.
@@ -76,6 +76,6 @@ Saplingagent.sh rereads saplingagent.storageMode from this independent folder's 
 
 The shared launcher now exposes menu6 / `bash Saplingagent.sh kernel` for every storage mode. Native bootstrap forwards status/check/update/restore arguments using the existing project Node and terminal transport. Kernel/source maintenance is offline, explicit and separate from the application Git history. Node/dependency installer locks interlock with kernel apply/start. See ../../kernel/DEPLOY.md and ../../docs/kernel-management.html. Actual native Windows update/recovery acceptance remains pending.
 
-## Current kernel 1.0.0 entry
+## Current kernel 1.0.1 entry
 
 Default Bash startup installs/repairs only the local kernel, assembles the configuration bundle, starts it from a visible, session-owned sibling directory (`../sapling-config-*`), then exits its short-lived project process. Set and save name/icon/AI in the web page. Save & build app stops owned runtime processes, applies the folder name and compiles the thin native launcher into the project. Finish setup hands cleanup back to project-local A; B exits before A deletes the temporary bundle. Double-click the app to check/install dependencies and open the project. Reopen `bash Saplingagent.sh configure` for later changes. Explicit shell commands and `SAPLING_LEGACY_MENU=1` remain recovery tools. See `docs/project-launcher.html`; old menu sections above describe historical releases.

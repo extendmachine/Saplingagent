@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "appId": "extendmachine.saplingagent",
+  "name": "Saplingagent",
+  "version": "1.0.1",
+  "description": "A local workspace for building and evolving software with AI. Create an application through conversation and keep the project files and version history on your device.",
+  "kernel": "1.0.1",
+  "platforms": ["macos", "linux"],
+  "entrypoints": { "macos": "build.sh", "linux": "build.sh" },
+  "license": "MIT",
+  "model": "Configure Codex, OpenCode, or Claude Agent with your own account and model access. Provider fees may apply.",
+  "permissions": ["Reads and writes files in your application project", "Downloads shared runtime dependencies during setup"],
+  "features": ["Conversation-based React application development", "Local project source and version history", "Model providers and MCP tool connections"],
+  "store": { "icon": "assets/brand/saplingagent-growth-logo.png" }
+}

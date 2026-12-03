@@ -1,5 +1,23 @@
 # Setup service deployment
 
+## Grok Build account (2026-12-03)
+
+Install the official Grok Build CLI and sign in with your own account. In AI
+settings open Grok and choose **Use local Grok login** to import
+`~/.grok/auth.json`, or use **Upload auth.json** to select your authorized copy.
+Finish setup or choose **Finish & restart**, then select Grok in chat. Usage
+follows the Grok account and its available limits. Importing checks the local
+file, and actual model access depends on that account and the service.
+
+The Grok tab appears when the app Agent declares Grok support. Update both
+application code and kernel for this integration. Kernel-only updates keep
+the existing app and hide this option if its Agent lacks the capability.
+
+When the imported access credential expires, sign in to Grok Build again, then
+enable **Replace existing credentials** and reimport. The project's copy leaves
+one-time refresh credentials with the official login, preserving independence
+between projects. Keep `local-secrets/grok/auth.json` private and out of exports.
+
 ## Personal Claude subscription token (2026-10-22)
 
 For the owner's local setup, run the official `claude setup-token` command yourself,

@@ -18,12 +18,13 @@
 <p align="center">
   <a href="#demo"><strong>▶ English demo · 1:41</strong></a> &nbsp;·&nbsp;
   <a href="#install-configure-start">Get started</a> &nbsp;·&nbsp;
-  <a href="docs/index.html">Documentation</a>
+  <a href="docs/index.html">Documentation</a> &nbsp;·&nbsp;
+  <a href="docs/development-guide.html#en">Development guide</a>
 </p>
 
 <p align="center"><sub>macOS 13.5+ · Windows 10/11 x64 & ARM64 · GNU/Linux headless x64 & ARM64 · MIT open source · Commercial use permitted</sub></p>
 
-**Saplingagent · Kernel 1.0.0 · Contained kernel layout.** Use the release-branch download or one-line installer below for this source version. See [project setup and local compilation](docs/project-launcher.html).
+**Saplingagent · Kernel 1.0.1 · Contained kernel layout.** Use the release-branch download or one-line installer below for this source version. See [project setup and local compilation](docs/project-launcher.html).
 
 <a id="demo"></a>
 
@@ -101,7 +102,7 @@ Installation prepares Node and opens setup. Choosing a built-in engine prepares 
 For multiple projects, shared mode can also reuse verified public npm tarballs for recognized lockfiles. Each project keeps its own writable dependencies and processes, so stopping one project leaves the others running. For a deployed UI, set `"frontendMode": "static"` in `config/runtime.json` and choose **Restart app**. The gateway builds and serves the frontend without keeping a Vite process running. Use the default `development` mode for live edits.
 
 
-## Kernel 1.0.0
+## Kernel 1.0.1
 
 Install on macOS, Windows or headless GNU/Linux from the same Bash entry. At the platform prompt, press Enter to use the detected system or choose another installer. When detection fails, the default is Linux. Each installer prepares the matching CPU package.
 
@@ -194,6 +195,7 @@ Project runtime bindings stay in `.runtime/`, installed dependencies in each mod
 - **ChatGPT account:** open the official Codex sign-in page, or use a device code. On completion the account becomes the default scheme. Existing project-local ChatGPT credentials can be selected without signing in again.
 - **API / custom provider:** name a scheme, select Codex, OpenCode or Claude Agent, choose the API protocol, enter the provider's **API Base URL**, API key and exact model ID, then **Save & use**. Use the API URL rather than a website homepage. Codex custom endpoints require Responses; Claude Agent requires Anthropic Messages with an API scheme; OpenCode supports Chat Completions, Responses and Anthropic Messages. Presets help fill OpenAI, OpenRouter, Anthropic and local Ollama-compatible endpoints. Providers requiring other protocols, arbitrary headers or other authentication flows need their own adapter.
 - **Claude subscription token (personal use):** choose **Claude → Subscription token (personal use)**, run `claude setup-token` in the official CLI, and enter the resulting token plus a model ID. No custom URL or built-in ChatGPT login is required. See the [personal token guide](docs/claude-subscription.html).
+- **Grok Build account:** install the [official CLI](https://x.ai/cli), run `grok login`, then choose **Grok → Use local Grok login** or select your own `auth.json`. Chat uses the Grok account's available default model and its own project-local sessions.
 - **Fetch models** is optional and performs a catalog GET only. If discovery is unavailable, enter the model ID manually. Use a model with streaming/tool-calling support for application development; saving a scheme does not validate compatibility or quota.
 - Keep multiple schemes and select **Use** to change the default. Choose **Save & build app**, wait for completion and then **Finish setup**. Open the generated native entry; **Stop app** stops owned application services. Closing a browser tab does not stop the service. If browser opening fails, use the loopback URL printed in the terminal.
 
@@ -231,13 +233,15 @@ The Git-free delivery workflow downloads the release snapshot without `.git`. In
 
 The chat page has a compact top-right **Settings** link to `/__saplingagent/runtime` for status, restart and stop; it opens a new tab to retain your chat and draft. It has no bottom kernel badge or embedded restart/kernel buttons. For updates, open `/__saplingagent/kernel` directly, then **Check for kernel update → Upgrade kernel & restart**. Review the verified release SHA, paths and conflicts, then accept the compatibility warning. A copied temporary progress process stops owned services, backs up/applies core, repairs its own dependencies and restarts the complete application at its actual selected port. App/chat pages, application-owned MCP, Skills, demos, business code, application dependency manifests, configuration, data and customer Git are retained. Restart app/backend remains available without an upgrade. Recovery is explicit; no automatic rollback. Direct control: `/__saplingagent/kernel`.
 
-This source declares **Kernel1.0.0 / schema3 / layout1**, the single Saplingagent version. Release promotion is separate from main development; inspect the committed release metadata before downloading. The0.9.1/schema2 prototype requires a deliberate complete-tooling transition: download0.9.2 into a new folder, retain your original folder and reconcile your own app/data/config. Do not blindly overwrite credentials or regenerate an old baseline. Future compatible schema3 kernels upgrade from the web control. [Kernel management](docs/kernel-management.html) documents failures, retry and manual source recovery.
+This source declares **Kernel 1.0.1 / schema3 / layout1**, the single Saplingagent version. Release promotion is separate from main development; inspect the committed release metadata before downloading. The0.9.1/schema2 prototype requires a deliberate complete-tooling transition: download0.9.2 into a new folder, retain your original folder and reconcile your own app/data/config. Do not blindly overwrite credentials or regenerate an old baseline. Future compatible schema3 kernels upgrade from the web control. [Kernel management](docs/kernel-management.html) documents failures, retry and manual source recovery.
 
 ## Import existing local credentials
 
 Open **Configure AI → ChatGPT account**, then choose **Use local Codex login** or **Upload auth.json**. Local login uses an external `CODEX_HOME/auth.json` if configured. It uses `~/.codex/auth.json` (Windows: `%USERPROFILE%\.codex\auth.json`) when `CODEX_HOME` is absent or points to this project's saved login. The selected login is copied into this application’s `local-secrets/codex/auth.json` and activated. Keychain-only or desktop-only login may have no reusable file; use the existing official sign-in buttons in that case. An existing project account is preserved unless **Replace existing credentials** is explicitly selected. No global login/config is changed.
 
 For Claude choose **Claude → API key**, enter your provider URL/model and use **Import local Claude API credentials** or **Upload API credential JSON**. The local action reads `ANTHROPIC_API_KEY` inherited from the launcher terminal, or the API env fields in local Claude `settings.json` (`CLAUDE_CONFIG_DIR` or `~/.claude`). JSON accepts `apiKey`, `ANTHROPIC_API_KEY` or `env.ANTHROPIC_API_KEY`, with optional `baseUrl`/`model`; nonblank form fields take precedence. Existing scheme keys require explicit replacement. Claude subscription OAuth files, OS keychain and executable credential helpers are not imported.
+
+For Grok Build, the local import reads `~/.grok/auth.json` (Windows: `%USERPROFILE%\.grok\auth.json`). Browse to a different file with **Upload auth.json**. The project keeps only the native access-token snapshot in `local-secrets/grok/auth.json`; the original credentials and the CLI's refresh token stay with Grok. When the current token expires, sign in with the official CLI and import it again. If another program has the same `grok` command name, use the official installation directly, for example `$HOME/.grok/bin/grok login` on macOS and Linux. Chat uses the installed CLI's official [Agent Client Protocol](https://docs.grok.com/build/cli/headless-scripting#acp), without switching to API-key billing. Access and usage limits depend on the Grok account.
 
 Files are limited to32KiB and sent only to the protected local configuration service. Secrets stay in ignored project files, never state responses or browser storage. Import validates local structure/storage, not token expiry, quota or successful model access. Save settings, build the app and finish setup; use Apply in an idle conversation when changing providers, or start a new conversation if preferred. See the [configuration guide](docs/ai-configuration.html) and [Claude official API authentication](https://code.claude.com/docs/en/agent-sdk/quickstart).
 
@@ -330,7 +334,7 @@ Public settings live in [config/runtime.json](config/runtime.json).
 | Total turn deadline | `turnTimeoutMs: 0` | Disabled by default; explicit nonzero configuration enables a total deadline |
 | Inactivity reminder | `turnIdleWarningMs: 600000` | Warns after 10 minutes without effective progress; does not stop or resend the turn |
 
-The UI/status shows the **actual selected model**. A catalog entry is not proof of account entitlement. Tool commands have a separate timeout, normally 60 seconds and explicitly configurable up to one hour.
+The kernel uses Codex CLI **0.171.0**, whose catalog includes GPT-6.2 Sol and Astra. After restart, choose Codex above the composer and select **Refresh models**. Choose a model available to your account, then select **Apply** in an existing conversation. After sending a message, check **Last confirmed model**. The launcher prepares the pinned version for the project automatically. Tool commands have a separate timeout, normally 60 seconds and configurable up to one hour. [Codex release notes](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
 
 Full Access allows native/MCP file and shell operations wherever the current OS user has permission, including frontend, backend, MCP, Skills and rules. It does not elevate to root or bypass OS permissions. There is no Saplingagent directory allowlist, compulsory build/hash gate or automatic rollback. Recorded originals may support user-requested restoration; arbitrary commands and native writes are not guaranteed reversible.
 
@@ -451,7 +455,7 @@ To create a committed clean Windows source ZIP, use `<project-node> kernel/scrip
 
 ## Automatic device selection
 
-The common Bash entry detects macOS, native Windows Bash and GNU/Linux. Mac chooses Intelx64 or AppleSiliconarm64 (including Rosetta). Windows verifies build17763+, selects native x64/ARM64 ahead of emulated-terminal architecture, checks official Node24.21.0 checksums and actual runtime architecture, then installs pinned Codex0.146.1/OpenCode1.19.0 native binaries. No manual CPU selection. GNU/Linux uses the terminal launcher on supported glibc x64 and ARM64 systems. Re-run Install / repair dependencies after moving the source folder to another device; installed dependencies are OS-specific. Native Windows installation and model use still require a Windows hardware check.
+The common Bash entry detects macOS, native Windows Bash and GNU/Linux. Mac chooses Intelx64 or AppleSiliconarm64 (including Rosetta). Windows verifies build17763+, selects native x64/ARM64 ahead of emulated-terminal architecture, checks official Node24.21.0 checksums and actual runtime architecture, then installs pinned Codex 0.171.0 and OpenCode 1.19.0 native binaries. No manual CPU selection. GNU/Linux uses the terminal launcher on supported glibc x64 and ARM64 systems. Re-run Install / repair dependencies after moving the source folder to another device; installed dependencies are OS-specific. Native Windows installation and model use still require a Windows hardware check.
 
 
 ## Automatic local ports
@@ -466,9 +470,9 @@ Use the paperclip, drop files into AI chat or paste an image. Attachments stay i
 
 ## Release identity
 
-The installed **Kernel1.0.0** is the only Saplingagent version, read from `kernel/manifest.json`. Setup, runtime/kernel management, Bash and packages use it. There is no separate product version. Missing/invalid metadata is unavailable. Legacy `config/release.json` and `releaseVersion` receipt names remain compatibility mirrors/aliases; they are not runtime authority.
+The installed **Kernel 1.0.1** is the only Saplingagent version, read from `kernel/manifest.json`. Setup, runtime/kernel management, Bash and packages use it. There is no separate product version. Missing/invalid metadata is unavailable. Legacy `config/release.json` and `releaseVersion` receipt names remain compatibility mirrors/aliases; they are not runtime authority.
 
-Downloadable source ZIPs record `kernelVersion` and the exact `sourceCommit` in `delivery.json`; `releaseVersion` remains an equal compatibility alias. For the current **1.0.0** revision, use the [latest release](https://github.com/extendmachine/Saplingagent/releases/latest) for pinned macOS, Linux and Windows source ZIPs and SHA-256 checksums, or the one-line installer for the current `release` branch. The immutable tag, release page and package receipts must identify the same checked source. Existing tags are preserved. See the [release checklist](docs/release-checklist.html). Source packages are not signed native installers; real-device/model acceptance is recorded separately.
+Downloadable source ZIPs record `kernelVersion` and the exact `sourceCommit` in `delivery.json`; `releaseVersion` remains an equal compatibility alias. For the current **1.0.1** revision, use the [latest release](https://github.com/extendmachine/Saplingagent/releases/latest) for pinned macOS, Linux and Windows source ZIPs and SHA-256 checksums, or the one-line installer for the current `release` branch. The immutable tag, release page and package receipts must identify the same checked source. Existing tags are preserved. See the [release checklist](docs/release-checklist.html). Source packages are not signed native installers; real-device/model acceptance is recorded separately.
 
 ### Kernel source boundary
 

@@ -21,6 +21,7 @@ export function EngineControls({ agent, composer, changingSession }: { agent: Ag
   const disabled = changingSession || !agent.canSelectEngine;
   const changed = !sameSelection(draft, agent.selection);
   const codex = draft.engine === 'codex';
+  const grok = draft.engine === 'grok';
   const accountModels = codex && engine?.modelSelection === 'account';
   const catalogError = agent.enginesError || engine?.modelCatalogError;
   const models = engine?.models ?? [];
@@ -44,6 +45,10 @@ export function EngineControls({ agent, composer, changingSession }: { agent: Ag
     if (!editable()) return;
     const target = agent.engines.find(item => item.id === value);
     if (target?.needsPreparation) void agent.refreshEngines(undefined, false, value);
+    if (value === 'grok') {
+      choose({ engine: value, providerId: 'sapling-grok-account', modelId: 'auto' });
+      return;
+    }
     const first = target?.providers?.[0];
     choose(value === 'codex' ? { engine: value, providerId: null, modelId: null } : { engine: value, providerId: first?.id ?? null, modelId: first?.defaultModelId || first?.models[0]?.id || null });
   }
@@ -64,11 +69,12 @@ export function EngineControls({ agent, composer, changingSession }: { agent: Ag
   }
   return <div className="conversation-engine-controls">
     <div className="engine-picker" title={accountModels ? t('engine.catalogLimit') : undefined}>
-      <select aria-label={t('engine.label')} value={draft.engine} disabled={disabled} onChange={event => chooseEngine(event.target.value as EngineSelection['engine'])}><option value="codex">Codex</option><option value="opencode">OpenCode</option><option value="claude">Claude Agent</option></select>
-      {draft.engine !== 'codex' && <>
+      <select aria-label={t('engine.label')} value={draft.engine} disabled={disabled} onChange={event => chooseEngine(event.target.value as EngineSelection['engine'])}><option value="codex">Codex</option><option value="opencode">OpenCode</option><option value="claude">Claude Agent</option><option value="grok">Grok Build</option></select>
+      {!codex && !grok && <>
         <select aria-label={t('engine.provider')} value={draft.providerId || ''} disabled={disabled || !engine?.providers?.length} onChange={event => chooseProvider(event.target.value)}><option value="" disabled>{t('engine.pickProvider')}</option>{engine?.providers?.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
         <select aria-label={t('engine.model')} value={draft.modelId || ''} disabled={disabled || !provider?.models.length} onChange={event => choose({ ...draft, modelId: event.target.value })}><option value="" disabled>{t('engine.pickModel')}</option>{provider?.models.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select>
       </>}
+      {grok && <span className="engine-note">{t('engine.grokDefault')}</span>}
       {accountModels && <>
         <select aria-label={t('engine.model')} value={draft.modelId || ''} disabled={disabled || agent.enginesLoading} onChange={event => choose({ engine: 'codex', providerId: null, modelId: event.target.value || null })}>
           <option value="">{configuredModel ? t('engine.autoModel', { model: configuredModel }) : t('engine.autoModelUnknown')}</option>
@@ -85,7 +91,7 @@ export function EngineControls({ agent, composer, changingSession }: { agent: Ag
       {agent.selection.engine === 'codex' && <span title={actual ? usage?.updatedAt : undefined}>{actual ? t('engine.lastActualModel', { model: actual }) : t('engine.actualUnreported')}</span>}
     </div>}
     {!codex && agent.enginesLoading && <p className="engine-note" role="status">{t('engine.preparing')}</p>}
-    {!codex && !agent.enginesLoading && (agent.enginesError || engine?.error) && <ErrorNotice compact error={agent.enginesError || engine?.error || ''} />}
+    {!codex && !agent.enginesLoading && (agent.enginesError || engine?.error) && <ErrorNotice compact error={agent.enginesError || (engine?.errorCode ? { code: engine.errorCode, message: engine.error } : engine?.error) || ''} />}
     {codex && agent.enginesLoading && <p className="engine-note" role="status">{t('engine.modelsLoading')}</p>}
     {codex && catalogError && <div className="engine-catalog-warning" role="status"><p>{t(models.length ? 'engine.modelsStale' : 'engine.modelsFailed')}</p><ErrorNotice compact error={message('engine.modelsRetry', undefined, catalogError)} /></div>}
     {accountModels && !agent.enginesLoading && !catalogError && !models.length && <p className="engine-note">{t('engine.modelsEmpty')}</p>}

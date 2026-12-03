@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { toolFingerprint } from '../../contracts/agent-tools.mjs';
+import { findProjectContext } from './context-guide.mjs';
 
 const ownDirectory = dirname(fileURLToPath(import.meta.url));
 const inferredRoot = resolve(ownDirectory, '../..');
@@ -158,7 +159,7 @@ export function createSeedServer(options = {}) {
         if (managed && (MUTATING_TOOLS.has(name) || name === 'project_context' && args.modification === true)) {
           try {
             const registered = await request('agent', '/internal/register-task', {
-              method: 'POST', body: { tool: name, fingerprint: toolFingerprint(name, args) }, timeout: 5000, signal: extra.signal,
+              method: 'POST', body: { tool: name, fingerprint: toolFingerprint(name, args), owner: process.env.SEED_AGENT_MCP_OWNER }, timeout: 5000, signal: extra.signal,
             });
             if (typeof registered.taskId !== 'string' || !/^[A-Za-z0-9_-]{1,160}$/.test(registered.taskId)) throw new ToolError('DEPENDENCY_PROTOCOL', 'Agent did not confirm a valid task registration.');
             taskId = registered.taskId;
@@ -307,9 +308,11 @@ export function createSeedServer(options = {}) {
     return { ...parseSkill(file.content, name), ...file };
   });
 
-  tool('project_context', 'Read project rules/goals/progress and the full-access execution contract. For authorized changes modification:true attempts nonblocking task registration; ordinary discussion/research stays read-only. Returns a taskId only if registration succeeded. Context does not automatically include secrets.', {
+  tool('project_context', 'Pass a short topic to locate the project files and public contract excerpts relevant to one development task. Omit topic for the full project rules/goals/progress and execution context. For authorized changes modification:true attempts nonblocking task registration; ordinary discussion/research stays read-only. Returns a taskId only if registration succeeded. Context does not automatically include secrets.', {
     modification: z.boolean().optional().describe('True only when preparing an authorized project modification; omit or false for read-only discussion/research.'),
-  }, async (_args, _extra, taskId) => {
+    topic: z.string().max(360).refine(value => value.trim().length > 0, 'Topic must contain text.').optional().describe('Short task description, exact service name, path, or API route.'),
+  }, async ({ topic }, _extra, taskId) => {
+    if (topic !== undefined) return { ...await findProjectContext(projectRoot, topic), ...(taskId ? { taskId } : {}) };
     const files = [];
     const errors = [];
     for (const path of PUBLIC_CONTEXT_FILES) {
