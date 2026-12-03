@@ -3,6 +3,7 @@ import { constants } from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { attachmentIds, attachmentSummary } from '../../contracts/attachments.mjs';
+import { ENGINE_IDS } from '../../kernel/engines/providers/contract.mjs';
 
 export class WorkspaceError extends Error {
   constructor(code, message, status = 400) { super(message); this.code = code; this.status = status; }
@@ -17,7 +18,7 @@ const validId = (id) => {
   return id;
 };
 const engine = (value) => {
-  if (!['codex', 'opencode', 'claude'].includes(value)) fail('engine must be codex, opencode or claude');
+  if (!ENGINE_IDS.includes(value)) fail('engine must be a supported conversation engine');
   return value;
 };
 const providerId = (value) => value === null ? null : text(value, 'providerId', 160);
@@ -66,7 +67,7 @@ function modelUsage(value) {
 function selection(input) {
   const selected = { engine: engine(input.engine), providerId: providerId(input.providerId), modelId: modelId(input.modelId) };
   if (selected.engine === 'codex' && selected.providerId !== null) fail('Codex sessions do not accept providerId');
-  if (selected.engine !== 'codex' && (!selected.providerId || !selected.modelId)) fail('API agent sessions require providerId and modelId');
+  if (selected.engine !== 'codex' && (!selected.providerId || !selected.modelId)) fail('This engine requires providerId and modelId');
   return selected;
 }
 function switchingMetadata(session) {
