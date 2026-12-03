@@ -18,7 +18,8 @@
 <p align="center">
   <a href="https://github.com/extendmachine/Saplingagent/blob/release/README.zh-CN.md#demo"><strong>对外介绍与演示</strong></a> &nbsp;·&nbsp;
   <a href="#quick-start">开始使用</a> &nbsp;·&nbsp;
-  <a href="docs/index.html">使用文档</a>
+  <a href="docs/index.html">使用文档</a> &nbsp;·&nbsp;
+  <a href="docs/development-guide.html#zh">开发指南</a>
 </p>
 
 <p align="center"><sub>macOS 13.5+ · Windows 10/11 x64 / ARM64 · GNU/Linux 无桌面 x64 / ARM64 · MIT 开源 · 允许商业使用</sub></p>

@@ -18,7 +18,8 @@
 <p align="center">
   <a href="https://github.com/extendmachine/Saplingagent/blob/release/README.md#demo"><strong>Public introduction and demos</strong></a> &nbsp;·&nbsp;
   <a href="#install-configure-start">Get started</a> &nbsp;·&nbsp;
-  <a href="docs/index.html">Documentation</a>
+  <a href="docs/index.html">Documentation</a> &nbsp;·&nbsp;
+  <a href="docs/development-guide.html#en">Development guide</a>
 </p>
 
 <p align="center"><sub>macOS 13.5+ · Windows 10/11 x64 & ARM64 · GNU/Linux headless x64 & ARM64 · MIT open source · Commercial use permitted</sub></p>
