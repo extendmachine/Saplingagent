@@ -1,6 +1,7 @@
 import { readConnections,openCodeConnections } from '../../contracts/ai-configuration.mjs';
 import { openCodeBinary, terminateOwned } from '../../contracts/local-process.mjs';
 import { spawn } from 'node:child_process';
+import net from 'node:net';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -13,6 +14,47 @@ const sdkData = async (request, message) => {
   return result?.data;
 };
 const errorText = error => error?.data?.message || error?.message || error?.name || 'OpenCode model execution failed';
+
+async function portUnavailable(port) {
+  const probe = net.createServer();
+  return new Promise((resolve, reject) => {
+    probe.once('error', error => ['EADDRINUSE', 'EACCES'].includes(error.code) ? resolve(true) : reject(error));
+    probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(false)));
+  });
+}
+
+function ownedAddress(child, signal) {
+  return new Promise((resolve, reject) => {
+    let pending = '';
+    const finish = (error, address) => {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', aborted);
+      child.stdout.off('data', output);
+      child.off('error', failed);
+      child.off('exit', exited);
+      child.stdout.resume();
+      if (error) reject(error);
+      else resolve(address);
+    };
+    const output = chunk => {
+      const lines = (pending + chunk).split(/\r?\n/);
+      pending = lines.pop().slice(-512);
+      for (const line of lines) {
+        const match = /^opencode server listening on (http:\/\/127\.0\.0\.1:(\d{1,5}))$/.exec(line);
+        if (match && Number(match[2]) > 0 && Number(match[2]) <= 65535) return finish(null, match[1]);
+      }
+    };
+    const failed = () => finish(new Error('OpenCode could not launch. Check the CLI installation.'));
+    const exited = () => finish(Object.assign(new Error('OpenCode stopped before it could start listening.'), { code: 'OPENCODE_EXITED' }));
+    const aborted = () => finish(signal.reason);
+    const timeout = setTimeout(() => finish(new Error('OpenCode did not report its listening address. Check the installed CLI version.')), 10000);
+    child.stdout.on('data', output);
+    child.once('error', failed);
+    child.once('exit', exited);
+    signal.addEventListener('abort', aborted, { once: true });
+    if (signal.aborted) aborted();
+  });
+}
 
 export class OpenCodeProvider {
   constructor({ root, port, mcpEnv, instructions, onEvent, onDisconnect }) {
@@ -28,14 +70,16 @@ export class OpenCodeProvider {
   }
 
   async start() {
-    if (this.ready) return this.catalog();
     if (this.starting) return this.starting;
-    this.starting = this.#start().finally(() => { this.starting = null; });
+    if (this.ready) return this.catalog();
+    this.startAbort = new AbortController();
+    this.starting = this.#start(this.startAbort.signal).finally(() => { this.starting = null; });
     return this.starting;
   }
 
-  async #start() {
-    this.closing = false;
+  async #start(signal) {
+    await this.#stopOwned();
+    signal.throwIfAborted();
     const {createOpencodeClient}=await engineDependency(this.root,'@opencode-ai/sdk');
     const secretRoot = path.join(this.root, 'local-secrets/opencode');
     const dataRoot = path.join(secretRoot, 'data');
@@ -61,37 +105,54 @@ export class OpenCodeProvider {
       OPENCODE_SERVER_PASSWORD: this.password,
       OPENCODE_DISABLE_AUTOUPDATE: 'true',
     };
-    this.process = spawn(binary, ['serve', '--hostname=127.0.0.1', `--port=${this.port}`], { cwd: this.root, env, stdio: ['ignore', 'ignore', 'ignore'], detached: process.platform !== 'win32', windowsHide: true });
-    this.process.once('error', () => { this.ready = false; });
-    this.process.once('exit', (code, signal) => {
-      const expected = this.closing;
-      this.ready = false;
-      this.process = null;
-      if (!expected) this.onDisconnect?.(new Error(`OpenCode service stopped (${signal || code || 'unknown'})`));
-    });
-    const authorization = `Basic ${Buffer.from(`saplingagent:${this.password}`).toString('base64')}`;
-    this.client = createOpencodeClient({ baseUrl: `http://127.0.0.1:${this.port}`, directory: this.root, headers: { Authorization: authorization } });
-    let lastError;
-    for (let attempt = 0; attempt < 80; attempt++) {
+    const preference = Number.isInteger(this.port) && this.port >= 1024 && this.port <= 65535 ? this.port : 0;
+    const port = preference && !await portUnavailable(preference) ? preference : 0;
+    const listen = async requestedPort => {
+      signal.throwIfAborted();
+      const child = spawn(binary, ['serve', '--hostname=127.0.0.1', `--port=${requestedPort}`], { cwd: this.root, env, stdio: ['ignore', 'pipe', 'ignore'], detached: process.platform !== 'win32', windowsHide: true });
+      this.process = child;
+      child.once('exit', (code, exitSignal) => {
+        if (this.process !== child) return;
+        const wasReady = this.ready;
+        this.ready = false;
+        if (wasReady) this.onDisconnect?.(new Error(`OpenCode service stopped (${exitSignal || code || 'unknown'})`));
+      });
+      return ownedAddress(child, signal);
+    };
+    try {
       try {
-        const response = await fetch(`http://127.0.0.1:${this.port}/global/health`, { headers: { Authorization: authorization }, signal: AbortSignal.timeout(500) });
-        if (response.ok) { this.ready = true; break; }
-      } catch (error) { lastError = error; }
-      if (this.process?.exitCode !== null) break;
-      await delay(100);
+        this.address = await listen(port);
+      } catch (error) {
+        // A neighbor can still bind between our probe and OpenCode's listen.
+        if (!port || error.code !== 'OPENCODE_EXITED' || !await portUnavailable(port)) throw error;
+        await this.#stopOwned();
+        this.address = await listen(0);
+      }
+      const authorization = `Basic ${Buffer.from(`saplingagent:${this.password}`).toString('base64')}`;
+      const headers = { Authorization: authorization };
+      const response = await fetch(`${this.address}/global/health`, { headers, signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) });
+      const health = await response.json();
+      signal.throwIfAborted();
+      if (!response.ok || health?.healthy !== true || this.process.exitCode !== null || this.process.signalCode !== null) throw new Error('OpenCode service did not become ready.');
+      this.client = createOpencodeClient({ baseUrl: this.address, directory: this.root, headers });
+      this.events = new AbortController();
+      const subscription = await this.client.event.subscribe({ signal: AbortSignal.any([signal, this.events.signal]) });
+      signal.throwIfAborted();
+      this.ready = true;
+      this.eventLoop = this.#eventLoop(this.events.signal, subscription);
+      return await this.catalog();
+    } catch (error) {
+      await this.#stopOwned();
+      throw error;
     }
-    if (!this.ready) { await this.close(); throw new Error(`OpenCode service did not become ready${lastError ? `: ${errorText(lastError)}` : ''}`); }
-    this.events = new AbortController();
-    const subscription = await this.client.event.subscribe({ signal: this.events.signal });
-    this.eventLoop = this.#eventLoop(this.events.signal, subscription);
-    return this.catalog();
   }
 
   async catalog() {
     if (!this.ready) await this.start();
-    const result = await sdkData(this.client.provider.list(), 'Unable to list OpenCode providers');
+    const signal = this.startAbort?.signal;
+    const result = await sdkData(this.client.provider.list({ signal }), 'Unable to list OpenCode providers');
     const connected = new Set(result.connected || []);
-    const mcpStatus = await sdkData(this.client.mcp.status(), 'Unable to read OpenCode MCP status');
+    const mcpStatus = await sdkData(this.client.mcp.status({ signal }), 'Unable to read OpenCode MCP status');
     return {
       id: 'opencode', label: 'OpenCode', ready: this.ready, authenticated: connected.size > 0,
       mcp: { ready: mcpStatus?.seedagent?.status === 'connected', tools: [] },
@@ -254,13 +315,20 @@ export class OpenCodeProvider {
     } else if (part.type === 'reasoning') this.onEvent(run, { type: 'status', label: 'Thinking…' });
   }
 
-  async close() {
-    this.closing = true;
+  async #stopOwned() {
     this.ready = false;
     this.events?.abort();
     this.runs.clear();
     const child = this.process;
     if (child?.pid) await terminateOwned(child, { graceMs: 1000 });
     await this.eventLoop?.catch(() => {});
+    this.process = null;
+    this.client = null;
+    this.address = null;
+  }
+
+  async close() {
+    this.startAbort?.abort();
+    await Promise.all([this.#stopOwned(), this.starting?.catch(() => {})]);
   }
 }
