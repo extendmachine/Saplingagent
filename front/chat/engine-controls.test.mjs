@@ -122,3 +122,21 @@ test('refreshing a deferred Codex account prepares only Codex before later catal
   h.node('Refresh models').props.onClick(); await h.settle();
   assert.deepEqual(h.calls[1].args,[undefined,true]);
 });
+
+test('selecting Grok while its account probe is pending stages the account default without dropping the draft', async () => {
+  const grok = { id: 'grok', needsPreparation: true };
+  const harness = await fixture({ language: 'zh', engines: [{ id: 'codex', ready: true }, grok] });
+  harness.node('AI 引擎').props.onChange({ target: { value: 'grok' } });
+  await harness.settle();
+  assert.deepEqual(harness.calls, [{ type: 'refresh', args: [undefined, false, 'grok'] }]);
+  assert.equal(harness.node('将所选 AI 应用于当前会话').props.disabled, true);
+  Object.assign(grok, { ready: true, authenticated: true, needsPreparation: false,
+    providers: [{ id: 'sapling-grok-account', models: [{ id: 'auto' }] }] });
+  harness.render();
+  harness.node('将所选 AI 应用于当前会话').props.onClick();
+  await harness.settle();
+  assert.equal(harness.agent.selection.engine, 'grok');
+  assert.equal(harness.agent.selection.modelId, 'auto');
+  assert.equal(harness.composer.text, 'Retain my draft');
+  assert.match(harness.content, /Grok 账号默认模型/);
+});
