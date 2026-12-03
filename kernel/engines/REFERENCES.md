@@ -44,3 +44,19 @@ Checked2026-10-29 by Codex using the public [App Server documentation](https://l
 ## Codex CLI 0.171.0 (2026-11-23)
 
 TASK-20261123-001. [OpenAI release notes](https://github.com/openai/codex/releases/tag/rust-v0.171.0) document the GPT-6.2 catalog, and the [App Server model interface](https://learn.chatgpt.com/docs/app-server#list-models-modellist) documents client and account availability. The [official npm package](https://registry.npmjs.org/@openai/codex/0.171.0) lists the native targets. These sources are public. The local macOS ARM64 tests used the pinned executable, isolated synthetic files and a loopback provider. Actual account access requires user authentication.
+
+## Grok Build terminal account and ACP (TASK-20261203-002)
+
+| Source | Publisher | Purpose | Access | Version | Checked |
+| --- | --- | --- | --- | --- | --- |
+| [Terminal UI and installation](https://docs.grok.com/build/overview) | SpaceXAI | Official platform installers and sign-in entry points | Public docs, use requires an eligible account | Grok Build CLI | 2026-12-03 |
+| [Headless and scripting](https://docs.grok.com/build/cli/headless-scripting#acp) | SpaceXAI | ACP stdio, cached authorization, streamed updates and final-frame drain | Public docs | ACP v1 | 2026-12-03 |
+| [Native agent guide](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/15-agent-mode.md) | SpaceXAI | Per-process stdio agent, session configuration and MCP | Public docs | Grok Build CLI | 2026-12-03 |
+| [Authentication storage](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-login/src/storage.rs) and [auth type](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-login/src/model.rs) | SpaceXAI | Private account cache format, scope and single-use refresh-token coordination | Public code | Grok Build CLI | 2026-12-03 |
+| [ACP session setup](https://agentclientprotocol.com/protocol/v1/session-setup) and [prompt lifecycle](https://agentclientprotocol.com/protocol/v1/prompt-turn) | Agent Client Protocol | Native session continuation, message stream, tool updates and cancellation | Public spec | ACP v1 | 2026-12-03 |
+| [Grok Build plans and usage](https://docs.grok.com/build/agents-window/models-and-pricing) | SpaceXAI | Account usage pools and plan-dependent charges | Public docs, account dashboard requires login | Grok Build | 2026-12-03 |
+
+The local macOS ARM64 binary 1.0.100 accepts the synthetic scoped
+access-only cache and opens a native session through ACP. The test uses an
+isolated home and makes no model requests. Real inference and account
+entitlements require a user test.
