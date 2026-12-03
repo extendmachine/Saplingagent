@@ -25,6 +25,7 @@ async function fixture(t, handler) {
   const manager = new RuntimeManager({ root, token: 'fixture-token', definitions: [], output: false });
   manager.phase = 'ready';
   manager.config = { agentPort: upstream.address().port, vitePort: upstream.address().port };
+  manager.upstreamReady = name => name === 'agent';
   const options = { manager, token: 'fixture-token' };
   const gateway = createGateway(options);
   await new Promise(resolve => gateway.listen(0, '127.0.0.1', resolve));

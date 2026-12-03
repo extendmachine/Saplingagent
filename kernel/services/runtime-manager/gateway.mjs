@@ -39,6 +39,13 @@ export function createGateway(options) {
     }
     const mutation = !['GET', 'HEAD'].includes(req.method);
     if (mutation && (manager.operation || manager.maintenance || manager.closed)) return send(res, 503, { error: { code: 'RUNTIME_RESTARTING', message: 'Services are restarting. Please wait.' } });
+    const unavailable = () => {
+      if (res.destroyed) return;
+      if (res.headersSent) return res.destroy();
+      if (!api && req.method === 'GET' && (req.headers.accept || '').includes('text/html')) return page();
+      return send(res, 503, { error: { code: 'SERVICE_UNAVAILABLE', message: 'App service is unavailable. Use the runtime control to restart.', control: '/__saplingagent/runtime' } });
+    };
+    if (!manager.upstreamReady(api ? 'agent' : 'front')) return unavailable();
     if (mutation) manager.gatewayWrites++;
     let done = false;
     const finish = () => { if (done) return; done = true; if (mutation) manager.gatewayWrites--; };
@@ -55,7 +62,7 @@ export function createGateway(options) {
       res.writeHead(response.statusCode, response.headers);
       response.pipe(res);
     });
-    upstream.once('error', () => { finish(); if (res.destroyed) return; if (res.headersSent) return res.destroy(); if (!api && req.method === 'GET' && (req.headers.accept || '').includes('text/html')) return page(); send(res, 503, { error: { code: 'SERVICE_UNAVAILABLE', message: 'App service is unavailable. Use the runtime control to restart.', control: '/__saplingagent/runtime' } }); });
+    upstream.once('error', () => { finish(); unavailable(); });
     // An aborted upload can close the request before any response/error arrives.
     upstream.once('close', () => { if (!upstreamResponse) finish(); });
     req.once('aborted', () => upstream.destroy());
@@ -73,6 +80,9 @@ export function createGateway(options) {
     try { localAccess(req, options); } catch { socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
     if (manager.config.frontendMode === 'static') {
       socket.end('HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n'); return;
+    }
+    if (!manager.upstreamReady('front')) {
+      socket.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n'); return;
     }
     const proxy = http.request({ hostname: '127.0.0.1', port: manager.config.vitePort, path: req.url, headers: req.headers });
     proxy.once('upgrade', (response, upstream, initial) => {

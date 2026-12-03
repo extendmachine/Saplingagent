@@ -36,6 +36,7 @@ if(req.url==='/api/status'){try{await fs.access('agent.not-ready');body.ready=fa
 if(req.url==='/mutate' && prepared){status=503;body={error:{code:'RUNTIME_RESTARTING'}}}
 res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(body));});
 try{await fs.access(name+'.fail'); process.exit(2)}catch{}
+if(process.env.FIXTURE_LISTEN_DELAY_MS)await new Promise(resolve=>setTimeout(resolve,Number(process.env.FIXTURE_LISTEN_DELAY_MS)));
 server.listen(port,'127.0.0.1');
 server.on('upgrade',(req,socket)=>{socket.write('HTTP/1.1 101 Switching Protocols\\r\\nConnection: Upgrade\\r\\nUpgrade: websocket\\r\\n\\r\\nwelcome');socket.on('error',()=>{});socket.on('end',()=>socket.destroy())});
 process.on('SIGTERM',()=>{server.close(()=>process.exit(0));server.closeAllConnections()});`;
@@ -453,6 +454,30 @@ test('frontend bind race retries the complete plan and keeps the public gateway'
  manager.restart();await manager.operation;
  assert.equal(manager.phase,'ready',JSON.stringify(manager.error));assert.equal(attempts,2);assert.ok(manager.config.vitePort>config.vitePort);
  assert.equal((await(await fetch(`http://127.0.0.1:${config.frontPort}/`)).json()).name,'front');
+});
+
+test('startup retries a late bind failure even when another listener advertises successful health', async t=>{
+ const {manager,config}=await fixture(t,{gateway:true});
+ const launch=manager.launch.bind(manager), origin=`http://127.0.0.1:${config.frontPort}`;
+ let foreign,claimed,lookup,foreignRequests=0;
+ manager.launch=(definition,current)=>{
+  if(definition.name!=='front'||foreign)return launch(definition,current);
+  claimed=current.vitePort;
+  foreign=http.createServer((req,res)=>{foreignRequests++;res.end('other project');});
+  foreign.listen(claimed,'127.0.0.1');
+  const child=launch({...definition,env:{...definition.env,FIXTURE_LISTEN_DELAY_MS:'130'}},current);
+  lookup=fetch(origin+'/',{headers:{Accept:'text/html'}}).then(response=>response.text());
+  return child;
+ };
+ t.after(async()=>{foreign?.closeAllConnections();if(foreign?.listening)await new Promise(resolve=>foreign.close(resolve));});
+ manager.restart();await manager.operation;
+ assert.match(await lookup,/Saplingagent runtime/);
+ assert.equal(manager.phase,'ready',JSON.stringify(manager.error));
+ assert.equal(manager.generation,2);
+ assert.ok(manager.config.vitePort>claimed);
+ assert.equal(foreignRequests,0);
+ assert.equal(await (await fetch(`http://127.0.0.1:${claimed}/`)).text(),'other project');
+ assert.equal((await (await fetch(origin+'/')).json()).name,'front');
 });
 
 test('repeated port races stop partial attempts and fail after the bounded retry budget', async t=>{

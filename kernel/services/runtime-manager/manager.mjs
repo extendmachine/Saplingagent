@@ -13,6 +13,9 @@ import { readMcpAccess } from '../../contracts/mcp-access.mjs';
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const failure = (code, message, service) => Object.assign(new Error(message), { code, service });
 const alive = child => child && child.exitCode === null && child.signalCode === null && !child.spawnFailed;
+const bindConflict = /\bEADDRINUSE\b|listen EACCES|Port \d+ is already in use/i;
+const readinessGraceMs = 200;
+const listenerPreload = new URL('./listener-ready.mjs', import.meta.url).href;
 export async function availablePort(port) {
   await new Promise((resolve, reject) => {
     const probe = net.createServer();
@@ -24,6 +27,7 @@ export class RuntimeManager {
   constructor({ root, token, definitions, frontDefinition, healthTimeout = 20000, agentTimeout = 120000, stopTimeout = 4000, output = true }) {
     Object.assign(this, { root, token, definitions, frontDefinition, healthTimeout, agentTimeout, stopTimeout, output });
     this.instanceId = randomUUID(); this.generation = 0; this.phase = 'starting'; this.children = new Map();
+    this.readyChildren = new WeakSet();
     this.intentional = new Set(); this.error = null; this.operation = null; this.closed = false;
     this.gatewayWrites = 0; this.activeDefinitions = definitions; this.projectPorts = {};
     this.controlAbort = new AbortController();
@@ -59,10 +63,35 @@ export class RuntimeManager {
     if (this.closed) throw failure('MANAGER_STOPPED', 'Runtime manager is stopping.');
     const spec = definition.launchSpec;
     const env = { ...process.env, ...this.endpointEnv(config), ...(spec?.env || definition.env), ...(definition.project && definition.port ? { PORT: String(definition.port), SEED_SERVICE_PORT: String(definition.port) } : {}) };
-    const child = spawn(spec?.command || process.execPath, spec?.args || [path.join(this.root, definition.file), ...(definition.args || [])], { cwd: spec?.cwd || this.root, env, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+    const ownsListener = !definition.project && !!definition.port;
+    const argv = spec?.args || [path.join(this.root, definition.file), ...(definition.args || [])];
+    const args = ownsListener ? ['--import', listenerPreload, ...argv] : argv;
+    const stdio = ownsListener ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'];
+    if (ownsListener) env.SAPLING_EXPECTED_LISTENER_PORT = String(definition.port);
+    const child = spawn(spec?.command || process.execPath, args, { cwd: spec?.cwd || this.root, env, detached: process.platform !== 'win32', stdio });
     this.children.set(definition.name, child);
-    child.stdout.on('data', chunk => { if (this.output) process.stdout.write(`[${definition.name}] ${chunk}`); });
-    child.stderr.on('data', chunk => { if(/EADDRINUSE|Port \d+ is already in use/.test(String(chunk)))child.bindConflict=true;if (this.output) process.stderr.write(`[${definition.name}] ${chunk}`); });
+    if (ownsListener) {
+      child.listenerPort = definition.port;
+      child.on('message', message => {
+        if (message?.port !== child.listenerPort) return;
+        if (message.type === 'sapling-listener-ready') child.listenerBound = true;
+        else if (message.type === 'sapling-listener-conflict') child.listenerConflict = true;
+        else return;
+        if (child.connected) child.disconnect();
+      });
+    }
+    child.outputClosed = new Promise(resolve => child.once('close', resolve));
+    for (const [source, output] of [[child.stdout, process.stdout], [child.stderr, process.stderr]]) {
+      let tail = '';
+      source.on('data', chunk => {
+        if (!child.bindConflict) {
+          const text = tail + chunk;
+          child.bindConflict = bindConflict.test(text);
+          tail = text.slice(-96);
+        }
+        if (this.output) output.write(`[${definition.name}] ${chunk}`);
+      });
+    }
     const failed = () => {
       if (this.closed || this.intentional.has(child)) return;
       this.error = { code: 'SERVICE_EXITED', message: `${definition.name} stopped. Check its local terminal diagnostics and retry.`, service: definition.name };
@@ -70,6 +99,26 @@ export class RuntimeManager {
     };
     child.once('error', () => { child.spawnFailed = true; failed(); }); child.once('exit', failed);
     return child;
+  }
+  upstreamReady(name) {
+    const child = this.children.get(name);
+    return !!alive(child) && this.readyChildren.has(child);
+  }
+  async requireLiveChild(name, message = `${name} could not start. Check its local terminal diagnostics.`) {
+    const child = this.children.get(name);
+    if (child?.listenerConflict) throw failure('PORT_OCCUPIED', message, name);
+    if (alive(child)) return child;
+    // 'exit' can arrive before the bind error on a child pipe. Drain briefly,
+    // with a bound for wrappers whose descendants inherit the output pipes.
+    if (child?.outputClosed && !child.bindConflict) await Promise.race([child.outputClosed, delay(100)]);
+    throw failure(child?.listenerConflict || child?.bindConflict ? 'PORT_OCCUPIED' : 'SERVICE_EXITED', message, name);
+  }
+  async confirmReadiness(name) {
+    if (this.upstreamReady(name)) return;
+    // Custom command registration can dispatch to a separate server process
+    // or a different runtime. Keep its existing readiness contract.
+    if (!this.children.get(name)?.listenerBound) await delay(readinessGraceMs);
+    this.readyChildren.add(await this.requireLiveChild(name));
   }
   async json(port, route, method = 'GET', timeout = 1500) {
     const response = await fetch(`http://127.0.0.1:${port}${route}`, { method, headers: { Authorization: `Bearer ${this.token}` }, signal: AbortSignal.any([AbortSignal.timeout(timeout), this.controlAbort.signal]) });
@@ -80,33 +129,34 @@ export class RuntimeManager {
   async waitHealth(definition, timeout, agent = false) {
     if (definition.project && definition.healthCheck === 'process') {
       await delay(100);
-      if (!alive(this.children.get(definition.name))) throw failure(this.children.get(definition.name)?.bindConflict?'PORT_OCCUPIED':'SERVICE_EXITED', `${definition.name} could not start. Check its local terminal diagnostics.`, definition.name);
+      await this.requireLiveChild(definition.name);
       return;
     }
     const end = Date.now() + timeout;
     while (!this.closed && Date.now() < end) {
-      if (!alive(this.children.get(definition.name))) throw failure(this.children.get(definition.name)?.bindConflict?'PORT_OCCUPIED':'SERVICE_EXITED', `${definition.name} could not start. Check its local terminal diagnostics.`, definition.name);
+      const child = await this.requireLiveChild(definition.name);
+      if (child.listenerPort && !child.listenerBound) { await delay(25); continue; }
+      let ready = false;
       try {
         if (definition.project) {
           if (definition.healthCheck === 'tcp') {
-            if (await new Promise(resolve => {
+            ready = await new Promise(resolve => {
               const socket = net.connect({ host: '127.0.0.1', port: definition.port });
               const finish = ready => { socket.destroy(); resolve(ready); };
               socket.setTimeout(500, () => finish(false)); socket.once('error', () => finish(false)); socket.once('connect', () => finish(true));
-            })) return;
+            });
           } else {
             const response = await fetch(`http://127.0.0.1:${definition.port}${definition.healthPath}`, { signal: AbortSignal.any([AbortSignal.timeout(1000), this.controlAbort.signal]) });
-            if (response.ok) {
-              if ((response.headers.get('content-type') || '').includes('json')) { if ((await response.json())?.ready !== false) return; }
-              else { await response.body?.cancel(); return; }
-            } else await response.body?.cancel();
+            if (response.ok && (response.headers.get('content-type') || '').includes('json')) ready = (await response.json())?.ready !== false;
+            else { ready = response.ok; await response.body?.cancel(); }
           }
-          await delay(100); continue;
+        } else {
+          const data = await this.json(definition.port, agent ? '/api/status' : '/health');
+          ready = data.ready && (!agent || data.authenticated && data.mcp?.ready);
         }
-        const data = await this.json(definition.port, agent ? '/api/status' : '/health');
-        if (data.ready && (!agent || data.authenticated && data.mcp?.ready)) return;
       } catch {}
-      await delay(150);
+      if (ready) { await this.confirmReadiness(definition.name); return; }
+      await delay(definition.project ? 100 : 150);
     }
     throw failure('SERVICE_NOT_READY', `${definition.name} did not become ready. Check installation, login and its local diagnostics.`, definition.name);
   }
@@ -172,7 +222,8 @@ export class RuntimeManager {
     this.phase = 'connecting';
     const agent = this.activeDefinitions.find(x => x.name === 'agent');
     if (agent) await this.waitHealth(agent, requireAgentAuthentication ? this.agentTimeout : this.healthTimeout, requireAgentAuthentication);
-    if (this.phase === 'failed' || this.closed || this.activeDefinitions.some(x => !alive(this.children.get(x.name)))) throw failure('SERVICE_EXITED', 'A backend stopped during startup. Check local diagnostics.');
+    for (const definition of this.activeDefinitions) await this.requireLiveChild(definition.name);
+    if (this.closed) throw failure('MANAGER_STOPPED', 'Runtime manager is stopping.');
     this.config = config;
   }
   startOperation(work) {
@@ -201,7 +252,7 @@ export class RuntimeManager {
     const isStatic = config.frontendMode === 'static';
     const frontReady = isStatic
       ? !this.staticBuildRequired && this.staticSite && this.staticSite.base === config.frontendBase && this.staticSite.dist === config.frontendDist
-      : alive(this.children.get('front'));
+      : this.upstreamReady('front');
     let restartFront = scope === 'all' || !frontReady || config[frontKey] !== previousConfig[frontKey];
     if (restartFront) await this.stopChild('front');
     const previousProjectPorts = this.projectPorts;
@@ -260,27 +311,32 @@ export class RuntimeManager {
     if (!this.frontDefinition) return;
     const port = config[this.frontDefinition.portKey || 'frontPort'];
     await availablePort(port);
-    const definition = { ...this.frontDefinition, args: typeof this.frontDefinition.args === 'function' ? this.frontDefinition.args(config) : this.frontDefinition.args };
+    const definition = { ...this.frontDefinition, port, args: typeof this.frontDefinition.args === 'function' ? this.frontDefinition.args(config) : this.frontDefinition.args };
     this.launch(definition, config);
     const end = Date.now() + this.healthTimeout;
     while (!this.closed && Date.now() < end) {
-      if (!alive(this.children.get('front'))) throw failure(this.children.get('front')?.bindConflict?'PORT_OCCUPIED':'SERVICE_EXITED', 'Frontend could not start. Check its local diagnostics.', 'front');
+      const child = await this.requireLiveChild('front', 'Frontend could not start. Check its local diagnostics.');
+      if (!child.listenerBound) { await delay(25); continue; }
+      let ready = false;
       try {
         const response = await fetch(`http://127.0.0.1:${port}/`, {signal: AbortSignal.timeout(1000)});
         await response.body?.cancel();
-        if (response.ok) {
-          const previous = this.staticSite;
-          this.staticSite = null;
-          await previous?.retire();
-          return;
-        }
+        ready = response.ok;
       } catch {}
+      if (ready) {
+        await this.confirmReadiness('front');
+        const previous = this.staticSite;
+        this.staticSite = null;
+        await previous?.retire();
+        return;
+      }
       await delay(100);
     }
     throw failure('SERVICE_NOT_READY', 'Frontend did not become ready. Repair dependencies and retry.', 'front');
   }
   async ready() {
-    if (this.closed || [...this.children.values()].some(child => !alive(child))) throw failure('SERVICE_EXITED', 'A service stopped during startup.');
+    for (const name of this.children.keys()) await this.requireLiveChild(name);
+    if (this.closed) throw failure('MANAGER_STOPPED', 'Runtime manager is stopping.');
     this.phase = 'ready'; this.error = null; this.generation++;
     this.sourcePorts = this.nextSourcePorts;
     this.portOverrides = Object.fromEntries(portKeys.map(key => [key, this.config[key]]));

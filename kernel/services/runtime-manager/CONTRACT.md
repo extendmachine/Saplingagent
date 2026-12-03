@@ -68,7 +68,7 @@ closes its upstream request. No endpoint, payload or ownership rule changes.
 
 The current checkout determines service entrypoints on every restart. PDF is optional and launched only if its source exists. Restart app applies changed internal ports while keeping the live public/control addresses. The persistent controller itself loads with the launcher; ordinary project/frontend/backend changes do not require exiting it. Dependencies newly introduced by a branch must be installed with its installer before restarting. Older frontend versions may not implement draft restoration; persisted sessions and project credentials remain on disk.
 
-`openCodePort` defaults to 4315 and is reserved as a distinct loopback port. OpenCode remains an Agent-owned child process, so backend/all restart and Agent shutdown terminate only that owned process group. The manager passes the selected port to Agent and does not expose OpenCode directly through the public gateway.
+`openCodePort` defaults to 4315. The manager passes its selected value as a loopback preference for the lazily started Agent-owned child. If occupied when that child starts, OpenCode binds an available port itself. The adapter reads the actual loopback address announced by its own child before contacting it. Runtime status and discovery retain `openCodePort` as the preference. Backend/all restart and Agent shutdown terminate only the owned child process group. OpenCode is accessible to the Agent and has no public gateway route.
 
 Only manager-owned child process groups are stopped. Failed startup remains observable and retryable through the gateway, including frontend failure. Same configured loopback Host/Origin rules apply to control and proxy traffic; script mutations require Bearer authentication. No CORS or browser token exposure. Responses/logs omit credentials, conversation content and raw child diagnostics. Lifecycle deadlines bound startup/shutdown, not AI turns.
 
@@ -125,7 +125,7 @@ GET /api/runtime/status adds projectFolderName: the nonblank folderName saved in
 
 The same allocator/retry path handles cold startup, Restart app and Restart backend.
 Service declarations/commands and busy gates are checked before stopping owned
-children. Allocation runs after shutdown; it also rechecks OpenCode's reserved port
+children. Allocation runs after shutdown; it also rechecks OpenCode's preferred port
 and custom-service ports. A backend restart expands status.scope to all if frontend
 startup endpoint maps change (including SEED_SERVICE_PORTS), its own port preference
 changes, or the frontend is no longer running. Restarting an unchanged healthy
@@ -135,7 +135,14 @@ configuration files and conversation data stay unchanged.
 Gateway HTTP/WebSocket routes use the new manager configuration. Every relaunched
 child gets the new selected environment; custom commands re-expand ${PORT}. Only
 a complete ready result increments generation and atomically refreshes this
-instance's runtime-address.json ports. Bind-retry exhaustion retains truthful
+instance's runtime-address.json ports. Directly managed Node services and Vite
+first confirm their actual listener through a one-time child IPC message. The
+manager then checks HTTP readiness and enables their proxy routes. A competing
+listener cannot answer their preflight requests or receive proxy traffic. Custom
+commands and project services keep their HTTP/TCP/process readiness interfaces.
+For custom HTTP/TCP probes, the manager also verifies that the child remains
+alive through a brief startup window. Confirmed child bind failures retry even
+when output arrives just after process exit. Bind-retry exhaustion retains truthful
 failure/recovery controls with partial owned attempts stopped. Port exhaustion is
 PORT_UNAVAILABLE. An old Agent's untracked provider is not killed by its port;
 pre-existing listeners are skipped. Provider authentication/readiness failures

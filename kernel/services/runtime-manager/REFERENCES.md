@@ -1,5 +1,14 @@
 # Runtime manager sources
 
+## Concurrent listener startup (TASK-20261203-003)
+
+Checked 2026-12-03 against the public pinned-version sources. Reading these resources requires no account or API call.
+
+| Source | Purpose and version |
+| --- | --- |
+| [Node TCP listen diagnostics](https://nodejs.org/download/release/v24.21.0/docs/api/diagnostics_channel.html#event-tracingnetserverlistenasyncend) | Node.js 24.21.0 reports when a socket has bound. Saplingagent's built-in listeners report their bound port to their own manager. |
+| [OpenCode serve command](https://github.com/anomalyco/opencode/blob/v1.19.0/packages/opencode/src/cli/cmd/serve.ts) and [listener fallback](https://github.com/anomalyco/opencode/blob/v1.19.0/packages/opencode/src/server/server.ts) | OpenCode 1.19.0 prints the address after startup. `--port=0` tries 4096 and then accepts an OS-selected port. |
+
 ## Disconnected mutation accounting (TASK-20261021-001)
 
 - https://nodejs.org/docs/latest-v24.x/api/http.html#class-httpclientrequest —
