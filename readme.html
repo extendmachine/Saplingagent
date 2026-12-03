@@ -1,41 +1,286 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Saplingagent</title>
+    <link rel="stylesheet" href="preview/product.css" />
   </head>
   <body>
-    <main>
-      <h1>Saplingagent</h1>
-      <p>
-        Build and evolve an application through conversation in a local workspace.
-        Your project files and version history stay on your device.
-      </p>
-      <h2>What you can do</h2>
-      <ul>
-        <li>Build and extend a React application with an AI coding agent.</li>
-        <li>Open your project locally and review the changes.</li>
-        <li>Connect model providers and MCP tools during setup.</li>
-      </ul>
-      <h2>Setup</h2>
-      <p>
-        This Store release supports macOS and headless GNU/Linux. Run the
-        installation command shown in the Store, then follow the local setup
-        flow to connect your model provider. Setup may download runtime
-        dependencies. Model provider charges may apply.
-      </p>
-      <p>Provided by Extend Machine under the MIT license.</p>
-      <section lang="zh-CN" aria-labelledby="zh-title">
-        <h2 id="zh-title">Saplingagent 简介</h2>
-        <p>通过对话创建和迭代本地应用。项目源码和版本记录保存在你的设备上。</p>
-        <p>
-          商店版本支持 macOS 和无桌面环境的 GNU/Linux。
-          运行商店提供的安装命令，按本地配置页面指引连接你的模型账号。
-          配置时可能下载运行依赖，模型服务可能单独收费。
-        </p>
-        <p>由 Extend Machine 提供，采用 MIT 许可。</p>
-      </section>
-    </main>
+    <div class="page-shell page-shell--zh" id="top" lang="zh-CN">
+      <header class="site-header">
+        <a class="wordmark" href="#top" aria-label="Saplingagent 页首">
+          <span class="wordmark-mark"></span>
+          <span>Saplingagent</span>
+        </a>
+        <nav class="site-nav" aria-label="页面导航">
+          <a href="#features">产品能力</a>
+          <a href="#examples">使用示例</a>
+          <a href="#setup">安装配置</a>
+        </nav>
+        <nav class="language-nav" aria-label="语言选择">
+          <span class="current-language">简体中文</span>
+          <a href="#en-top" lang="en">English</a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero" aria-label="产品介绍">
+          <div class="hero-copy">
+            <p class="hero-label">本地 AI 应用工作台</p>
+            <h1>用对话开发<br /><em>自己的应用</em></h1>
+            <p class="hero-description">
+              用自然语言提出需求，在本地项目里构建界面、修改代码、查看结果。
+              Saplingagent 将对话、项目文件和运行环境放在同一个工作空间。
+            </p>
+            <div class="hero-actions">
+              <a class="action action-primary" href="#examples">看使用示例 <span>↘</span></a>
+              <a class="action action-outline" href="#setup">了解安装方式</a>
+            </div>
+          </div>
+          <figure class="hero-figure">
+            <img
+              src="preview/saplingagent-growth-logo.png"
+              width="1774"
+              height="887"
+              alt="Saplingagent 产品标识，从科技幼苗长成一棵树"
+            />
+          </figure>
+        </section>
+
+        <section class="site-section" id="features">
+          <div class="section-heading">
+            <h2>产品能力</h2>
+            <p>从第一版界面到后续迭代，都在同一个项目中完成。</p>
+          </div>
+          <div class="feature-grid">
+            <article class="feature">
+              <span class="feature-icon feature-icon-chat"></span>
+              <h3>对话开发</h3>
+              <p>用语言描述要做的页面或功能。AI 在项目中修改前端和后端，你可以打开应用查看结果，再继续调整。</p>
+            </article>
+            <article class="feature">
+              <span class="feature-icon feature-icon-folder"></span>
+              <h3>本地工作空间</h3>
+              <p>源码、项目配置和会话记录保存在自己的项目目录。可以直接编辑文件，也可以让 AI 在同一份源码上继续工作。</p>
+            </article>
+            <article class="feature">
+              <span class="feature-icon feature-icon-tools"></span>
+              <h3>连接模型和工具</h3>
+              <p>按需配置 Codex、OpenCode 或 Claude Agent，并用 MCP 和 Skills 连接工具、复用常见操作。</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="site-section examples" id="examples">
+          <div class="section-heading">
+            <h2>可以用来做什么？</h2>
+            <p>选择一个场景，查看可以怎样向 Saplingagent 提出需求。</p>
+          </div>
+          <nav class="case-nav" aria-label="选择使用示例">
+            <a href="#case-tasks">创建任务清单</a>
+            <a href="#case-interface">改进项目界面</a>
+            <a href="#case-tools">连接 AI 工具</a>
+          </nav>
+          <div class="case-panels">
+            <article class="case-panel" id="case-tasks">
+              <div class="case-copy">
+                <h3>从一个小需求开始</h3>
+                <p>先做出可以使用的版本，再打开本地应用，逐步补充筛选、搜索等功能。</p>
+              </div>
+              <figure class="example-prompt">
+                <figcaption>示例需求</figcaption>
+                <blockquote>做一个任务清单，可以添加任务、标记完成，并在刷新后保留数据。</blockquote>
+              </figure>
+            </article>
+            <article class="case-panel" id="case-interface">
+              <div class="case-copy">
+                <h3>在现有项目上迭代</h3>
+                <p>指出想改的页面和具体问题，在本地检查界面和代码，再决定下一轮修改。</p>
+              </div>
+              <figure class="example-prompt">
+                <figcaption>示例需求</figcaption>
+                <blockquote>检查项目的列表页，把筛选项放到顶部，手机上改成一列显示。</blockquote>
+              </figure>
+            </article>
+            <article class="case-panel" id="case-tools">
+              <div class="case-copy">
+                <h3>复用项目里的工具</h3>
+                <p>通过 MCP 连接工具，通过 Skills 保存经常使用的步骤，在后续对话中按需调用。</p>
+              </div>
+              <figure class="example-prompt">
+                <figcaption>示例需求</figcaption>
+                <blockquote>把我每周整理项目变更的步骤保存成一个 Skill，并说明需要哪些工具。</blockquote>
+              </figure>
+            </article>
+          </div>
+        </section>
+
+        <section class="site-section" id="setup">
+          <div class="section-heading">
+            <h2>安装与配置</h2>
+            <p>本商店版本支持 macOS 和无桌面环境的 GNU/Linux。</p>
+          </div>
+          <ol class="setup-list">
+            <li>
+              <h3>获取应用</h3>
+              <p>在种子商店获取 Saplingagent 后，从应用库或订单打开安装指引。</p>
+            </li>
+            <li>
+              <h3>运行安装命令</h3>
+              <p>按商店提示在终端运行命令。安装器会下载对应版本的源码，并准备所需运行依赖。</p>
+            </li>
+            <li>
+              <h3>配置 AI 并打开应用</h3>
+              <p>在本地配置中选择模型服务，按其要求连接自己的账号，然后打开应用开始使用。</p>
+            </li>
+          </ol>
+          <p class="setup-note">安装依赖和调用外部模型可能需要联网。模型服务的账号要求和费用以各自的服务为准。</p>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p><strong>Saplingagent</strong> · Extend Machine · MIT 开源许可</p>
+        <a href="#top">返回页首 ↑</a>
+      </footer>
+    </div>
+
+    <div class="page-shell page-shell--en" id="en-top" lang="en">
+      <header class="site-header">
+        <a class="wordmark" href="#en-top" aria-label="Saplingagent home">
+          <span class="wordmark-mark"></span>
+          <span>Saplingagent</span>
+        </a>
+        <nav class="site-nav" aria-label="Page navigation">
+          <a href="#en-features">Features</a>
+          <a href="#en-examples">Examples</a>
+          <a href="#en-setup">Setup</a>
+        </nav>
+        <nav class="language-nav" aria-label="Language selection">
+          <a href="#top" lang="zh-CN">简体中文</a>
+          <span class="current-language">English</span>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero" aria-label="Product introduction">
+          <div class="hero-copy">
+            <p class="hero-label">Local AI workspace</p>
+            <h1>Build your app<br /><em>through chat</em></h1>
+            <p class="hero-description">
+              Describe what you want in plain language, then build interfaces, change code, and see the results locally.
+              Saplingagent brings your conversations, project files, and runtime together in one workspace.
+            </p>
+            <div class="hero-actions">
+              <a class="action action-primary" href="#en-examples">See examples <span>↘</span></a>
+              <a class="action action-outline" href="#en-setup">Installation guide</a>
+            </div>
+          </div>
+          <figure class="hero-figure">
+            <img
+              src="preview/saplingagent-growth-logo.png"
+              width="1774"
+              height="887"
+              alt="Saplingagent brand mark showing a digital sapling growing into a tree"
+            />
+          </figure>
+        </section>
+
+        <section class="site-section" id="en-features">
+          <div class="section-heading">
+            <h2>Features</h2>
+            <p>Build your first interface and refine it in the same project.</p>
+          </div>
+          <div class="feature-grid">
+            <article class="feature">
+              <span class="feature-icon feature-icon-chat"></span>
+              <h3>Build through conversation</h3>
+              <p>Describe the page or feature you want. The AI updates your project’s frontend and backend so you can open the app, check the result, and keep refining it.</p>
+            </article>
+            <article class="feature">
+              <span class="feature-icon feature-icon-folder"></span>
+              <h3>Work in your own folder</h3>
+              <p>Project source, configuration, and conversation history stay in your project folder. Edit the files directly or ask the AI to continue from the same source.</p>
+            </article>
+            <article class="feature">
+              <span class="feature-icon feature-icon-tools"></span>
+              <h3>Connect models and tools</h3>
+              <p>Configure Codex, OpenCode, or Claude Agent. Use MCP to connect tools and Skills to reuse common workflows.</p>
+            </article>
+          </div>
+        </section>
+
+        <section class="site-section examples" id="en-examples">
+          <div class="section-heading">
+            <h2>What can you build?</h2>
+            <p>Pick a scenario to see how you might ask Saplingagent for help.</p>
+          </div>
+          <nav class="case-nav" aria-label="Choose an example">
+            <a href="#en-case-tasks">Build a task list</a>
+            <a href="#en-case-interface">Improve an interface</a>
+            <a href="#en-case-tools">Connect AI tools</a>
+          </nav>
+          <div class="case-panels">
+            <article class="case-panel" id="en-case-tasks">
+              <div class="case-copy">
+                <h3>Start with a small request</h3>
+                <p>Build a working first version, open it locally, then add features such as filters or search.</p>
+              </div>
+              <figure class="example-prompt">
+                <figcaption>Example prompt</figcaption>
+                <blockquote>Build a task list where I can add tasks, mark them complete, and keep my data after refreshing.</blockquote>
+              </figure>
+            </article>
+            <article class="case-panel" id="en-case-interface">
+              <div class="case-copy">
+                <h3>Improve an existing project</h3>
+                <p>Point to the page you want to change and describe the problem. Review the interface and the code locally before deciding what to do next.</p>
+              </div>
+              <figure class="example-prompt">
+                <figcaption>Example prompt</figcaption>
+                <blockquote>Review the list page. Move its filters to the top and use a single-column layout on phones.</blockquote>
+              </figure>
+            </article>
+            <article class="case-panel" id="en-case-tools">
+              <div class="case-copy">
+                <h3>Reuse your project tools</h3>
+                <p>Connect tools through MCP, capture recurring steps in Skills, and use them in later conversations.</p>
+              </div>
+              <figure class="example-prompt">
+                <figcaption>Example prompt</figcaption>
+                <blockquote>Save my weekly project-change review as a Skill and explain which tools it needs.</blockquote>
+              </figure>
+            </article>
+          </div>
+        </section>
+
+        <section class="site-section" id="en-setup">
+          <div class="section-heading">
+            <h2>Installation and setup</h2>
+            <p>The Store edition supports macOS and headless GNU/Linux.</p>
+          </div>
+          <ol class="setup-list">
+            <li>
+              <h3>Get the app</h3>
+              <p>Get Saplingagent from the Store, then open the installation guide from your library or order.</p>
+            </li>
+            <li>
+              <h3>Run the install command</h3>
+              <p>Run the command shown in the Store. The installer downloads the matching source version and prepares its runtime dependencies.</p>
+            </li>
+            <li>
+              <h3>Connect AI and open the app</h3>
+              <p>Choose a model provider in local setup, connect your own account as directed, then open the app.</p>
+            </li>
+          </ol>
+          <p class="setup-note">Installing dependencies and using external models may require an internet connection. Account requirements and fees depend on the model provider.</p>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p><strong>Saplingagent</strong> · Extend Machine · MIT open-source license</p>
+        <a href="#en-top">Back to top ↑</a>
+      </footer>
+    </div>
   </body>
 </html>
