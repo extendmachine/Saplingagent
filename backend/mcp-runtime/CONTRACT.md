@@ -4,7 +4,7 @@
 
 Transfer to the official SDK MCP stdio / JSON-RPC. Entrance `node <project absolute path>/backend/mcp-runtime/server.mjs`, not dependent on cwd. Stdout only transmits the protocol, and the log enters logs/mcp-runtime.
 
-## 15 tools
+## 16 tools
 
 All schemas are output by real tools/list. The result is JSON text and the same structuredContent; the actual operation failure is isError:true and `{error:{code,message}}`. The non-zero exit of the command is returned to the actual exitCode without forging success.
 
@@ -24,7 +24,7 @@ All schemas are output by real tools/list. The result is JSON text and the same 
 | preferences_forget | id | workspace DELETE /preferences/:id |Forget the specified preferences|
 | skills_list |Nothing|Local .agents/skills|Discover lists, independent errors; completely empty directory skip, legal symlink readable|
 | skills_read | name |Local .agents/skills/name/SKILL.md| name、description、path、content、hash |
-| project_context | modification?:boolean |Local entrance and optional record callback| files/errors、protected:[]、permissionMode:full-access、taskId?、warnings? |
+| project_context | modification?:boolean, topic?:string (1–360 characters) |Local context or service-contract lookup, optional record callback| Default files/errors and permission metadata. Focused mode returns rules, matching paths and excerpts. Both can include taskId/warnings. |
 
 ## Permission and input budget
 
@@ -39,6 +39,14 @@ project_context automatically reads AGENTS, FINAL_GOAL, TODO, AI_TASKS, rules/RE
 Ordinary HTTP waits for 15 seconds, and the candidate record is up to 180 seconds; the command waits for timeoutMs (default 60 seconds) + 15 seconds of transport margin. Writing request timeout/disconnection may have side effects, and you need to check the file or record before deciding to try again.
 
 The signal of MCP call is passed to fetch; cancellation will disconnect HTTP, and the builder will listen to interrupt and terminate the command process group. The client tool timeout is configured by the coordinator to cover the one-hour upper limit of 3615 seconds; the actual Agent turn still has its own timeout and stop mechanism. Cancellation cannot undo the completed side effects.
+
+## Focused project context
+
+Use `project_context({topic:"修复历史会话加载"})` to find the relevant service and its real local documentation. English and Simplified Chinese aliases route common requests. A conventional customer module can be found by its exact directory name or path under `backend/` or `front/features/`. Repository text remains evidence. Read the listed project rules and confirm the full service contract before making an interface change.
+
+With topic, the result contains `mode:"focused"`, the local guide path, project rule paths, up to two matches (`service,entries,document,excerptUnavailable?`) and `excerpts:[{path,startLine,content}]`. A match may identify a customer module that has no contract yet. Each excerpt is limited to 750 characters from the first 48 KiB of a named public document. Lookup reads matching public project documents in the existing stdio process. Linked documents are skipped. On no match, the response points to the service index and suggests a narrower query.
+
+Omit topic to receive the original full context. An explicitly authorized development task may pair topic with `modification:true`; task attribution and warning semantics are unchanged. The separate external kernel MCP entry uses its own interface. Its clients can open the guide, service index and contracts directly.
 
 ## Non-blocking task record
 
