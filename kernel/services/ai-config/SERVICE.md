@@ -1,5 +1,11 @@
 # Standalone AI configuration service
 
+TASK-20261203-001 adds a Grok tab to both setup modes. Explicit import reads the
+official Grok Build CLI account file or a selected JSON upload. The service saves
+the project-local access credential and the Grok default scheme together. State
+exposes local readiness and expiry only. Grok Build installation and remote
+account usage stay with the official CLI. See CONTRACT.md and REFERENCES.md.
+
 TASK-20261023-008 adds the protected project-language endpoint and a bilingual
 help page. Stored language follows the actual root after relocation, HTML loads
 it before React, and finalization reads the current saved choice. Language writes

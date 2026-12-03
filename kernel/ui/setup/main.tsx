@@ -9,22 +9,33 @@ import {McpAccess, type McpAccessHandle, type McpAccessStatus} from './McpAccess
 import {aiConnectionReady, type McpSummary, type McpState} from './mcp-access';
 import {blankProfile as blank, changeClaudeAuthentication, changeProfileEngine, canKeepCredential, sameProviderOrigin, profilePayload, type Profile} from './profile-draft';
 type Login={phase:string;mode?:string;authUrl?:string;userCode?:string;message?:string};
-type State={configurationMode?:'setup'|'ai';revision:number;activeId:string|null;profiles:Profile[];codex:{saved:boolean;chatgpt:boolean;type:string|null;repairRequired?:boolean};login:Login;mcp?:McpSummary};
+type GrokProfile={id:'grok-account';label:string;engine:'grok';kind:'grok-account';hasKey?:false};
+type SavedProfile=Profile|GrokProfile;
+type ImportEngine='codex'|'claude'|'grok';
+type ImportSource='local'|'upload';
+type State={configurationMode?:'setup'|'ai';revision:number;activeId:string|null;profiles:SavedProfile[];codex:{saved:boolean;chatgpt:boolean;type:string|null;repairRequired?:boolean};grok?:{saved:boolean;ready:boolean;expired:boolean;repairRequired:boolean};login:Login;mcp?:McpSummary};
 const token=document.querySelector<HTMLMetaElement>('meta[name="config-token"]')?.content||'';
 async function request(route:string,body?:unknown){
  const response=await fetch('/api/config/'+route,{method:body===undefined?'GET':'POST',headers:{'X-Sapling-Config':token,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
  const value=await response.json();if(!response.ok)throw Object.assign(new Error(value.error?.message||'Configuration request failed'),{code:value.error?.code});return value;
 }
-function CredentialButtons({engine,disabled,progress,error,notice,replace,onReplace,onImport,t,language}:{engine:'codex'|'claude';disabled:boolean;progress:'local'|'upload'|null;error:unknown;notice:Message|null;replace:boolean;onReplace:(value:boolean)=>void;onImport:(source:'local'|'upload',file?:File)=>void;t:Translation;language:Language}){
+const importMessages={
+ codex:{title:'setup.use.an.existing.codex.login',hint:'setup.read.local.codex.auth.json.or.select',local:'setup.use.local.codex.login',upload:'setup.upload.auth.json',file:'setup.codex.credential.file'},
+ claude:{title:'setup.import.claude.api.credentials',hint:'setup.reads.anthropic.api.key.from.the.launcher',local:'setup.import.local.claude.api.credentials',upload:'setup.upload.api.credential.json',file:'setup.claude.api.credential.file'},
+ grok:{title:'setup.grok.import',hint:'setup.grok.import.hint',local:'setup.grok.import.local',upload:'setup.upload.auth.json',file:'setup.grok.file'},
+};
+const engines={codex:'Codex',claude:'Claude Agent',opencode:'OpenCode',grok:'Grok Build'};
+function CredentialButtons({engine,disabled,progress,error,notice,replace,onReplace,onImport,t,language}:{engine:ImportEngine;disabled:boolean;progress:ImportSource|null;error:unknown;notice:Message|null;replace:boolean;onReplace:(value:boolean)=>void;onImport:(source:ImportSource,file?:File)=>void;t:Translation;language:Language}){
  const picker=useRef<HTMLInputElement>(null);
+ const messages=importMessages[engine];
  return <div className="credential-import">
-  <h3>{engine==='codex'?t("setup.use.an.existing.codex.login"):t("setup.import.claude.api.credentials")}</h3>
-  <p className="hint">{engine==='codex'?t("setup.read.local.codex.auth.json.or.select"):t("setup.reads.anthropic.api.key.from.the.launcher")}</p>
+  <h3>{t(messages.title)}</h3>
+  <p className="hint">{t(messages.hint)}</p>
   <div className="buttons">
-   <button type="button" disabled={disabled} onClick={()=>onImport('local')}>{progress==='local'?t("setup.reading.local.credentials"):engine==='codex'?t("setup.use.local.codex.login"):t("setup.import.local.claude.api.credentials")}</button>
-   <button type="button" className="quiet" disabled={disabled} onClick={()=>picker.current?.click()}>{progress==='upload'?t("setup.importing.file"):engine==='codex'?t("setup.upload.auth.json"):t("setup.upload.api.credential.json")}</button>
+   <button type="button" disabled={disabled} onClick={()=>onImport('local')}>{t(progress==='local'?'setup.reading.local.credentials':messages.local)}</button>
+   <button type="button" className="quiet" disabled={disabled} onClick={()=>picker.current?.click()}>{t(progress==='upload'?'setup.importing.file':messages.upload)}</button>
   </div>
-  <input ref={picker} type="file" hidden accept=".json,application/json" aria-label={engine==='codex'?t("setup.codex.credential.file"):t("setup.claude.api.credential.file")} disabled={disabled} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)onImport('upload',file);}}/>
+  <input ref={picker} type="file" hidden accept=".json,application/json" aria-label={t(messages.file)} disabled={disabled} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)onImport('upload',file);}}/>
   <div className="credential-feedback" aria-live="polite" aria-atomic="true">
    {progress&&<div className="message progress" role="status">{t("setup.importing.credentials.into.this.project.please.wait")}</div>}
    {!!error&&<ErrorNotice issue={error} language={language}/>}
@@ -39,14 +50,14 @@ function App(){
  const languageEpoch=useRef(0),[languageSaving,setLanguageSaving]=useState(false),[languageError,setLanguageError]=useState<unknown>(null);
  useEffect(()=>{const epoch=languageEpoch.current;void request('language').then(value=>{if(languageEpoch.current===epoch)setLang(normalizeLanguage(value.language));}).catch(issue=>{if(languageEpoch.current===epoch)setLanguageError(issue);});},[]);
  async function changeLanguage(next:Language){const epoch=++languageEpoch.current;setLang(next);setLanguageSaving(true);setLanguageError(null);try{await request('language',{language:next});}catch(issue){if(languageEpoch.current===epoch){const value=issue as Error&{code?:string};setLanguageError(Object.assign(new Error(value.message||'Language save failed'),{code:value.code,messageKey:'common.language.unsaved'}));}}finally{if(languageEpoch.current===epoch)setLanguageSaving(false);}}
- const [state,setState]=useState<State|null>(null),[draft,setDraft]=useState<Profile>(blank),[key,setKey]=useState(''),[method,setMethod]=useState<'account'|'api'|'mcp'>('account');
+ const [state,setState]=useState<State|null>(null),[draft,setDraft]=useState<Profile>(blank),[key,setKey]=useState(''),[method,setMethod]=useState<'account'|'api'|'grok'|'mcp'>('account');
  const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>(null),[notice,setNotice]=useState<Message|null>(null),[models,setModels]=useState<{id:string;name:string}[]>([]),[done,setDone]=useState(false);
  const aiOnly=state?.configurationMode==='ai';
  const mode=useRef<State['configurationMode']>(undefined),actionLock=useRef(false);
  const acceptState=(value:State)=>{const next=value.configurationMode??mode.current??'setup';if(!['setup','ai'].includes(next)||mode.current&&mode.current!==next)throw Object.assign(new Error('Configuration mode changed unexpectedly.'),{code:'CONFIGURATION_MODE_CONFLICT'});mode.current=next;setState({...value,configurationMode:next});};
  useEffect(()=>{document.documentElement.lang=lang;document.title=t(state?(aiOnly?'setup.ai.title':'common.setup.title'):'setup.reading.local.configuration');},[lang,aiOnly,!!state]);
- const [feedbackTarget,setFeedbackTarget]=useState<'global'|'codex'|'claude'>('global'),[importSource,setImportSource]=useState<'local'|'upload'|null>(null);
- const [replaceCodex,setReplaceCodex]=useState(false),[replaceClaude,setReplaceClaude]=useState(false);
+ const [feedbackTarget,setFeedbackTarget]=useState<'global'|ImportEngine>('global'),[importSource,setImportSource]=useState<ImportSource|null>(null);
+ const [replaceCodex,setReplaceCodex]=useState(false),[replaceClaude,setReplaceClaude]=useState(false),[replaceGrok,setReplaceGrok]=useState(false);
  const [directory,setDirectory]=useState<ProjectSetupState>({ready:false,busy:false,external:false,finishReady:false});
  const [aiDirty,setAIDirty]=useState(false);
  const [mcpStatus,setMcpStatus]=useState<McpAccessStatus>({dirty:false,busy:false}),[mcpLocation,setMcpLocation]=useState('');
@@ -57,11 +68,11 @@ function App(){
  const refresh=async()=>{try{const value=await request('state');acceptState(value);setError(null);}catch(e){setError(e);}};
  useEffect(()=>{void refresh();},[]);
  useEffect(()=>{if(!pending||done)return;const timer=setInterval(()=>void refresh(),1500);return()=>clearInterval(timer);},[pending,done]);
- const action=async(work:()=>Promise<void>,importTarget?:{engine:'codex'|'claude';source:'local'|'upload'})=>{if(actionLock.current)return;actionLock.current=true;setFeedbackTarget(importTarget?.engine||'global');setImportSource(importTarget?.source||null);setBusy(true);setError(null);setNotice(null);try{await work();}catch(e){setError(e);}finally{actionLock.current=false;setImportSource(null);setBusy(false);}};
+ const action=async(work:()=>Promise<void>,importTarget?:{engine:ImportEngine;source:ImportSource})=>{if(actionLock.current)return;actionLock.current=true;setFeedbackTarget(importTarget?.engine||'global');setImportSource(importTarget?.source||null);setBusy(true);setError(null);setNotice(null);try{await work();}catch(e){setError(e);}finally{actionLock.current=false;setImportSource(null);setBusy(false);}};
  const update=<K extends keyof Profile>(name:K,value:Profile[K])=>{if(name==='baseUrl'&&draft.baseUrl&&!sameProviderOrigin(draft.baseUrl,String(value)))setKey('');setDraft(current=>({...current,[name]:value}));if(name==='baseUrl'||name==='protocol'||name==='engine')setModels([]);};
- const clearSecrets=()=>{setKey('');setModels([]);setReplaceClaude(false);setFeedbackTarget('global');setNotice(null);setError(null);};
+ const clearSecrets=()=>{setKey('');setModels([]);setReplaceClaude(false);setReplaceGrok(false);setFeedbackTarget('global');setNotice(null);setError(null);};
  const authentication=(kind:'api'|'subscription')=>{clearSecrets();setAIDirty(true);setDraft(current=>changeClaudeAuthentication(current,kind));};
- const edit=(profile:Profile)=>{setAIDirty(false);setKey('');setReplaceClaude(false);setModels([]);setNotice(null);setError(null);setMethod(profile.kind==='chatgpt'?'account':'api');setDraft({...blank(),...profile});};
+ const edit=(profile:SavedProfile)=>{setAIDirty(false);clearSecrets();setMethod(profile.kind==='grok-account'?'grok':profile.kind==='chatgpt'?'account':'api');setDraft(profile.kind==='grok-account'?blank():{...blank(),...profile});};
  const preset=(value:string)=>{setKey('');setReplaceClaude(false);setModels([]);setDraft({...blank(),...({openai:{label:'OpenAI',engine:'codex',protocol:'responses',baseUrl:'https://api.openai.com/v1'},openrouter:{label:'OpenRouter',baseUrl:'https://openrouter.ai/api/v1'},anthropic:{label:'Anthropic',engine:'claude',protocol:'anthropic',baseUrl:'https://api.anthropic.com/v1'},local:{label:t('setup.local.model'),baseUrl:'http://127.0.0.1:11434/v1',noAuth:true}} as Record<string,Partial<Profile>>)[value]});};
  const saveProfile=async()=>{const value=await request('profiles',profilePayload(draft,key,state?.revision));acceptState(value);const selected=value.profiles.find((p:Profile)=>p.id===value.activeId);if(selected)setDraft({...blank(),...selected});setKey('');setAIDirty(false);setNotice((aiOnly ? msg('setup.ai.profile.saved') : directory.external ? msg("setup.ai.scheme.saved.choose.save.build.app") : msg("setup.ai.scheme.saved.save.settings.restart.below")));};
  const save=()=>void action(saveProfile);
@@ -83,34 +94,52 @@ function App(){
    setKey('');setDone(true);
   });
  };
- const importCredentials=(engine:'codex'|'claude',source:'local'|'upload',file?:File)=>void action(async()=>{
+ const importCredentials=(engine:ImportEngine,source:ImportSource,file?:File)=>void action(async()=>{
   const json=source==='upload'&&file?await readCredentialFile(file):undefined;
-  const value=await request('credentials/import',{engine,source,json,revision:state?.revision,replace:engine==='codex'?replaceCodex:replaceClaude,...(engine==='claude'?{profile:draft}:{})});
-  acceptState(value);setKey('');setAIDirty(false);setReplaceCodex(false);setReplaceClaude(false);setModels([]);
+  const replace={codex:replaceCodex,claude:replaceClaude,grok:replaceGrok}[engine];
+  const value=await request('credentials/import',{engine,source,json,revision:state?.revision,replace,...(engine==='claude'?{profile:draft}:{})});
+  acceptState(value);setKey('');setAIDirty(false);setReplaceCodex(false);setReplaceClaude(false);setReplaceGrok(false);setModels([]);
   if(engine==='claude'){const selected=value.profiles.find((p:Profile)=>p.id===value.activeId);if(selected)setDraft({...blank(),...selected});}
   setNotice((aiOnly ? msg('setup.ai.credentials.saved') : directory.external ? msg("setup.credentials.imported.and.selected.network.expiry.and") : msg("setup.credentials.imported.and.selected.network.expiry.and.2")));
  },{engine,source});
  if(!state)return <main className="setup"><header><span className="brand">Saplingagent</span><LanguageSelector language={lang} onChange={next=>void changeLanguage(next)} disabled={languageSaving}/></header><section className="card"><p role="status">{t('setup.reading.local.configuration')}</p><ErrorNotice issue={error||languageError} language={lang}/><button onClick={()=>void refresh()}>{t('setup.retry')}</button></section></main>;
  const savedScheme=state.profiles.find(p=>p.id===draft.id);
- const retainCredential=canKeepCredential(draft,savedScheme);
+ const retainCredential=canKeepCredential(draft,savedScheme?.kind==='grok-account'?undefined:savedScheme);
  const changedOrigin=Boolean(savedScheme?.kind==='api' && savedScheme.hasKey && !sameProviderOrigin(draft.baseUrl,savedScheme.baseUrl));
+ const grokStatus=state.grok?.repairRequired?'setup.grok.repair':state.grok?.expired?'setup.grok.expired':state.grok?.ready?'setup.grok.saved':'setup.grok.missing';
+ const readyProfile=state.activeId==='grok-account'&&!state.grok?.ready?null:state.activeId;
+ const credentialReady=(profile:SavedProfile)=>profile.kind==='chatgpt'?state.codex.chatgpt:profile.kind==='grok-account'?state.grok?.ready:profile.noAuth||profile.hasKey;
+ const relativeProfileStatus=(profile:SavedProfile)=>{
+  switch(profile.kind){
+   case 'grok-account': return t(grokStatus);
+   case 'chatgpt': return t('setup.account');
+   case 'subscription': return t(profile.hasKey?'setup.token.saved':'setup.token.missing');
+   default: return t(profile.hasKey?'setup.key.saved':profile.noAuth?'setup.no.key':'setup.key.missing');
+  }
+ };
  const connectionEditor=<>
 
   <div className="eyebrow">{t(aiOnly?'setup.ai.connect':'setup.2.connect.your.ai')}</div>
   {!state?<section className="card"><p>{t("setup.reading.local.configuration")}</p><button onClick={()=>void refresh()}>{t("setup.retry")}</button></section>:<div className="layout">
    <aside className="card schemes"><div className="section-heading"><h2>{t("setup.saved.schemes")}</h2><span>{state.profiles.length}</span></div>
     {!state.profiles.length&&<p className="muted">{t("setup.save.a.configuration.to.start.you.can")}</p>}
-    {state.profiles.map(profile=><div className={'scheme '+(state.activeId===profile.id?'selected':'')} key={profile.id}><button className="scheme-title" onClick={()=>edit(profile)} disabled={busy||pending}><strong>{profile.label}</strong><span>{profile.engine==='codex'?'Codex':profile.engine==='claude'?'Claude Agent':'OpenCode'}{' · '+(profile.kind==='subscription'?t("setup.subscription.token"):profile.kind==='chatgpt'?t("setup.account"):t("setup.api"))}{profile.kind!=='chatgpt'?' · '+profile.model:''}</span></button><div className="scheme-actions">{state.activeId===profile.id?<span className="badge">{t("setup.default")}</span>:<button className="quiet small" disabled={busy||pending||(profile.kind==='chatgpt'?!state.codex.chatgpt:!profile.noAuth&&!profile.hasKey)} onClick={()=>void action(async()=>{acceptState(await request('activate',{id:profile.id,revision:state.revision}));setNotice((aiOnly ? msg('setup.ai.default.saved') : directory.external ? msg("setup.default.changed.choose.save.build.app.below") : msg("setup.default.changed.restart.the.app.to.apply")));})}>{t("setup.use")}</button>}<span className="muted small">{profile.kind==='chatgpt'?t("setup.account"):profile.kind==='subscription'?(profile.hasKey?t("setup.token.saved"):t("setup.token.missing")):profile.hasKey?t("setup.key.saved"):profile.noAuth?t("setup.no.key"):t("setup.key.missing")}</span></div></div>)}
+    {state.profiles.map(profile=><div className={'scheme '+(state.activeId===profile.id?'selected':'')} key={profile.id}><button className="scheme-title" onClick={()=>edit(profile)} disabled={busy||pending}><strong>{profile.kind==='grok-account'?t('setup.grok.account'):profile.label}</strong><span>{engines[profile.engine]}{' · '+t(profile.kind==='subscription'?'setup.subscription.token':profile.kind==='api'?'setup.api':'setup.account')}{'model' in profile&&profile.model?' · '+profile.model:''}</span></button><div className="scheme-actions">{state.activeId===profile.id?<span className="badge">{t("setup.default")}</span>:<button className="quiet small" disabled={busy||pending||!credentialReady(profile)} onClick={()=>void action(async()=>{acceptState(await request('activate',{id:profile.id,revision:state.revision}));setNotice((aiOnly ? msg('setup.ai.default.saved') : directory.external ? msg("setup.default.changed.choose.save.build.app.below") : msg("setup.default.changed.restart.the.app.to.apply")));})}>{t("setup.use")}</button>}<span className="muted small">{relativeProfileStatus(profile)}</span></div></div>)}
     <button className="add" disabled={busy||pending} onClick={()=>{clearSecrets();setMethod('api');setAIDirty(false);setDraft(blank());}}>{t("setup.new.scheme")}</button>
     <p className="note">{t("setup.the.default.applies.on.restart.and.to")}</p>
    </aside>
-   <section className="card editor"><div className="tabs"><button className={method==='account'?'active':''} onClick={()=>{clearSecrets();setMethod('account');}} disabled={busy||pending}>{t("setup.chatgpt.account")}</button><button className={method==='api'&&draft.engine!=='claude'?'active':''} onClick={()=>{clearSecrets();setMethod('api');if(draft.kind==='chatgpt'||draft.engine==='claude'){setDraft(blank());setAIDirty(false);}}} disabled={busy||pending}>{t("setup.api.custom.provider")}</button><button className={method==='api'&&draft.engine==='claude'?'active':''} disabled={busy||pending} onClick={()=>{clearSecrets();setMethod('api');setAIDirty(false);setDraft({...blank(),label:'Claude API',engine:'claude',protocol:'anthropic'});}}>{t("setup.claude")}</button><button className={method==='mcp'?'active':''} disabled={busy||pending||mcpStatus.busy} onClick={()=>{clearSecrets();setMethod('mcp');}}>{t("setup.external.ai.mcp")}</button></div>
+   <section className="card editor"><div className="tabs"><button className={method==='account'?'active':''} onClick={()=>{clearSecrets();setMethod('account');}} disabled={busy||pending}>{t("setup.chatgpt.account")}</button><button className={method==='api'&&draft.engine!=='claude'?'active':''} onClick={()=>{clearSecrets();setMethod('api');if(draft.kind==='chatgpt'||draft.engine==='claude'){setDraft(blank());setAIDirty(false);}}} disabled={busy||pending}>{t("setup.api.custom.provider")}</button><button className={method==='api'&&draft.engine==='claude'?'active':''} disabled={busy||pending} onClick={()=>{clearSecrets();setMethod('api');setAIDirty(false);setDraft({...blank(),label:'Claude API',engine:'claude',protocol:'anthropic'});}}>{t("setup.claude")}</button><button className={method==='grok'?'active':''} onClick={()=>{clearSecrets();setMethod('grok');}} disabled={busy||pending}>Grok</button><button className={method==='mcp'?'active':''} disabled={busy||pending||mcpStatus.busy} onClick={()=>{clearSecrets();setMethod('mcp');}}>{t("setup.external.ai.mcp")}</button></div>
     {method==='account'?<div className="account-pane"><div className="engine-icon">C</div><h2>{t("setup.sign.in.to.codex")}</h2><p>{t("setup.sign.in.on.the.official.page.with")}</p><div className="account-status"><span className={'dot '+(state.codex.chatgpt?'ready':'')}/>{state.codex.repairRequired?t("setup.codex.repair"):state.codex.chatgpt?t("setup.chatgpt.credentials.saved.in.this.project"):t("setup.no.chatgpt.account.saved.yet")}</div>
      <CredentialButtons engine="codex" progress={feedbackTarget==='codex'?importSource:null} error={feedbackTarget==='codex'?error:null} notice={feedbackTarget==='codex'?notice:null} disabled={busy||pending} replace={replaceCodex} onReplace={setReplaceCodex} onImport={(source,file)=>importCredentials('codex',source,file)} t={t} language={lang}/>
      <div className="buttons">{state.codex.chatgpt&&<button disabled={busy||pending} onClick={account}>{t("setup.use.saved.account")}</button>}<button disabled={busy||pending} onClick={()=>signIn('chatgpt')}>{state.codex.chatgpt?t("setup.sign.in.again"):t("setup.sign.in.with.chatgpt")}</button><button className="quiet" disabled={busy||pending} onClick={()=>signIn('chatgptDeviceCode')}>{t("setup.use.device.code")}</button></div>
      {pending&&<div className="login-box" aria-live="polite"><p>{t("setup.complete.sign.in.in.the.official.browser")}</p>{state.login.userCode&&<p>{t("setup.one.time.code")} <code>{state.login.userCode}</code></p>}{state.login.authUrl&&<a className="link-button" href={state.login.authUrl} target="_blank" rel="noopener noreferrer">{t("setup.open.sign.in.page")}</a>}<button className="quiet" disabled={busy} onClick={()=>void action(async()=>{await request('login/cancel',{});await refresh();})}>{t("setup.cancel.sign.in")}</button></div>}
      {state.login.phase==='completed'&&<div className="message success">{t("setup.sign.in.complete.codex.is.now.the")}</div>}{state.login.phase==='failed'&&<ErrorNotice issue={state.login} language={lang}/>}
      <p className="note">{t("setup.account.access.model.availability.and.usage.limits")}</p>
+    </div>:method==='grok'?<div className="account-pane">
+     <div className="engine-icon">G</div><h2>{t('setup.grok.account')}</h2>
+     <p>{t('setup.grok.use.cli')} <a href="https://docs.grok.com/build/overview#install" target="_blank" rel="noreferrer">{t('setup.grok.install.guide')}</a></p>
+     <div className="account-status"><span className={'dot '+(state.grok?.ready?'ready':'')}/>{t(grokStatus)}</div>
+     <CredentialButtons engine="grok" progress={feedbackTarget==='grok'?importSource:null} error={feedbackTarget==='grok'?error:null} notice={feedbackTarget==='grok'?notice:null} disabled={busy||pending} replace={replaceGrok} onReplace={setReplaceGrok} onImport={(source,file)=>importCredentials('grok',source,file)} t={t} language={lang}/>
+     <p className="note">{t('setup.grok.allowance')}</p>
     </div>:method==='api'?<form ref={apiForm} onChange={()=>setAIDirty(true)} onSubmit={event=>{event.preventDefault();save();}}>
      {draft.engine==='claude'&&<div className="buttons" role="radiogroup" aria-label={t("setup.claude.authentication")}><button type="button" role="radio" aria-checked={draft.kind==='api'} className={draft.kind==='api'?'':'quiet'} disabled={busy||pending} onClick={()=>authentication('api')}>{t("setup.api.key")}</button><button type="button" role="radio" aria-checked={draft.kind==='subscription'} className={draft.kind==='subscription'?'':'quiet'} disabled={busy||pending} onClick={()=>authentication('subscription')}>{t("setup.subscription.token.personal.use")}</button></div>}
      {draft.engine==='claude'&&draft.kind==='api'&&<CredentialButtons engine="claude" progress={feedbackTarget==='claude'?importSource:null} error={feedbackTarget==='claude'?error:null} notice={feedbackTarget==='claude'?notice:null} disabled={busy||pending||draft.noAuth} replace={replaceClaude} onReplace={setReplaceClaude} onImport={(source,file)=>importCredentials('claude',source,file)} t={t} language={lang}/>}
@@ -142,7 +171,7 @@ function App(){
   <header><a className="brand" href="/">Saplingagent <span>/ {t(aiOnly?'setup.ai.title':'setup.ai.setup')}</span></a><div className="header-actions"><LanguageSelector language={lang} onChange={next=>void changeLanguage(next)} disabled={languageSaving}/><a className="quiet" href={'/help?lang='+lang} target="_blank" rel="noreferrer">{t('common.help')}</a><button className="quiet" onClick={()=>{void refresh();void mcp.current?.refresh();}} disabled={busy||directory.busy||mcpStatus.busy}>{t("setup.refresh.status")}</button><button onClick={finish} disabled={!state||busy||pending||mcpStatus.busy||languageSaving||(!aiOnly&&(mcpStatus.dirty||directory.busy||(directory.external&&!directory.finishReady)))}>{(aiOnly ? t('setup.ai.finish') : directory.external ? t("setup.finish.setup") : t("setup.close.setup"))}</button></div></header>
   <ErrorNotice issue={languageError} language={lang}/>{!!languageError&&<button className="quiet" disabled={languageSaving} onClick={()=>void changeLanguage(lang)}>{t('common.language.retry')}</button>}<section className="intro"><div className="eyebrow">{t("setup.your.project.your.ai")}</div><h1>{t(!state?'setup.reading.local.configuration':aiOnly?'setup.ai.title':'setup.set.up.your.project')}</h1><p>{(aiOnly ? t('setup.ai.intro') : directory.external ? t("setup.use.your.own.account.api.endpoint.or") : t("setup.use.your.own.account.api.endpoint.or.2"))}</p></section>
   {feedbackTarget==='global'&&<>{!!error&&<ErrorNotice issue={error} language={lang}/>}{notice&&<Notice value={notice} language={lang}/>}</>}
-  {!state||aiOnly?connectionEditor:<ProjectSetup request={request} t={t} language={lang} aiReady={aiConnectionReady(state?.activeId,state?.mcp)} aiBusy={busy||pending||mcpStatus.busy} onDirectoryState={setDirectory} onPrepared={refresh} onSaveSettings={savePendingSettings} onValidateSettings={validatePendingSettings} onFinish={finish} aiDirty={(method==='api'&&aiDirty)||mcpStatus.dirty} configurationRevision={`${state?.revision}:${state?.mcp?.revision}`} onLocationChanged={setMcpLocation}>{connectionEditor}</ProjectSetup>}
+  {!state||aiOnly?connectionEditor:<ProjectSetup request={request} t={t} language={lang} aiReady={aiConnectionReady(readyProfile,state.mcp)} aiBusy={busy||pending||mcpStatus.busy} onDirectoryState={setDirectory} onPrepared={refresh} onSaveSettings={savePendingSettings} onValidateSettings={validatePendingSettings} onFinish={finish} aiDirty={(method==='api'&&aiDirty)||mcpStatus.dirty} configurationRevision={`${state.revision}:${state.mcp?.revision}`} onLocationChanged={setMcpLocation}>{connectionEditor}</ProjectSetup>}
   <footer>{(aiOnly ? t('setup.ai.footer') : directory.external ? t("setup.finish.changes.save.build.app.wait.for") : t("setup.finish.changes.save.settings.restart.wait.for"))}</footer>
  </main>;
 }

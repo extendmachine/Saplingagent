@@ -1,5 +1,18 @@
 # Official configuration sources
 
+## Grok Build account (checked 2026-12-03 / TASK-20261203-001)
+
+- [Terminal UI and official installation](https://docs.grok.com/build/overview#install)
+  describes the Grok Build CLI and account setup.
+- [Headless scripting and ACP](https://docs.grok.com/build/cli/headless-scripting#acp)
+  documents local client integration.
+- [Grok Build auth model](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-login/src/model.rs)
+  and [auth storage](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-login/src/storage.rs)
+  define the scope-keyed file and expiration fields. The setup import keeps
+  only the first-party account capability needed by the CLI.
+
+These references and synthetic fixtures were checked without using a real login.
+
 ## Personal subscription setup (checked 2026-10-22 / TASK-20261022-002)
 
 - https://code.claude.com/docs/en/authentication#generate-a-long-lived-token —
