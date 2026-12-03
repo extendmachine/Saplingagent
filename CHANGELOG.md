@@ -1,5 +1,18 @@
 # Saplingagent changelog
 
+## 1.0.1 — Focused development context (2026-12-03)
+
+- Open the bilingual local development guide for service boundaries, contracts, adding a feature and recovery.
+- Ask a built-in agent to use `project_context` with a topic to find relevant service files and short local contract excerpts. Exact directory names locate custom features, including multilingual names.
+- Get the guide and focused lookup in the complete source package. Kernel-only updates preserve the existing application.
+- Connect Grok Build with the official CLI and import your local account credentials. The imported access token and conversations stay in the project.
+- Verify managed listener ownership before forwarding traffic, select an available OpenCode listener, and release locks after failed tool startup.
+
+### Updated Codex catalog
+
+- Pin Codex CLI 0.171.0 on macOS, Linux, and Windows. Refresh models in chat to choose GPT-6.2 Sol or Astra when available for the current account. Existing conversation selections and the automatic model preference are retained.
+- Prepare the project Codex directory before native tool probes. The launcher rebinds an existing project to the new tool version on the next start after updating the kernel.
+
 ## 1.0.0 — Platform-specific installation and shared tools (2026-11-19)
 
 - Install on macOS, Windows or headless GNU/Linux. The Bash installer detects the platform, allows manual selection and defaults to Linux when detection fails.
@@ -7,11 +20,6 @@
 - Set `"frontendMode": "static"` in `config/runtime.json` and restart the app to serve a built frontend through the existing gateway. Development mode retains Vite hot reload.
 - Reduce background status polling and improve Dock shutdown and recovery. Native macOS launchers need a rebuild to pick up the Dock changes.
 - Kernel updates retain schema 3, layout 1 and application API 1. A full source download includes application changes; a kernel-only update preserves the recipient’s application code.
-
-### Updated Codex catalog (2026-11-23)
-
-- Pin Codex CLI 0.171.0 on macOS, Linux, and Windows. Refresh models in chat to choose GPT-6.2 Sol or Astra when available for the current account. Existing conversation selections and the automatic model preference are retained.
-- Prepare the project Codex directory before native tool probes. The launcher rebinds an existing project to the new tool version on the next start after updating the kernel.
 
 ### Codex login import revision (2026-11-19)
 
