@@ -9,6 +9,7 @@ import { loadProjectServices, assignProjectPorts, serviceCommand, servicePortEnv
 import {prepareProviderTools,runtimeEngines} from '../../tooling/providers.mjs';
 import {buildStaticFrontend, frontendSettings} from './static-frontend.mjs';
 import { readMcpAccess } from '../../contracts/mcp-access.mjs';
+import { agentReady } from '../../engines/providers/contract.mjs';
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const failure = (code, message, service) => Object.assign(new Error(message), { code, service });
@@ -152,7 +153,7 @@ export class RuntimeManager {
           }
         } else {
           const data = await this.json(definition.port, agent ? '/api/status' : '/health');
-          ready = data.ready && (!agent || data.authenticated && data.mcp?.ready);
+          ready = agent ? agentReady(data) : data.ready;
         }
       } catch {}
       if (ready) { await this.confirmReadiness(definition.name); return; }

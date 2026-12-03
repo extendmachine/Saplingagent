@@ -10,6 +10,7 @@ import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { readConnections,readCredential } from '../../contracts/ai-configuration.mjs';
+import { grokCredentialStatus } from '../../contracts/grok-auth.mjs';
 import { initializeDownloadedRecords } from './recipient-records.mjs';
 import { setup } from '../setup.mjs';
 import {prepareManagedEnvironment} from '../../contracts/local-storage.mjs';
@@ -20,6 +21,7 @@ import { codexBinary, claudeBinary, openCodeBinary, npmCommand, terminateOwned }
 
 import {hasTooling,ensureTools,toolSetStatus} from '../../tooling/tools.mjs';
 import {runtimeEngines,prepareProviderTools} from '../../tooling/providers.mjs';
+import {agentReady} from '../../engines/providers/contract.mjs';
 import {toolProgress} from '../../tooling/progress.mjs';
 import {readBindings} from '../../tooling/bindings.mjs';
 
@@ -247,6 +249,7 @@ async function configuredAccess() {
     await readCredential(root,profile);
     return true;
   }
+  if(profile?.kind === 'grok-account') return (await grokCredentialStatus(root)).ready;
   return await exists(cli)&&loggedIn();
 }
 async function start(noOpen) {
@@ -298,11 +301,11 @@ async function start(noOpen) {
         if (lifecycle.phase !== 'ready' || lifecycle.busy) { await delay(300); continue; }
         const externalMcp = lifecycle.aiConnection === 'external-mcp';
         const status = externalMcp ? null : await fetch(`http://127.0.0.1:${frontPort}/api/status`, { signal: AbortSignal.timeout(1500) }).then(response => response.ok ? response.json() : null);
-        if (externalMcp || (status?.ready && status.authenticated && status.mcp?.ready)) {
+        if (externalMcp || agentReady(status)) {
           const front = await fetch(`http://127.0.0.1:${frontPort}/`, { signal: AbortSignal.timeout(1500) });
           if (front.ok) {
             ready = true;
-            console.log(externalMcp ? t("External AI / MCP mode: app services are ready. Connect from your own AI client; no built-in model login is required.") : status.provider === 'OpenCode' ? t("Connected to OpenCode: {p0}; project MCP connected.",{p0:(status.model)}) : t("Connected to {p0}: {p1}; {p2} MCP tools; {p3} Skills.",{p0:(status.provider || 'Agent'),p1:(status.model),p2:(status.mcp.tools.length),p3:(status.skills.length)}));
+            console.log(externalMcp ? t("External AI / MCP mode: app services are ready. Connect from your own AI client; no built-in model login is required.") : status.defaultEngine === 'grok' ? t('Grok Build is ready. The project MCP connects when a conversation starts.') : status.provider === 'OpenCode' ? t("Connected to OpenCode: {p0}; project MCP connected.",{p0:(status.model)}) : t("Connected to {p0}: {p1}; {p2} MCP tools; {p3} Skills.",{p0:(status.provider || 'Agent'),p1:(status.model),p2:(status.mcp.tools.length),p3:(status.skills.length)}));
             console.log(t("Web page: http://127.0.0.1:{p0}/\nKeep this window open; press Control+C to stop these services.",{p0:(frontPort)}));
             if (!noOpen) {
               if (windows) await run('powershell.exe', ['-NoProfile', '-Command', `Start-Process 'http://127.0.0.1:${frontPort}/'`], { capture: true });

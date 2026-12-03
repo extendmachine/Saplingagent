@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assertSessionSelection, validateEngineSelection } from '../providers/contract.mjs';
+import { agentReady, assertSessionSelection, validateEngineSelection } from '../providers/contract.mjs';
 
 test('provider selection defaults to Codex and validates OpenCode coordinates', () => {
   assert.deepEqual(validateEngineSelection({}), { engine: 'codex', providerId: null, modelId: null });
@@ -18,3 +18,13 @@ test('saved session engine is immutable and legacy sessions remain Codex', () =>
 });
 
 test('Claude requires model coordinates and rejects changing a saved engine',()=>{const selection={engine:'claude',providerId:'sapling-synthetic',modelId:'synthetic-claude'};assert.deepEqual(validateEngineSelection(selection),selection);assert.throws(()=>validateEngineSelection({engine:'claude'}));assert.throws(()=>assertSessionSelection(selection,{engine:'opencode',providerId:'sapling-synthetic',modelId:'synthetic-claude'}));});
+
+
+test('Grok can prepare its first turn before MCP starts, while legacy providers still require ready MCP', () => {
+  const status = { ready: true, authenticated: true, mcp: { ready: false } };
+  assert.equal(agentReady({ ...status, defaultEngine: 'grok' }), true);
+  assert.equal(agentReady({ ...status, defaultEngine: 'grok', authenticated: false }), false);
+  assert.equal(agentReady({ ...status, defaultEngine: 'claude' }), false);
+  assert.equal(agentReady(status), false);
+  assert.equal(agentReady({ ...status, mcp: { ready: true } }), true);
+});

@@ -48,7 +48,11 @@ export async function ensureShared(home,key,{validate,create,waitMs=600000,signa
     await fs.rename(stage,directory);
     await atomicJSON(path.join(home,'index',key+'.json'),{schemaVersion:1,directory:path.relative(home,directory),createdAt:new Date().toISOString()});return directory;
   }finally{
-    await fs.rm(stage,{recursive:true,force:true});
-    if((await read(path.join(lock,'owner.json')))?.id===id)await fs.rm(lock,{recursive:true,force:true});
+    try { await fs.rm(stage,{recursive:true,force:true}); }
+    finally {
+      const current=await fs.lstat(lock).catch(()=>null);
+      if(current?.isDirectory()&&current.ino===identity.ino&&current.dev===identity.dev
+        &&(await read(path.join(lock,'owner.json')))?.id===id)await fs.rm(lock,{recursive:true,force:true});
+    }
   }
 }

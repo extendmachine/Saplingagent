@@ -118,3 +118,5 @@ project-local alias points to it in shared mode; portable mode copies the Node
 executable and npm tree under .runtime/tool-store and uses a relative alias.
 The default shared AI tool library is ~/.local/share/Saplingagent. Linux
 terminal startup uses no Go compiler or native desktop launcher.
+
+A shared tool installer releases its verified lock even when it cannot remove its own failed staging directory. Published tool versions and unrelated locks retain their existing ownership checks. Grok Build uses the installed official local CLI; it is outside the managed download set. A Grok-only selection prepares the normal project and Node dependencies without pulling a Codex/Claude/OpenCode package for Grok.

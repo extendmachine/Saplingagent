@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { distributable } from '../package-macos.mjs';
+import { grokAccountScope } from '../../contracts/grok-auth.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
@@ -14,7 +15,7 @@ async function fixture(t, { auth = 'missing', badDev = false } = {}) {
   const parent = path.join(project, '.cache/macos-tests'); await fs.mkdir(parent, { recursive: true });
   const root = await fs.mkdtemp(path.join(parent, "\u6d4b\u8bd5 app's "));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
-  for (const file of ['kernel/tooling/providers.mjs','kernel/tooling/bindings.mjs','kernel/tooling/device.mjs','kernel/tooling/npm-cache.mjs','kernel/tooling/public-npm-locks.json','kernel/tooling/tools.mjs','kernel/tooling/store.mjs','kernel/tooling/progress.mjs','kernel/tooling/node-bootstrap.sh','kernel/localization/public.mjs','kernel/localization/errors.mjs','kernel/localization/store.mjs','kernel/localization/launcher-messages.mjs','kernel/localization/installer-messages.sh','kernel/contracts/configuration-transaction.mjs','kernel/contracts/configuration-write.mjs','kernel/contracts/local-storage.mjs','kernel/contracts/mcp-access.mjs','kernel/contracts/kernel.mjs', 'kernel/compat/paths.mjs', 'kernel/contracts/ai-configuration.mjs', 'kernel/contracts/local-process.mjs', 'kernel/contracts/engine-dependencies.mjs', 'kernel/scripts/launcher/cli.mjs', 'scripts/launcher/source-update.mjs', 'scripts/launcher/git-storage.mjs', 'kernel/scripts/launcher/recipient-records.mjs', 'kernel/scripts/setup.mjs', 'kernel/scripts/macos/cli.mjs', 'kernel/scripts/macos/bootstrap.sh','kernel/scripts/macos/device.sh', 'kernel/scripts/macos/codex.sh', 'Saplingagent.sh', 'kernel/scripts/Saplingagent.sh','kernel/scripts/platform.sh', 'kernel/config/macos.json', 'config/runtime.json']) {
+  for (const file of ['kernel/tooling/providers.mjs','kernel/tooling/bindings.mjs','kernel/tooling/device.mjs','kernel/tooling/npm-cache.mjs','kernel/tooling/public-npm-locks.json','kernel/tooling/tools.mjs','kernel/tooling/store.mjs','kernel/tooling/progress.mjs','kernel/tooling/node-bootstrap.sh','kernel/localization/public.mjs','kernel/localization/errors.mjs','kernel/localization/store.mjs','kernel/localization/launcher-messages.mjs','kernel/localization/installer-messages.sh','kernel/contracts/configuration-transaction.mjs','kernel/contracts/configuration-write.mjs','kernel/contracts/local-storage.mjs','kernel/contracts/mcp-access.mjs','kernel/contracts/kernel.mjs', 'kernel/compat/paths.mjs', 'kernel/contracts/ai-configuration.mjs', 'kernel/contracts/grok-auth.mjs', 'kernel/engines/providers/contract.mjs', 'kernel/contracts/local-process.mjs', 'kernel/contracts/engine-dependencies.mjs', 'kernel/scripts/launcher/cli.mjs', 'scripts/launcher/source-update.mjs', 'scripts/launcher/git-storage.mjs', 'kernel/scripts/launcher/recipient-records.mjs', 'kernel/scripts/setup.mjs', 'kernel/scripts/macos/cli.mjs', 'kernel/scripts/macos/bootstrap.sh','kernel/scripts/macos/device.sh', 'kernel/scripts/macos/codex.sh', 'Saplingagent.sh', 'kernel/scripts/Saplingagent.sh','kernel/scripts/platform.sh', 'kernel/config/macos.json', 'config/runtime.json']) {
     await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true }); await fs.copyFile(path.join(project, file), path.join(root, file));
   }
   const settings = JSON.parse(await fs.readFile(path.join(root, 'kernel/config/macos.json'), 'utf8'));
@@ -49,6 +50,24 @@ test('missing login does not launch services or copy global authentication', asy
   assert.equal(await fs.access(path.join(root, 'local-secrets/codex/auth.json')).then(() => true, () => false), false);
   const ledger = JSON.parse(await fs.readFile(path.join(root, 'local-secrets/notes/project-secrets.json'), 'utf8'));
   assert.equal(ledger.schema_version, 1); assert.equal(ledger.project.root, root); assert.deepEqual(ledger.credentials, []);
+});
+test('terminal start accepts a Grok-only configuration without checking Codex sign-in', async t => {
+  const root = await fixture(t, { auth: 'missing' });
+  const secrets = path.join(root, 'local-secrets');
+  for (const directory of ['ai-config', 'grok']) await fs.mkdir(path.join(secrets, directory), { recursive: true });
+  await fs.writeFile(path.join(secrets, 'ai-config/connections.json'), JSON.stringify({
+    schemaVersion: 1, revision: 1, activeId: 'grok-account',
+    profiles: [{ id: 'grok-account', kind: 'grok-account', engine: 'grok', label: 'Grok fixture' }],
+  }));
+  await fs.writeFile(path.join(secrets, 'grok/auth.json'), JSON.stringify({
+    [grokAccountScope]: { auth_mode: 'oidc', key: 'synthetic-only', user_id: 'fixture',
+      create_time: new Date().toISOString(), expires_at: new Date(Date.now() + 60000).toISOString() },
+  }), { mode: 0o600 });
+  await fs.writeFile(path.join(root, 'scripts/dev.mjs'), "console.log('GROK_TERMINAL_LAUNCH');");
+  const result = await runCli(root, ['start', '--no-open']);
+  assert.equal(result.code, 0, result.output);
+  assert.match(result.output, /GROK_TERMINAL_LAUNCH/);
+  assert.doesNotMatch(result.output, /Not logged in|synthetic-only/);
 });
 test('configuration errors are not reported as missing login and raw diagnostics stay private', async t => {
   const root = await fixture(t, { auth: 'broken' });
