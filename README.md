@@ -142,6 +142,15 @@ Project runtime bindings stay in `.runtime/`, installed dependencies in each mod
 
 ### 3. Configure AI and start your first conversation
 
+**Shared AI** lets one OS user set a default once and use it automatically in
+new Saplingagent projects. Use the official ChatGPT sign-in for shared Codex,
+let setup discover the official Grok Build login or a local Claude API key, or
+save a shared API connection. Your selected project scheme takes precedence;
+choose **Use the shared default in this project** to use the machine default
+again. Reopen an already-running project to pick up a changed shared default.
+The manager exits when the last project disconnects and retains the shared
+authorization for the next launch. [Account management and recovery](kernel/services/ai-manager/CONTRACT.md)
+
 **Configure AI** opens a separate local web page after installation, before the chat services are started. The page has English/Chinese controls:
 
 - **ChatGPT account:** open the official Codex sign-in page, or use a device code. On completion the account becomes the default scheme. Existing project-local ChatGPT credentials can be selected without signing in again.

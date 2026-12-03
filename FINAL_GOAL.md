@@ -176,3 +176,12 @@ Existing projects have a separate AI-only configuration entry from runtime Setti
 ## Reusable tool environment (2026-11-03)
 
 The owner-approved installation default first detects compatible local Node/Codex/Claude/OpenCode programs, then reuses a per-user versioned tool/SDK library, downloading only missing tested versions. Go is prepared for native compilation. Detection errors fall through to installation; account setup is separate. Shared tool versions do not share project processes, credentials, conversations, configuration, business data, application dependencies or build output. Each project keeps its source and repair/bootstrap code. Portable mode retains an entirely project-contained tool store. This is the explicit environment/storage exception in rule11, replacing older project-local-only descriptions for these declared third-party dependencies. Original installed programs are retained; Full Access is unchanged. Main-first development and separate release promotion continue.
+
+## Shared AI authorization on one computer (2026-12-03)
+
+The on-demand AI manager gives each OS user a single shared account store and
+default. A new Saplingagent project can use that default without repeating
+account setup. One service discovers documented local credentials, owns
+renewal for its own authorizations and exits after the last project releases
+it. Project engines, MCP, chat history and business files remain independently
+owned. Source distribution carries the implementation and contracts.

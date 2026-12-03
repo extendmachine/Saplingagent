@@ -46,3 +46,5 @@ Maintain only concise project guidance here. Do not remove the import, required 
 - Runtime Configure AI opens a separate AI-only settings mode. Keep project identity/folder/icon/native App intact; save account/provider settings and finish to resume services. Installation and plain configure retain full setup. See kernel/configuration/CONTRACT.md.
 
 - Approved shared tools (2026-11-03): reuse compatible local CLIs/Node/Go, otherwise install into a per-user versioned tool library; portable mode remains available. Only third-party tools/engine SDKs/download caches use this exception. Project data, credentials, sessions, application dependencies and process ownership stay independent. Read rule11 and kernel/tooling/CONTRACT.md.
+
+- Approved shared AI accounts (2026-12-03): one on-demand manager for the current OS user owns shared authorization in the private Saplingagent user directory. A project without its own active scheme can use the machine default. Project data, native engine processes, MCP, sessions and project-specific credentials stay local. See rules 05, 11, 18 and kernel/services/ai-manager/CONTRACT.md.
