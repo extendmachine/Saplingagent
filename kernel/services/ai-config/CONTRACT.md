@@ -1,5 +1,38 @@
 # AI configuration contract v1.1
 
+## Shared AI on this computer (TASK-20261203-013)
+
+The protected setup routes below exist only when the application-owned Agent
+advertises `schemaVersion:1` and `sharedAI:true` in its capabilities file.
+`GET /api/config/state` reports `sharedAIAvailable`. Older application Agents
+can continue to configure project-owned profiles after a kernel-only update.
+
+| Method and path | Body | Response |
+| --- | --- | --- |
+| GET `/api/config/shared-ai` | — | Public account list and machine default |
+| POST `/api/config/shared-ai/discover` | `{}` | Updated public account list |
+| POST `/api/config/shared-ai/api` | `{id?,label,engine,protocol,baseUrl,model,apiKey,contextWindow?,maxOutput?}` | Updated public account list |
+| POST `/api/config/shared-ai/default` | `{id}` | Updated public account list |
+| POST `/api/config/shared-ai/use` | `{revision}` | Project state with no active project-owned scheme |
+| GET `/api/config/shared-ai/login` | — | `{login}` |
+| POST `/api/config/shared-ai/login` | `{id?}` | `{login}` for official ChatGPT plan authorization |
+| POST `/api/config/shared-ai/login/cancel` | `{}` | `{login}` |
+
+Lists contain account ID, label, engine, credential kind, model, status,
+and first-party discovery flags. Only the setup page may
+send a credential; no response includes access, refresh or API tokens. Login
+returns a short-lived authorization link only for the official host; upstream
+errors are replaced with bounded stable codes and sanitized setup guidance.
+These routes use the existing loopback Host, Origin and setup token checks,
+project readiness, local AI-only pause semantics, and the host's own manager
+connection. It closes that connection before handing off to the launcher.
+
+A project-owned active scheme takes priority. Using the shared default clears
+only its active ID, preserves saved profiles and requires the current project
+revision. Projects without an active scheme inherit the machine default.
+A usable shared default can satisfy full setup readiness. Changing the machine
+default does not modify other projects' saved settings.
+
 ## Grok Build account import (TASK-20261203-001)
 
 The existing POST `/api/config/credentials/import` accepts `engine:'grok'`

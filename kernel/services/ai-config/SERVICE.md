@@ -79,3 +79,13 @@ sources and customer Full Access are unchanged. See CONTRACT.md for failures.
 ## Existing-project AI settings (TASK-20261029-013)
 
 The HTTP service accepts a trusted configurationMode of setup or ai; omitted mode remains setup. AI-only mode uses the external capsule controller's owned-runtime pause and finish barriers without reading/initializing project identity. It retains the same profile, credential import, Codex sign-in, personal Claude token, MCP and language services. It does not compile, rename, reset setup or change customer application files. The mode is published in public configuration snapshots and health. See CONTRACT.md for guards and DEPLOY.md for lifecycle.
+
+## Shared account setup
+
+The Shared AI tab manages defaults for all opted-in applications of the
+current operating-system user through the on-demand local account manager.
+The setup host holds its own IPC lease while the page uses the manager,
+checks the application's capability file, and closes its lease before the
+launcher handoff. The protected setup HTTP interface never returns credentials.
+A project-owned active profile still applies until the user explicitly switches
+the project to the shared default. See CONTRACT.md for the endpoint list.
