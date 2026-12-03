@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import net from 'node:net';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { engineDependency } from '../../contracts/engine-dependencies.mjs';
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -57,27 +57,44 @@ function ownedAddress(child, signal) {
 }
 
 export class OpenCodeProvider {
-  constructor({ root, port, mcpEnv, instructions, onEvent, onDisconnect }) {
+  constructor({ root, port, mcpEnv, instructions, onEvent, onDisconnect, sharedProviders }) {
     this.root = root;
     this.port = port;
     this.mcpEnv = mcpEnv;
     this.instructions = instructions;
     this.onEvent = onEvent;
     this.onDisconnect = onDisconnect;
+    this.sharedProviders = sharedProviders;
     this.password = randomUUID();
     this.runs = new Map();
+    this.submitting = 0;
     this.ready = false;
   }
 
-  async start() {
+  async start({ checkShared = false } = {}) {
     if (this.starting) return this.starting;
-    if (this.ready) return this.catalog();
+    if (this.ready && (!checkShared || !this.sharedProviders)) return this.catalog();
     this.startAbort = new AbortController();
-    this.starting = this.#start(this.startAbort.signal).finally(() => { this.starting = null; });
+    this.starting = this.#prepare(this.startAbort.signal).finally(() => { this.starting = null; });
     return this.starting;
   }
 
-  async #start(signal) {
+  async #prepare(signal) {
+    const shared = this.sharedProviders ? await this.sharedProviders() : {};
+    const fingerprint = createHash('sha256').update(JSON.stringify(shared)).digest('hex');
+    signal.throwIfAborted();
+    if (this.ready) {
+      if (this.sharedFingerprint === fingerprint) return this.catalog();
+      if (this.submitting || this.runs.size) throw Object.assign(new Error('A shared OpenCode connection changed. Retry after the current OpenCode turns finish.'), { code: 'SHARED_AI_BUSY' });
+    }
+    const provider = { ...await openCodeConnections(this.root, await readConnections(this.root)), ...shared };
+    signal.throwIfAborted();
+    const catalog = await this.#start(signal, provider);
+    this.sharedFingerprint = fingerprint;
+    return catalog;
+  }
+
+  async #start(signal, provider) {
     await this.#stopOwned();
     signal.throwIfAborted();
     const {createOpencodeClient}=await engineDependency(this.root,'@opencode-ai/sdk');
@@ -88,7 +105,7 @@ export class OpenCodeProvider {
     const binary = openCodeBinary(this.root);
     await fs.access(binary);
     const config = {
-      provider: await openCodeConnections(this.root,await readConnections(this.root)),
+      provider,
       autoupdate: false,
       share: 'disabled',
       permission: { '*': 'allow', external_directory: 'allow', doom_loop: 'allow' },
@@ -170,7 +187,18 @@ export class OpenCodeProvider {
       if (!run.finished) this.onEvent(run, { type: 'done', status: 'interrupted' });
       return;
     }
-    if (!this.ready) await this.start();
+    if (!this.ready || this.sharedProviders) await this.start({ checkShared: true });
+    if (run.cancelRequested || run.finished) {
+      if (!run.finished) this.onEvent(run, { type: 'done', status: 'interrupted' });
+      return;
+    }
+    this.submitting++;
+    try {
+      return await this.#submit(run, text, context, images);
+    } finally { this.submitting--; }
+  }
+
+  async #submit(run, text, context, images) {
     let id = run.session.threadId;
     if (!id) {
       const created = await sdkData(this.client.session.create({ body: { title: run.session.title } }), 'Unable to create an OpenCode session');

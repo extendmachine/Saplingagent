@@ -98,14 +98,16 @@ async function closeTransport(transport) {
 }
 
 export class GrokProvider {
-  constructor({ root, mcpEnv = {}, instructions = '', onEvent, spawnProcess, resolveBinary = grokBinary }) {
-    Object.assign(this, { root, mcpEnv, instructions, onEvent, spawnProcess, resolveBinary });
+  constructor({ root, mcpEnv = {}, instructions = '', onEvent, spawnProcess, resolveBinary = grokBinary, sharedAuth }) {
+    Object.assign(this, { root, mcpEnv, instructions, onEvent, spawnProcess, resolveBinary, sharedAuth });
     this.runs = new Map();
   }
 
   async #binary() {
-    const status = await grokCredentialStatus(this.root);
-    if (!status.ready) throw providerError(status.expired ? 'GROK_AUTH_EXPIRED' : 'GROK_AUTH_REQUIRED');
+    if (!this.sharedAuth) {
+      const status = await grokCredentialStatus(this.root);
+      if (!status.ready) throw providerError(status.expired ? 'GROK_AUTH_EXPIRED' : 'GROK_AUTH_REQUIRED');
+    }
     return this.resolveBinary();
   }
 
@@ -115,6 +117,11 @@ export class GrokProvider {
     await Promise.all(['config', 'cache', 'data', 'state', 'tmp'].map(name =>
       ensureManagedDirectory(this.root, `.cache/grok/${name}`)));
     const env = grokEnvironment(this.root);
+    if (this.sharedAuth) {
+      const { authPath } = await this.sharedAuth();
+      if (typeof authPath !== 'string' || !path.isAbsolute(authPath)) throw providerError('GROK_AUTH_REQUIRED');
+      env.GROK_AUTH_PATH = authPath;
+    }
     if (this.closing || state.run?.cancelRequested || state.run?.finished) return null;
     const transport = new GrokAcp({
       binary, root: this.root, env, spawnProcess: this.spawnProcess, onUpdate: p => this.#update(state, p),
