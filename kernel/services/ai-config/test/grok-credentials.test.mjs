@@ -19,17 +19,24 @@ const account = (overrides = {}) => ({
   'xai::api_key':{auth_mode:'api_key',key:'synthetic-other-key'},
 });
 
-async function fixture(t) {
+async function fixture(t, {supported=true, configurationMode='setup'} = {}) {
   const cache = path.join(repository,'.cache/auth-tests');
   await fs.mkdir(cache,{recursive:true});
   const root = await fs.mkdtemp(path.join(cache,'grok-'));
   const home = path.join(root,'fixture-home');
   await fs.mkdir(path.join(home,'.grok'),{recursive:true});
+  const capability = path.join(root,'backend/agent-runtime/capabilities.json');
+  if(supported){
+    await fs.mkdir(path.dirname(capability),{recursive:true});
+    await fs.writeFile(capability,JSON.stringify({schemaVersion:1,accountEngines:['grok']}));
+  }
   const credential = path.join(root,'local-secrets',grokAuthFile);
   const source = path.join(home,'.grok/auth.json');
   const token = 'synthetic-config-token';
-  const projectController = {root, settingsSaved:true, async state(){return {settingsSaved:this.settingsSaved};}, async invalidateSetup(){}, async cancel(){}};
-  const server = createConfigurationServer({root,projectController,token,importOptions:{home,env:{GROK_AUTH_PATH:credential,GROK_HOME:path.dirname(credential)}}});
+  const calls=[];
+  const projectController = {root, settingsSaved:true, configurationMode, async state(){return {settingsSaved:this.settingsSaved};},
+    async invalidateSetup(){calls.push('invalidate');}, async prepareAIChange(){calls.push('stop');}, async prepareAIFinish(){}, async cancel(){}};
+  const server = createConfigurationServer({root,projectController,configurationMode,token,importOptions:{home,env:{GROK_AUTH_PATH:credential,GROK_HOME:path.dirname(credential)}}});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   t.after(async()=>{await server.shutdown();await fs.rm(root,{recursive:true,force:true});});
   const base = 'http://127.0.0.1:'+server.address().port;
@@ -40,7 +47,7 @@ async function fixture(t) {
     return {status:response.status,value:await response.json()};
   };
   const save = (input,headers) => request('credentials/import',{engine:'grok',...input},headers);
-  return {root,source,credential,request,save};
+  return {root,source,credential,capability,request,save,calls};
 }
 
 test('Grok import reads the official local AuthStore and projects a private access-only account',async t=>{
@@ -53,7 +60,7 @@ test('Grok import reads the official local AuthStore and projects a private acce
   const {status,value}=await f.save(input);
   assert.equal(status,200);
   assert.equal(value.activeId,'grok-account');
-  assert.deepEqual(value.grok,{saved:true,ready:true,expired:false,repairRequired:false});
+  assert.deepEqual(value.grok,{saved:true,ready:true,expired:false,repairRequired:false,available:true});
   assert.deepEqual(value.profiles,[{id:'grok-account',label:'Grok account',engine:'grok',kind:'grok-account',hasKey:false}]);
   assert.doesNotMatch(JSON.stringify(value),/synthetic-|xai::api_key/);
   assert.deepEqual(defaultSelection(await readConnections(f.root)),{engine:'grok',providerId:'sapling-grok-account',modelId:'auto'});
@@ -95,6 +102,29 @@ test('Grok rejects stale, unsupported and expired replacements without touching 
   assert.equal(JSON.parse(await fs.readFile(f.credential))[grokAccountScope].key,'synthetic-replacement');
   await fs.writeFile(f.credential,JSON.stringify(account()));
   assert.deepEqual(await grokCredentialStatus(f.root),{saved:true,ready:false,expired:false,repairRequired:true});
+});
+
+test('a kernel-only update preserves the old app, and refuses Grok writes before stopping it',async t=>{
+  const f=await fixture(t,{supported:false,configurationMode:'ai'});
+  const state=await f.request('state');
+  assert.equal(state.value.grok.available,false);
+  const body={source:'local',revision:state.value.revision};
+  const refused=await f.save(body);
+  assert.equal(refused.status,409);
+  assert.equal(refused.value.error.code,'GROK_APP_UNSUPPORTED');
+  assert.equal((await f.request('activate',{id:'grok-account',revision:0})).value.error.code,'GROK_APP_UNSUPPORTED');
+  assert.deepEqual(f.calls,[]);
+  assert.equal((await f.request('state')).value.revision,0);
+  await assert.rejects(fs.stat(f.credential),{code:'ENOENT'});
+
+  await fs.mkdir(path.dirname(f.capability),{recursive:true});
+  await fs.writeFile(f.capability,JSON.stringify({schemaVersion:2,accountEngines:['grok']}));
+  assert.equal((await f.request('state')).value.grok.available,false);
+  await fs.writeFile(f.capability,JSON.stringify({schemaVersion:1,accountEngines:['grok']}));
+  assert.equal((await f.request('state')).value.grok.available,true);
+  await fs.writeFile(f.source,JSON.stringify(account()));
+  assert.equal((await f.save(body)).status,200);
+  assert.deepEqual(f.calls,['stop']);
 });
 
 test('Grok status refuses redirected local storage without reading auth through it',{skip:process.platform==='win32'},async t=>{

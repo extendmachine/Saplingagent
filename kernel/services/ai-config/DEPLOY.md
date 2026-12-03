@@ -9,6 +9,10 @@ Finish setup or choose **Finish & restart**, then select Grok in chat. Usage
 follows the Grok account and its available limits. Importing checks the local
 file, and actual model access depends on that account and the service.
 
+The Grok tab appears when the app Agent declares Grok support. Update both
+application code and kernel for this integration. Kernel-only updates keep
+the existing app and hide this option if its Agent lacks the capability.
+
 When the imported access credential expires, sign in to Grok Build again, then
 enable **Replace existing credentials** and reimport. The project's copy leaves
 one-time refresh credentials with the official login, preserving independence

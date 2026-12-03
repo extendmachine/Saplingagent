@@ -21,8 +21,13 @@ token. Reimport after expiration, explicitly replacing the earlier copy. This
 profile has no API key, custom endpoint or model discovery configuration. It
 uses the native default model through the `auto` binding.
 
-State and mutation responses add `grok:{saved,ready,expired,repairRequired}`.
-These booleans describe local credential-file state. They contain no account
+State and mutation responses add `grok:{available,saved,ready,expired,repairRequired}`.
+The account engine is available only when the application-owned
+`backend/agent-runtime/capabilities.json` declares schemaVersion `1` and includes
+`grok` in `accountEngines`. A kernel-only update preserves that file and the
+application Agent. When support is missing, setup hides Grok and returns409
+`GROK_APP_UNSUPPORTED` before stopping services for an import or activation.
+The remaining booleans describe local credential-file state. They contain no account
 identity, credential, remote authentication result or usage estimate. Explicit
 activation and full-setup validation require a usable local credential.
 `GROK_AUTH_NOT_FOUND`, `GROK_AUTH_UNSUPPORTED` and `GROK_AUTH_EXPIRED` direct

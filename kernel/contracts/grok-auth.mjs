@@ -1,3 +1,5 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import {grokAuthFile, withConfigurationSnapshot} from './configuration-transaction.mjs';
 
 export const grokAccountId = 'grok-account';
@@ -11,6 +13,21 @@ const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\
 const parsedTime = value => typeof value === 'string' && value.length <= 80 && dateTime.test(value) ? Date.parse(value) : NaN;
 const validString = value => typeof value === 'string' && value.length > 0 && value.length <= 16384 && !/[\x00-\x20\x7f]/.test(value);
 const failure = (code, message) => Object.assign(new Error(message), {code, status:400});
+
+// The Agent entry belongs to the application and survives kernel-only updates.
+export async function grokAppAvailable(root) {
+  try {
+    const file = path.join(root,'backend/agent-runtime/capabilities.json');
+    const stat = await fs.lstat(file);
+    if (!stat.isFile() || stat.size > 4096) return false;
+    const capabilities = JSON.parse(await fs.readFile(file,'utf8'));
+    return capabilities?.schemaVersion === 1 && Array.isArray(capabilities.accountEngines) && capabilities.accountEngines.includes('grok');
+  } catch { return false; }
+}
+
+export async function requireGrokApp(root) {
+  if (!await grokAppAvailable(root)) throw Object.assign(new Error('This application version does not support the Grok Build account engine. Update the application as well as the kernel before importing or selecting Grok.'), {code:'GROK_APP_UNSUPPORTED',status:409});
+}
 
 function readAccount(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || !Object.hasOwn(value, grokAccountScope)) return null;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fixture} from './app-test-fixture.mjs';
 
 test('Grok setup imports by local file or explicit upload without a custom endpoint',async t=>{
-  const h=await fixture({lang:'zh'});
+  const h=await fixture({lang:'zh',grok:{available:true}});
   t.after(()=>h.cleanup());
   await h.click('Grok');
   assert.equal(h.field('API 基础网址'),undefined);
@@ -25,7 +25,7 @@ test('Grok setup imports by local file or explicit upload without a custom endpo
 });
 
 test('expired Grok account has replacement guidance and does not finish new project setup',async t=>{
-  const h=await fixture({grok:{saved:true,ready:false,expired:true,repairRequired:false},profiles:[{id:'grok-account',label:'Grok account',engine:'grok',kind:'grok-account'}]});
+  const h=await fixture({grok:{available:true,saved:true,ready:false,expired:true,repairRequired:false},profiles:[{id:'grok-account',label:'Grok account',engine:'grok',kind:'grok-account'}]});
   t.after(()=>h.cleanup());
   await h.click('Grok account');
   assert.ok(h.credential('grok'));
@@ -35,4 +35,12 @@ test('expired Grok account has replacement guidance and does not finish new proj
   h.credential('grok').onImport('local');
   await h.settle();
   assert.equal(h.credential('grok').error.code,'GROK_AUTH_EXPIRED');
+});
+
+test('Grok settings are absent when the application has not declared support',async t=>{
+  const h=await fixture({grok:{available:false}});
+  t.after(()=>h.cleanup());
+  assert.equal(h.button('Grok'),undefined);
+  assert.equal(h.credential('grok'),undefined);
+  assert.ok(h.button('ChatGPT account'));
 });

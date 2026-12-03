@@ -209,4 +209,5 @@ AI-only validation uses the real setup App with explicit React/HTTP/MCP fixture 
 The Grok tab supports explicit local `~/.grok/auth.json` import and JSON upload
 in both full setup and AI-only mode. It shows local account state, replacement
 guidance and a link to install the official CLI. The tab does not expose custom
-endpoint or model inputs. See [the AI configuration contract](../../services/ai-config/CONTRACT.md).
+endpoint or model inputs. It appears when the application Agent declares support
+in its capabilities file. See [the AI configuration contract](../../services/ai-config/CONTRACT.md).

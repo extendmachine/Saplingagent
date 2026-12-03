@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { credentialPath, withAIConnections, readConnections, readCredential, codexCredentialStatus } from '../../contracts/ai-configuration.mjs';
-import { grokAccountId, grokAccountScope, grokCredentialStatus } from '../../contracts/grok-auth.mjs';
+import { grokAccountId, grokAccountScope, grokAppAvailable, grokCredentialStatus, requireGrokApp } from '../../contracts/grok-auth.mjs';
 export const failure = (code, message, status = 400) => Object.assign(new Error(message), { code, status });
 const text = (value, field, max = 240) => {
   if (typeof value !== 'string' || !value.trim() || value.length > max || /[\x00-\x1f\x7f]/.test(value)) throw failure('INVALID_CONFIG', `Enter a valid ${field}.`);
@@ -59,7 +59,7 @@ export class ConfigurationStore {
         const needsKey=profile.kind==='subscription'||(profile.kind==='api'&&!profile.noAuth);
         return {...metadata,hasKey:needsKey && await secret(profile).then(()=>true,()=>false)};
       }));
-      return {revision:data.revision, activeId:data.activeId, profiles, codex:await accountStatus(), grok:await grokStatus()};
+      return {revision:data.revision, activeId:data.activeId, profiles, codex:await accountStatus(), grok:{...await grokStatus(),available:await grokAppAvailable(this.root)}};
     });
   }
   async write(work, revision) {
@@ -158,6 +158,7 @@ export class ConfigurationStore {
       if(profile.kind==='chatgpt'){
         if(!(await codexCredentialStatus(this.root)).chatgpt)throw failure('LOGIN_REQUIRED','Sign in with ChatGPT or replace the saved login.');
       }else if(profile.kind==='grok-account'){
+        await requireGrokApp(this.root);
         const status=await grokCredentialStatus(this.root);
         if(status.expired)throw failure('GROK_AUTH_EXPIRED','The Grok account access token expired. Sign in to Grok Build and import the renewed login.');
         if(!status.ready)throw failure('GROK_AUTH_NOT_FOUND','Import a valid Grok Build login before selecting this scheme.',404);

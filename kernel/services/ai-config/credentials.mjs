@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { codexAuthFile, grokAuthFile } from '../../contracts/configuration-transaction.mjs';
-import { grokAccountCredential, grokCredentialExpired } from '../../contracts/grok-auth.mjs';
+import { grokAccountCredential, grokCredentialExpired, requireGrokApp } from '../../contracts/grok-auth.mjs';
 import { failure } from './store.mjs';
 
 export const credentialLimit = 32768;
@@ -89,6 +89,7 @@ export class CredentialImport {
     if (!['codex', 'claude', 'grok'].includes(input.engine) || !['local', 'upload'].includes(input.source) || !Number.isSafeInteger(input.revision) || input.revision < 0 || input.replace !== undefined && typeof input.replace !== 'boolean') throw failure('INVALID_CONFIG', 'Choose an import method and reload configuration before importing.');
     this.busy = true;
     try {
+      if (input.engine === 'grok') await requireGrokApp(this.store.root);
       let value;
       if (input.source === 'upload') value = parseCredentialJSON(input.json);
       else if (input.engine === 'codex') value = await readLocalCodex(this.store.root, this.home, this.env.CODEX_HOME);
