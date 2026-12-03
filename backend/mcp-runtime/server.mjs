@@ -158,7 +158,7 @@ export function createSeedServer(options = {}) {
         if (managed && (MUTATING_TOOLS.has(name) || name === 'project_context' && args.modification === true)) {
           try {
             const registered = await request('agent', '/internal/register-task', {
-              method: 'POST', body: { tool: name, fingerprint: toolFingerprint(name, args) }, timeout: 5000, signal: extra.signal,
+              method: 'POST', body: { tool: name, fingerprint: toolFingerprint(name, args), owner: process.env.SEED_AGENT_MCP_OWNER }, timeout: 5000, signal: extra.signal,
             });
             if (typeof registered.taskId !== 'string' || !/^[A-Za-z0-9_-]{1,160}$/.test(registered.taskId)) throw new ToolError('DEPENDENCY_PROTOCOL', 'Agent did not confirm a valid task registration.');
             taskId = registered.taskId;

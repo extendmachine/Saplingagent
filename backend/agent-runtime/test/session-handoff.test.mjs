@@ -8,10 +8,10 @@ const events = raw => raw.split('\n\n').filter(line => line.startsWith('data: ')
 const dataIn = text => JSON.parse(text.split('Conversation history (JSON):\n')[1].split('\n\nCurrent user message:')[0]);
 
 test('one logical conversation survives all engines, model change and returning to Codex; handoff stays invisible', async t => {
-  const f = await handoffFixture(); t.after(() => f.cleanup());
+  const f = await handoffFixture({ grok: true }); t.after(() => f.cleanup());
   const first = await f.chat(null, 'first', 'Remember the project name Oak'); await first.stream;
   let session = await f.session(first.id); const firstThread = session.threadId;
-  for (const [i, engine] of ['claude', 'opencode', 'codex'].entries()) {
+  for (const [i, engine] of ['claude', 'opencode', 'grok', 'codex'].entries()) {
     const before = structuredClone(session), count = f.prompts.length;
     const response = await f.switch(session, engine); assert.equal(response.status, 200, await response.clone().text());
     session = (await response.json()).session;
