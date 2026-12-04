@@ -24,7 +24,7 @@
 
 <p align="center"><sub>macOS 13.5+ · Windows 10/11 x64 & ARM64 · GNU/Linux headless x64 & ARM64 · MIT open source · Commercial use permitted</sub></p>
 
-**Saplingagent · Kernel 1.0.1 · Contained kernel layout.** Use the release-branch download or one-line installer below for this source version. See [project setup and local compilation](docs/project-launcher.html).
+**Saplingagent · Kernel 1.0.2 · Contained kernel layout.** Use the release-branch download or one-line installer below for this source version. See [project setup and local compilation](docs/project-launcher.html).
 
 **Development branch: main.** This branch is the maintainer’s workspace for development and testing. Start shared changes here, validate them, then promote them to release when publication is requested.
 
@@ -49,12 +49,12 @@ The public project introduction, videos and application examples are maintained 
 
 ## Shared local tools
 
-Installation prepares Node and opens setup. Choosing a built-in engine prepares its compatible CLI and required SDK on demand. External MCP access needs no built-in engine. Projects can reuse installed tools and one per-user library. Go is prepared when exporting the native launcher. Initial reuse requires the exact tested release pins; incompatible programs are retained and a supported version is installed alongside them. Credentials, conversations, data and application dependencies stay separate. Use `SAPLING_RUNTIME_MODE=portable bash Saplingagent.sh install` for a project-contained tool store. See [shared tools and repair](docs/shared-runtime.html).
+Installation prepares Node and opens setup. Choosing a built-in engine prepares its compatible CLI and required SDK on demand. External MCP access needs no built-in engine. Projects can reuse installed tools and one per-user library. Go is prepared when exporting the native launcher. Initial reuse requires the exact tested release pins; incompatible programs are retained and a supported version is installed alongside them. Each project keeps its own credentials, conversations, data and application dependencies. Configure Shared AI separately to share an account. Use `SAPLING_RUNTIME_MODE=portable bash Saplingagent.sh install` for a project-contained tool store. See [shared tools and repair](docs/shared-runtime.html).
 
 For multiple projects, shared mode can also reuse verified public npm tarballs for recognized lockfiles. Each project keeps its own writable dependencies and processes, so stopping one project leaves the others running. For a deployed UI, set `"frontendMode": "static"` in `config/runtime.json` and choose **Restart app**. The gateway builds and serves the frontend without keeping a Vite process running. Use the default `development` mode for live edits.
 
 
-## Kernel 1.0.1
+## Kernel 1.0.2
 
 Install on macOS, Windows or headless GNU/Linux from the same Bash entry. At the platform prompt, press Enter to use the detected system or choose another installer. When detection fails, the default is Linux. Each installer prepares the matching CPU package.
 
@@ -149,7 +149,10 @@ save a shared API connection. Your selected project scheme takes precedence;
 choose **Use the shared default in this project** to use the machine default
 again. Reopen an already-running project to pick up a changed shared default.
 The manager exits when the last project disconnects and retains the shared
-authorization for the next launch. [Account management and recovery](kernel/services/ai-manager/CONTRACT.md)
+authorization for the next launch. The complete 1.0.2 source includes the
+matching application Agent runtime. Kernel-only upgrades preserve the existing
+application. Update the application Agent separately to enable Shared AI in a
+customized project. [Account management and recovery](kernel/services/ai-manager/CONTRACT.md)
 
 **Configure AI** opens a separate local web page after installation, before the chat services are started. The page has English/Chinese controls:
 
@@ -160,7 +163,7 @@ authorization for the next launch. [Account management and recovery](kernel/serv
 - **Fetch models** is optional and performs a catalog GET only. If discovery is unavailable, enter the model ID manually. Use a model with streaming/tool-calling support for application development; saving a scheme does not validate compatibility or quota.
 - Keep multiple schemes and select **Use** to change the default. Choose **Save & build app**, wait for completion and then **Finish setup**. Open the generated native entry; **Stop app** stops owned application services. Closing a browser tab does not stop the service. If browser opening fails, use the loopback URL printed in the terminal.
 
-Scheme metadata stays in `local-secrets/ai-config/connections.json`, API keys in `local-secrets/api-keys/`, and Codex sign-in credentials in `local-secrets/codex/`. The credential ledger stores file references. The page keeps saved keys private. Leave the key blank to reuse it on the same provider origin. Changing the protocol, host or port requires a new key before fetching models or saving. No global credentials are imported. OpenCode's legacy native provider selector remains available as an explicit recovery command and stores its credentials in `local-secrets/opencode/`.
+Project-specific scheme metadata stays in `local-secrets/ai-config/connections.json`, API keys in `local-secrets/api-keys/`, and Codex sign-in credentials in `local-secrets/codex/`. The credential ledger stores file references. The page keeps saved keys private. Leave the key blank to reuse it on the same provider origin. Changing the protocol, host or port requires a new key before fetching models or saving. OpenCode's legacy native provider selector remains available as an explicit recovery command and stores its credentials in `local-secrets/opencode/`.
 
 Startup uses the saved default scheme. **An OpenCode-only or custom Codex API scheme does not require ChatGPT login.** After reconfiguration, restart to load available schemes. In an idle conversation, choose the desired AI/provider/model and Apply: its messages and draft stay in the same conversation, and the next Send hands history to the new AI. Native sessions remain engine-specific. See [AI configuration guide](docs/ai-configuration.html) and [configuration service contract](kernel/services/ai-config/CONTRACT.md).
 
@@ -194,7 +197,7 @@ The Git-free delivery workflow downloads the release snapshot without `.git`. In
 
 The chat page has a compact top-right **Settings** link to `/__saplingagent/runtime` for status, restart and stop; it opens a new tab to retain your chat and draft. It has no bottom kernel badge or embedded restart/kernel buttons. For updates, open `/__saplingagent/kernel` directly, then **Check for kernel update → Upgrade kernel & restart**. Review the verified release SHA, paths and conflicts, then accept the compatibility warning. A copied temporary progress process stops owned services, backs up/applies core, repairs its own dependencies and restarts the complete application at its actual selected port. App/chat pages, application-owned MCP, Skills, demos, business code, application dependency manifests, configuration, data and customer Git are retained. Restart app/backend remains available without an upgrade. Recovery is explicit; no automatic rollback. Direct control: `/__saplingagent/kernel`.
 
-This source declares **Kernel 1.0.1 / schema3 / layout1**, the single Saplingagent version. Release promotion is separate from main development; inspect the committed release metadata before downloading. The0.9.1/schema2 prototype requires a deliberate complete-tooling transition: download0.9.2 into a new folder, retain your original folder and reconcile your own app/data/config. Do not blindly overwrite credentials or regenerate an old baseline. Future compatible schema3 kernels upgrade from the web control. [Kernel management](docs/kernel-management.html) documents failures, retry and manual source recovery.
+This source declares **Kernel 1.0.2 / schema3 / layout1**, the single Saplingagent version. Release promotion is separate from main development; inspect the committed release metadata before downloading. The0.9.1/schema2 prototype requires a deliberate complete-tooling transition: download0.9.2 into a new folder, retain your original folder and reconcile your own app/data/config. Do not blindly overwrite credentials or regenerate an old baseline. Future compatible schema3 kernels upgrade from the web control. [Kernel management](docs/kernel-management.html) documents failures, retry and manual source recovery.
 
 ## Import existing local credentials
 
@@ -431,9 +434,9 @@ Use the paperclip, drop files into AI chat or paste an image. Attachments stay i
 
 ## Release identity
 
-The installed **Kernel 1.0.1** is the only Saplingagent version, read from `kernel/manifest.json`. Setup, runtime/kernel management, Bash and packages use it. There is no separate product version. Missing/invalid metadata is unavailable. Legacy `config/release.json` and `releaseVersion` receipt names remain compatibility mirrors/aliases; they are not runtime authority.
+The installed **Kernel 1.0.2** is the only Saplingagent version, read from `kernel/manifest.json`. Setup, runtime/kernel management, Bash and packages use it. There is no separate product version. Missing/invalid metadata is unavailable. Legacy `config/release.json` and `releaseVersion` receipt names remain compatibility mirrors/aliases; they are not runtime authority.
 
-Downloadable source ZIPs record `kernelVersion` and the exact `sourceCommit` in `delivery.json`; `releaseVersion` remains an equal compatibility alias. For the current **1.0.1** revision, use the [latest release](https://github.com/extendmachine/Saplingagent/releases/latest) for pinned macOS, Linux and Windows source ZIPs and SHA-256 checksums, or the one-line installer for the current `release` branch. The immutable tag, release page and package receipts must identify the same checked source. Existing tags are preserved. See the [release checklist](docs/release-checklist.html). Source packages are not signed native installers; real-device/model acceptance is recorded separately.
+Downloadable source ZIPs record `kernelVersion` and the exact `sourceCommit` in `delivery.json`; `releaseVersion` remains an equal compatibility alias. For the current **1.0.2** revision, use the [latest release](https://github.com/extendmachine/Saplingagent/releases/latest) for pinned macOS, Linux and Windows source ZIPs and SHA-256 checksums, or the one-line installer for the current `release` branch. The immutable tag, release page and package receipts must identify the same checked source. Existing tags are preserved. See the [release checklist](docs/release-checklist.html). Source packages are not signed native installers; real-device/model acceptance is recorded separately.
 
 ### Kernel source boundary
 
