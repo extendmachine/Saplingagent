@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAgentServer } from '../server.mjs';
+import { openAIManager } from '../../../kernel/services/ai-manager/client.mjs';
 
 const cache = fileURLToPath(new URL('../../../.cache/chat-controls-test/', import.meta.url));
 async function until(check) {
@@ -17,12 +18,12 @@ async function fixture(config = {}, faults = {}) {
   const root = await fs.mkdtemp(path.join(cache, 'progress-')), sessions = new Map();
   let nextSession = 0, nextThread = 0, nextTurn = 0, rpc;
   const patches = [], rpcs = [], workspaceRequests = []; let failWrites = false;
-  const prompts = [], threadSetups = [], starts = [], interrupts = [], replies = [], channels = [];
+  const prompts = [], threadSetups = [], resumes = [], starts = [], interrupts = [], replies = [], channels = [];
   let beforeAck, nextPatchGate, nextPreferencesGate, nextThreadGate, cancellableResume;
   const gates = [];
   function gate() { let release; const value = { entered: false, ready: new Promise(resolve => { release = resolve; }), release: () => release() }; gates.push(value); return value; }
   class FakeAppServer extends EventEmitter {
-    constructor() { super(); rpc = this; this.closed = false; rpcs.push(this); }
+    constructor(options) { super(); this.options = options; rpc = this; this.closed = false; rpcs.push(this); }
     async call(method, p = {}) {
       if (method === 'initialize') return {};
       if (method === 'account/read') return { account: { type: 'chatgpt' } };
@@ -32,7 +33,7 @@ async function fixture(config = {}, faults = {}) {
       if (['thread/start', 'thread/resume'].includes(method)) threadSetups.push(p);
       if (['thread/start', 'thread/resume'].includes(method) && !p.ephemeral && nextThreadGate) { const hold = nextThreadGate; nextThreadGate = undefined; hold.entered = true; await hold.ready; }
       if (method === 'thread/start') return { thread: { id: `thread-${++nextThread}` }, sandbox: { type: 'dangerFullAccess' }, approvalPolicy: 'never' };
-      if (method === 'thread/resume') { if (cancellableResume) { cancellableResume.entered = true; await cancellableResume.ready; if(cancellableResume.cancelled)throw Object.assign(Error('Conversation resume was cancelled.'),{code:'CODEX_RESUME_CANCELLED'}); } return {}; }
+      if (method === 'thread/resume') { resumes.push(p.threadId); if (cancellableResume) { cancellableResume.entered = true; await cancellableResume.ready; if(cancellableResume.cancelled)throw Object.assign(Error('Conversation resume was cancelled.'),{code:'CODEX_RESUME_CANCELLED'}); } return {}; }
       if (method === 'thread/read' && faults.threadRead) return faults.threadRead(p);
       if (method === 'turn/start') {
         prompts.push(p);
@@ -74,7 +75,8 @@ async function fixture(config = {}, faults = {}) {
   await fs.writeFile(path.join(root, 'local-secrets/runtime/service-token'), 'SYNTHETIC_TEST_TOKEN');
   await fs.writeFile(path.join(root, 'config/runtime.json'), JSON.stringify({ agentPort: 4310, workspacePort: workspace.address().port, builderPort: 4312, frontPort: 5173, reasoningEffort: 'medium', ...config }));
   let server;
-  try { server = await createAgentServer({ root, AppServerClass: FakeAppServer }); }
+  const options = { root, AppServerClass: FakeAppServer, connectSharedAI: faults.connectSharedAI };
+  try { server = await createAgentServer(options); }
   catch (error) { await new Promise(resolve => workspace.close(resolve)); await fs.rm(root, { recursive: true, force: true }); throw error; }
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); await server.startAgent();
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -96,7 +98,7 @@ async function fixture(config = {}, faults = {}) {
     await until(() => events.some(e => e.type === 'snapshot')); return channel;
   }
   return {
-    server, root, base, prompts, patches, workspaceRequests, threadSetups, starts, interrupts, replies, sessions, rpcs, faults,
+    server, root, base, prompts, patches, workspaceRequests, threadSetups, resumes, starts, interrupts, replies, sessions, rpcs, faults,
     set failWrites(value) { failWrites = value; },
     get rpc() { return rpc; }, set beforeAck(value) { beforeAck = value; },
     delayNextSave() { return nextPatchGate = gate(); },
@@ -106,7 +108,7 @@ async function fixture(config = {}, faults = {}) {
     async restartAgent() {
       const port = server.address().port;
       await server.shutdown();
-      server = await createAgentServer({ root, AppServerClass: FakeAppServer });
+      server = await createAgentServer(options);
       await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
       await server.startAgent();
     },
@@ -122,6 +124,111 @@ const usage = (usedTokens = 42575, contextWindow = 258400) => ({
   last: { totalTokens: usedTokens }, total: { totalTokens: 9000000 }, modelContextWindow: contextWindow,
 });
 const report = (f, turn, value) => f.notify(turn, 'thread/tokenUsage/updated', { tokenUsage: value });
+
+test('two projects use the shared Codex account independently and rebind saved threads after renewal', async t => {
+  const account = { id: 'chatgpt-test', engine: 'codex', kind: 'chatgpt', label: 'Shared test', status: 'ready' };
+  let activeLeases = 0, token = 'first-synthetic-access', credentialReads = 0;
+  const connectSharedAI = () => {
+    activeLeases++;
+    return {
+      call(method, args) {
+        if (method === 'list') return { accounts: [account], defaultId: account.id };
+        assert.equal(method, 'resolve');
+        assert.deepEqual(args, { id: account.id, engine: 'codex' });
+        credentialReads++;
+        return { account: { ...account, accessToken: token } };
+      },
+      close() { activeLeases--; },
+    };
+  };
+  const a = await fixture({}, { connectSharedAI });
+  let aClosed = false;
+  t.after(() => aClosed ? undefined : a.cleanup());
+  const b = await fixture({}, { connectSharedAI });
+  t.after(() => b.cleanup());
+  assert.equal(activeLeases, 2);
+  for (const project of [a, b]) {
+    const env = project.rpc.options.env;
+    assert.equal(env.SAPLING_CODEX_PLAN_ACCESS_TOKEN, token);
+    assert.equal(env.CODEX_HOME, path.join(project.root, 'local-secrets/codex'));
+    assert.equal(env.SEEDAGENT_PROJECT_ROOT, project.root);
+    assert.doesNotMatch(JSON.stringify(project.rpc.options.args), /synthetic-access/);
+    assert.match(project.rpc.options.args.join(' '), /api\.openai\.com\/v1/);
+    assert.doesNotMatch(JSON.stringify(await (await project.request('/api/status')).json()), /synthetic-access/);
+  }
+  const [firstA, firstB] = await Promise.all([a.chat('shared-a'), b.chat('shared-b')]);
+  await Promise.all([a.complete(a.starts[0]), b.complete(b.starts[0])]);
+  token = 'renewed-synthetic-access';
+  const [nextA, nextB] = await Promise.all([a.chat('renewed-a', firstA.sessionId), b.chat('renewed-b', firstB.sessionId)]);
+  for (const project of [a, b]) {
+    assert.equal(project.rpcs.length, 2);
+    assert.equal(project.rpcs[0].closed, true);
+    assert.equal(project.rpc.options.env.SAPLING_CODEX_PLAN_ACCESS_TOKEN, token);
+    assert.deepEqual(project.resumes, [project.starts[0].threadId]);
+    await assert.rejects(fs.access(path.join(project.root, 'local-secrets/codex/auth.json')), { code: 'ENOENT' });
+  }
+  assert.equal(credentialReads, 6);
+  await a.complete(a.starts[1]);
+  await until(() => nextA.ended);
+  await a.cleanup();
+  aClosed = true;
+  assert.equal(activeLeases, 1);
+  await b.complete(b.starts[1]);
+  await until(() => nextB.ended);
+  assert.equal((await b.session(firstB.sessionId)).requests.at(-1).status, 'completed');
+});
+
+test('a fresh Agent uses the machine default from the real manager, including after the last lease exits', async t => {
+  await fs.mkdir(cache, { recursive: true });
+  const home = await fs.mkdtemp(path.join(cache, 'account-store-'));
+  t.after(() => fs.rm(home, { recursive: true, force: true }));
+  const sourceHome = path.join(home, 'synthetic-home');
+  const ports = [];
+  const connectSharedAI = async () => {
+    const client = await openAIManager({ home, sourceHome, env: {} });
+    ports.push(client.pid);
+    return client;
+  };
+  const setup = await connectSharedAI();
+  t.after(() => setup.close());
+  await setup.call('saveApi', {
+    engine: 'codex', protocol: 'responses', label: 'Shared test endpoint',
+    baseUrl: 'http://127.0.0.1:1/v1', model: 'synthetic-model', apiKey: 'only-a-synthetic-key',
+  });
+  const [a, b] = await Promise.all([fixture({}, { connectSharedAI }), fixture({}, { connectSharedAI })]);
+  const cleaned = new Set();
+  async function dispose(project) {
+    if (cleaned.has(project)) return;
+    cleaned.add(project);
+    await project.cleanup();
+  }
+  t.after(() => Promise.all([dispose(a), dispose(b)]));
+  setup.close();
+  assert.equal(new Set(ports).size, 1);
+  const [, chat] = await Promise.all([a.chat('first-shared-project'), b.chat('second-shared-project')]);
+  await dispose(a);
+  assert.equal(b.rpc.closed, false);
+  await b.complete(b.starts[0]);
+  await until(() => chat.ended);
+  await dispose(b);
+  const owner = path.join(home, 'ai-manager', 'running');
+  for (let attempt = 0; attempt < 150; attempt++) {
+    if (!await fs.stat(owner).catch(() => null)) break;
+    await new Promise(resolve => setTimeout(resolve, 30));
+  }
+  await assert.rejects(fs.stat(owner), { code: 'ENOENT' });
+  const next = await fixture({}, { connectSharedAI });
+  try {
+    assert.notEqual(ports.at(-1), ports[0]);
+    assert.equal(next.rpc.options.env.SAPLING_CODEX_API_KEY, 'only-a-synthetic-key');
+    assert.equal((await (await next.request('/api/status')).json()).model, 'synthetic-model');
+  } finally { await dispose(next); }
+  for (let attempt = 0; attempt < 150; attempt++) {
+    if (!await fs.stat(owner).catch(() => null)) break;
+    await new Promise(resolve => setTimeout(resolve, 30));
+  }
+  await assert.rejects(fs.stat(owner), { code: 'ENOENT' });
+});
 
 test('current Codex usage streams, persists, can decrease, and is distinct from cumulative billing', async t => {
   const f = await fixture(); t.after(() => f.cleanup());

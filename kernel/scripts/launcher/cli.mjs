@@ -11,6 +11,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { readConnections,readCredential } from '../../contracts/ai-configuration.mjs';
 import { grokCredentialStatus } from '../../contracts/grok-auth.mjs';
+import { sharedAIAvailable, sharedDefaultReady } from '../../contracts/shared-ai.mjs';
 import { initializeDownloadedRecords } from './recipient-records.mjs';
 import { setup } from '../setup.mjs';
 import {prepareManagedEnvironment} from '../../contracts/local-storage.mjs';
@@ -250,6 +251,14 @@ async function configuredAccess() {
     return true;
   }
   if(profile?.kind === 'grok-account') return (await grokCredentialStatus(root)).ready;
+  if (!profile && process.env.SAPLING_SHARED_AI !== '0' && await sharedAIAvailable(root)) {
+    const { openAIManager } = await import('../../services/ai-manager/client.mjs');
+    const shared = await openAIManager().catch(() => null);
+    try {
+      if (shared && sharedDefaultReady(await shared.call('list'))) return true;
+    } catch { /* An existing project-local Codex login can still be checked. */ }
+    finally { shared?.close(); }
+  }
   return await exists(cli)&&loggedIn();
 }
 async function start(noOpen) {

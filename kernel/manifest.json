@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "layoutVersion": 1,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "appApi": 1,
   "minNode": "24.11.0",
   "notes": "Independent platform kernel. Updates may invalidate custom applications; back up, inspect conflicts and verify after dependency repair.",
@@ -230,7 +230,7 @@
     },
     {
       "path": "kernel/configuration/CONTRACT.md",
-      "sha256": "65d7a6339587ceacd187d1922c4443fd00329b33fbb84472d3a1a0c1bbb36111",
+      "sha256": "43377a86034ab91930bdcd70d5276d5b8a7dad660af9c033c4a4ade5f3c1c29a",
       "bytes": 11420,
       "executable": false
     },
@@ -242,7 +242,7 @@
     },
     {
       "path": "kernel/configuration/DEPLOY.md",
-      "sha256": "48ad9e54ac7da8b4b6f124b865820a1df3b93fae257b3321c108e17ed13f177c",
+      "sha256": "0f201b050616d666bc5e2f03c7131da82534a93ab8b147a4a35120916b16634a",
       "bytes": 4949,
       "executable": false
     },
@@ -332,14 +332,14 @@
     },
     {
       "path": "kernel/CONTRACT.md",
-      "sha256": "f45925894bab605482f05942b931742c7494d1a47ebf99a0fec9743d50f9d81d",
-      "bytes": 19746,
+      "sha256": "eb4c2db5a9fb831691f9cb991b88de2d23dd07177fcc50ff7ef0a75c7f7be046",
+      "bytes": 20063,
       "executable": false
     },
     {
       "path": "kernel/contracts/ai-configuration.mjs",
-      "sha256": "bed3d339a7cfe30cfe8f56c05e16d031dfa166c46bcf2c868dc5be902b9027b7",
-      "bytes": 9689,
+      "sha256": "299e5a568c79f5004b2b1c9635f86b2d5d5e5a24729b3ebd0cede92e3837c636",
+      "bytes": 9898,
       "executable": false
     },
     {
@@ -409,6 +409,12 @@
       "executable": false
     },
     {
+      "path": "kernel/contracts/shared-ai.mjs",
+      "sha256": "506abb0c1036772be4e5b0f5d8d1a50da8139166d0303ec5463c9945b1174e0e",
+      "bytes": 773,
+      "executable": false
+    },
+    {
       "path": "kernel/control-page.mjs",
       "sha256": "aca51bd98cb6307a78d6f57ea603564d51233cdda1349c70b921f2540f3b9f35",
       "bytes": 10619,
@@ -416,8 +422,8 @@
     },
     {
       "path": "kernel/DEPLOY.md",
-      "sha256": "a240e71d3055ec5a1cabd36ab7a8f9e33c22dcb3831707909b5a667e9e98cfbd",
-      "bytes": 17911,
+      "sha256": "6b115091d7286ac1f285814bc3d3945638df53811c6ab6a0ebf33c75f6c7ab8c",
+      "bytes": 18190,
       "executable": false
     },
     {
@@ -452,8 +458,8 @@
     },
     {
       "path": "kernel/engines/providers/claude.mjs",
-      "sha256": "314c37d2a4e629aa1bcc0346d6aecfee66af1e81f9b6788b062a07949f1cfb2f",
-      "bytes": 13122,
+      "sha256": "6044ac61a88a697694f3c8128586ccff9b9c55192aff7092d80874a9a72a8040",
+      "bytes": 13551,
       "executable": false
     },
     {
@@ -470,14 +476,14 @@
     },
     {
       "path": "kernel/engines/providers/grok.mjs",
-      "sha256": "31a3972f5984a105c0e43b8836cd863b528fd5be5cf728e65c97781aa5899696",
-      "bytes": 15635,
+      "sha256": "aa8d4a4decdc0659d44a676976ef955b274ba3c099af2d722ec0267249a1d9f6",
+      "bytes": 16052,
       "executable": false
     },
     {
       "path": "kernel/engines/providers/opencode.mjs",
-      "sha256": "741d87634ed7d7c2759b8b69cb2649cd5a8d7db4aeda3f41ee184e28e9cd598f",
-      "bytes": 16161,
+      "sha256": "260e93d394e8c3f8bc43a8e68d3df181053a6a6b81568adf9d94fe8f77249d4c",
+      "bytes": 18255,
       "executable": false
     },
     {
@@ -511,6 +517,12 @@
       "executable": false
     },
     {
+      "path": "kernel/engines/shared-ai.mjs",
+      "sha256": "92c77eb6f1e0f32b84928b99bf3a771adfb09d6c40b611946872b05d4af1f8ac",
+      "bytes": 4155,
+      "executable": false
+    },
+    {
       "path": "kernel/engines/test/approval.test.mjs",
       "sha256": "2c59503fffb69380afc282cf71ea81329e9d5cbe4a5e4415afa10ecd8f6777d5",
       "bytes": 886,
@@ -536,8 +548,8 @@
     },
     {
       "path": "kernel/engines/test/configured-engine.test.mjs",
-      "sha256": "c380ad77b46fdba8ace74841ef8c802bae608833338ca5daa2ebce3eea50b27b",
-      "bytes": 11245,
+      "sha256": "3de44d7561ed0bb24b992e5f569000d899cc27e52df545784f8c27c6dc78679e",
+      "bytes": 13527,
       "executable": false
     },
     {
@@ -650,7 +662,7 @@
     },
     {
       "path": "kernel/launcher/CONTRACT.md",
-      "sha256": "dcd3420552e2d77462e62604d76b92a2354f73e4ae54a3f757b617f765a85d84",
+      "sha256": "3de330636ccedb6fe45f344ca2d990b38fe25acfe1662bf8a0434c9db6cd227d",
       "bytes": 29074,
       "executable": false
     },
@@ -914,8 +926,8 @@
     },
     {
       "path": "kernel/localization/errors.mjs",
-      "sha256": "c0317a9a336f7232fe38b7e5a4a3d366920202412f95d9387335e24cc8ff8b68",
-      "bytes": 17235,
+      "sha256": "a4105d8547164b62dce32bbea1d153d8b3d96bd6fe21d59df0fe0b974898e239",
+      "bytes": 19436,
       "executable": false
     },
     {
@@ -962,8 +974,8 @@
     },
     {
       "path": "kernel/localization/setup-messages.mjs",
-      "sha256": "f83829ddd5c912705588402ebf52cc5aa9705eaf9cc26b529f4e4499e7633697",
-      "bytes": 49035,
+      "sha256": "b6cafb5debda05cb15cb4f5d41cc8d4b1552644313072d4824d382c80ee99d45",
+      "bytes": 52080,
       "executable": false
     },
     {
@@ -986,13 +998,13 @@
     },
     {
       "path": "kernel/package-lock.json",
-      "sha256": "98d873717d45ca06446eb8c20afbf02702089638cbff3c91706ed2b07db69b72",
+      "sha256": "7b5231bffcea61b3069f37860593ff5ce853fbba8de32c769806e01a81bcd9b2",
       "bytes": 82319,
       "executable": false
     },
     {
       "path": "kernel/package.json",
-      "sha256": "a06580e1befc5257397394247c907cbc83706712d94f73c0fe0c07e63c0dcd36",
+      "sha256": "e56a5c3a93cdb4c779fb0ca18af6b4c901269f055af7b4515ae36e9624e68e06",
       "bytes": 561,
       "executable": false
     },
@@ -1028,13 +1040,13 @@
     },
     {
       "path": "kernel/scripts/launcher/cli.mjs",
-      "sha256": "5ced78836f146c9aeb536fd4adb8786c077e87238ff9ab020755fb07bacbf3af",
-      "bytes": 29680,
+      "sha256": "f5729c87ba6d5ec8e3f74c3b63259db75c4fae83aa9e26d86be95ddffb840683",
+      "bytes": 30212,
       "executable": false
     },
     {
       "path": "kernel/scripts/launcher/README.md",
-      "sha256": "dd1a3e9a0608ea3c361af23600d01b550281facf5dea7f793b28d6fef23c5c77",
+      "sha256": "7649b4ec20b7328acfeb399e663f7b2fd79a97da98aa4adb3c4eb34cfdac9fc4",
       "bytes": 10489,
       "executable": false
     },
@@ -1094,7 +1106,7 @@
     },
     {
       "path": "kernel/scripts/macos/README.md",
-      "sha256": "836509c953f2fbc455b1a35795f9706fa9051698b123ff3c334a9f556acb1fae",
+      "sha256": "f1db29acad50d9d25a542531573df5ca411cabf2671b2977d5b1970c6f005125",
       "bytes": 21691,
       "executable": false
     },
@@ -1190,14 +1202,14 @@
     },
     {
       "path": "kernel/scripts/test/macos.test.mjs",
-      "sha256": "9e2fd4876580b9c9ba8226db3da12568809966f4ede8b70ba8238b59a9e99636",
-      "bytes": 26007,
+      "sha256": "78b295c7d8c1683f3fbb900323ec1a3e3a052feb1cb44c392eb616e68ae567dc",
+      "bytes": 26041,
       "executable": false
     },
     {
       "path": "kernel/scripts/test/mcp-start.test.mjs",
-      "sha256": "b1b2ac130fff6e06a1ede1757ae1b3648db2d1900dd296c9d49006008cddb528",
-      "bytes": 9689,
+      "sha256": "500134127127bf2f0c19d1dbd1f3d2b32f5181c34934bd9420858edcff6ad589",
+      "bytes": 11625,
       "executable": false
     },
     {
@@ -1256,7 +1268,7 @@
     },
     {
       "path": "kernel/scripts/windows/README.md",
-      "sha256": "1b5be2e26188b4ca41917065a31ede87276f8d185a6071ef099f0afcd59f5675",
+      "sha256": "89c21049c395cd54e819e3fa213f588b20b7d716d90c9fa7a80b981353a4c996",
       "bytes": 17364,
       "executable": false
     },
@@ -1274,8 +1286,8 @@
     },
     {
       "path": "kernel/services/ai-config/CONTRACT.md",
-      "sha256": "abfede410bea36bbb9015ca7f40979a2baac901aa78a1fe5a9fb93ce2ce355b1",
-      "bytes": 29981,
+      "sha256": "9a838c694286c3a5a807a75f5be4314bc3cebb2675694e18e1f042a326a369ed",
+      "bytes": 32064,
       "executable": false
     },
     {
@@ -1286,8 +1298,8 @@
     },
     {
       "path": "kernel/services/ai-config/DEPLOY.md",
-      "sha256": "b0a084674f5e7e59e3cdf0e5239021eacf3d3f1beb7cc683cc7cfba83c774e35",
-      "bytes": 16076,
+      "sha256": "4116362f1bb472292ee3562eb467f17aa0087aa23ff982f0c14f6c11acb37501",
+      "bytes": 16627,
       "executable": false
     },
     {
@@ -1298,26 +1310,32 @@
     },
     {
       "path": "kernel/services/ai-config/REFERENCES.md",
-      "sha256": "2d27639cadf5f694caca6250bae26e1ae72fc5f2dd18e180a01837bf1ecbaf11",
-      "bytes": 7133,
+      "sha256": "bcad4aeec2a9042b3f0a6a84580dbffea50139114666ae940bf80502e2df6cb7",
+      "bytes": 7783,
       "executable": false
     },
     {
       "path": "kernel/services/ai-config/server.mjs",
-      "sha256": "9ac70f1fa576247934cdade868eb6a991f0c22d99f6626614a03c9f3675dd441",
-      "bytes": 20037,
+      "sha256": "8418ddb27e7c0634627507bd8a7f37ab44b113663c6b95855232ee289051cbde",
+      "bytes": 23014,
       "executable": false
     },
     {
       "path": "kernel/services/ai-config/SERVICE.md",
-      "sha256": "bd807dda3e88c87d67846583e276396fe1fbd10d7720a50ec848819879791e34",
-      "bytes": 8087,
+      "sha256": "ec0b8be327f0f3c4e1136c19ec50b16a9b35425b62f3d3c47b8b12400e9b5451",
+      "bytes": 8640,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-config/shared.mjs",
+      "sha256": "ec09a940e740eba9937c022702ae0e4ec1f964286b0d26a35ea4034683876292",
+      "bytes": 5946,
       "executable": false
     },
     {
       "path": "kernel/services/ai-config/store.mjs",
-      "sha256": "eadaf5f94f2da4d4ad96976ca7e7f3cc8e82fc6efb13790a4af4ba1bc9d1688d",
-      "bytes": 17896,
+      "sha256": "0fd01d4b115ed9ca7b25e67462844f216b495b46ac587dabcbd3cd7e0d112625",
+      "bytes": 18174,
       "executable": false
     },
     {
@@ -1375,6 +1393,12 @@
       "executable": false
     },
     {
+      "path": "kernel/services/ai-config/test/shared-ai.test.mjs",
+      "sha256": "247ca4fb88ea4bfefa3ce278ab02fbf1d804bb46b3baf6832b9347cdb5a305c2",
+      "bytes": 7085,
+      "executable": false
+    },
+    {
       "path": "kernel/services/ai-config/test/shared-write.test.mjs",
       "sha256": "389d4f6fff4aa975398d54526e1ada95498f2c65b4220f5a951277b245f341a4",
       "bytes": 3717,
@@ -1390,6 +1414,84 @@
       "path": "kernel/services/ai-config/test/subscription.test.mjs",
       "sha256": "1f54b08ca6ef6c129e54f36c4168afdc9c8e20f6f79f4dd3603ad750c7ec8d51",
       "bytes": 12982,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/accounts.mjs",
+      "sha256": "bfa1511935e36757e711e7c5bbb47b3483a1316df0f2ede3d8b4cef15ea0423a",
+      "bytes": 16291,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/client.mjs",
+      "sha256": "e32b073b7baaea58ede02632154f2e2cd4bead382b744872822cf848948222dc",
+      "bytes": 6878,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/codex-login.mjs",
+      "sha256": "28316cd6c5d56194ecadac9f024ac4aaf0d4b187addf6eff8d36dba8931eb506",
+      "bytes": 13894,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/CONTRACT.md",
+      "sha256": "4905da1a5179cf65b7d83893ac4af702f09f03baaed9d6b041f5a2dd5f6f1705",
+      "bytes": 3154,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/credential-store.mjs",
+      "sha256": "a335381b65ad315c97a46ba852ff5ce75c1ef8c72de12e3ea7d5e140e51d3cb6",
+      "bytes": 5158,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/ipc.mjs",
+      "sha256": "ea12a2805e72997e589721d993729abedc1450dee002f5a5c1a7da99f81dc2f0",
+      "bytes": 2825,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/local.mjs",
+      "sha256": "cb80ced2a72d3e6eb03a67d95c2e504182405f792feef60fba1a56cddc37d7ca",
+      "bytes": 7841,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/REFERENCES.md",
+      "sha256": "352d3c5d53665e636eab9e06f3f2c0d8c9e95ececf542b7110e363d0dedc5c98",
+      "bytes": 2549,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/runtime.mjs",
+      "sha256": "a04ca5835cb06a7636b6eecf455cbecbd60d25ef57f1a1a9a9bce64befc1e97e",
+      "bytes": 4448,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/server.mjs",
+      "sha256": "fff308c4f78dd496b35324b4de30dd4a8f0c91f98921995913c10be54a54e6e0",
+      "bytes": 7381,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/SERVICE.md",
+      "sha256": "2d5c99dc393c3eecca3cccd0a2cf98fcbe2912eebfc3068bec25496b742e6e6e",
+      "bytes": 1242,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/test/accounts.test.mjs",
+      "sha256": "3fffd2e3e0dd1df4cc82d750e9d1b47aeb57f7dd8e9a7dc7216cacda1c35557f",
+      "bytes": 16508,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/ai-manager/test/lifecycle.test.mjs",
+      "sha256": "a8582e9e205db827daa13e0039b6bf6c0690f8e17dc8e41c59f214d1b969ea8d",
+      "bytes": 9303,
       "executable": false
     },
     {
@@ -1454,7 +1556,7 @@
     },
     {
       "path": "kernel/services/runtime-manager/DEPLOY.md",
-      "sha256": "01bc85cb622640b25dc724c0cf6436cfa468609ef6115cb8ceacaf261be00b28",
+      "sha256": "eee02667d323c78dfb5fa029af5e876bb7183563794c4aeb4bee2301e45e69ad",
       "bytes": 12393,
       "executable": false
     },
@@ -1502,7 +1604,7 @@
     },
     {
       "path": "kernel/services/runtime-manager/SERVICE.md",
-      "sha256": "a2291e1a51901d6ecf16acbc3426e99e2123126978e00877891386d7410cfe77",
+      "sha256": "7b9d2124ef670da47dfae0fe53f892c899f4e0e2144829d519ffc9691ec1607e",
       "bytes": 6081,
       "executable": false
     },
@@ -1664,8 +1766,8 @@
     },
     {
       "path": "kernel/tooling/providers.mjs",
-      "sha256": "7d5b634f58e8f28b4a41fa7945d53dea3ec5979f6a075f8aef9dcc6c6f5b2574",
-      "bytes": 845,
+      "sha256": "53ebcc5e004d959d59209f3a18552346ca6afa330bd0fc3611cad8c52a060a54",
+      "bytes": 1202,
       "executable": false
     },
     {
@@ -1682,13 +1784,13 @@
     },
     {
       "path": "kernel/tooling/sdk/package-lock.json",
-      "sha256": "2f6eb51ba8f9fccc9849b160ebf62a071fc761d09a1fd1544bfa114bc48d310e",
+      "sha256": "5f331a9bf7c4d6850b37c1ad9bee9c4204c38a674f22b9de0664e05ad7a75f9e",
       "bytes": 53882,
       "executable": false
     },
     {
       "path": "kernel/tooling/sdk/package.json",
-      "sha256": "9761c74a93d5bafb6ebbcf3c770d30abdeb64897b70a4dacdeec884f3dff8847",
+      "sha256": "412c22ade80ed085add430575b150c2aee3c5bc0204cf7df260380ab9c5acdb4",
       "bytes": 228,
       "executable": false
     },
@@ -1760,8 +1862,8 @@
     },
     {
       "path": "kernel/ui/setup/component-test-loader.mjs",
-      "sha256": "26f24a9c5e0ac7fb4ba1bf6b355a09e12fd9373dbd04304cac85aea192779291",
-      "bytes": 1287,
+      "sha256": "cad41e932c5c4c1fe55e368b0507d7fa7a030506913a8c8244ca156e7da2813f",
+      "bytes": 1513,
       "executable": false
     },
     {
@@ -1802,8 +1904,8 @@
     },
     {
       "path": "kernel/ui/setup/main.tsx",
-      "sha256": "2c37a7bda27bbf00892959243fce67d15dd5141dbf30bbd3d7919c3b92c9533f",
-      "bytes": 30284,
+      "sha256": "6f799789628a627097eeeb7cda4d80ae2aacb2e81890d9ba14a9f1532233cf7b",
+      "bytes": 31378,
       "executable": false
     },
     {
@@ -1850,8 +1952,8 @@
     },
     {
       "path": "kernel/ui/setup/README.md",
-      "sha256": "89bb3974358cb2f63c331f66f74b30ebea6082899b224984ec3f19f716cd5052",
-      "bytes": 14787,
+      "sha256": "c043b9888cd5ab0d46391d85bef82cff91a4e30761bca9436706e4d90525400c",
+      "bytes": 15351,
       "executable": false
     },
     {
@@ -1867,9 +1969,15 @@
       "executable": false
     },
     {
+      "path": "kernel/ui/setup/SharedAI.tsx",
+      "sha256": "777e88c73b52311214b9cc39003ea128325879c4f474a23b3d564a1c2769a00d",
+      "bytes": 9370,
+      "executable": false
+    },
+    {
       "path": "kernel/ui/setup/styles.css",
-      "sha256": "5a895931216eee0c909b05837d5ad7770fa920412fc67827e11579f81568e908",
-      "bytes": 8533,
+      "sha256": "41d052a12e651f1dd56ad68d4719b3c0d177a4fae59be0a3b7f49e4680b5a6e0",
+      "bytes": 8788,
       "executable": false
     },
     {

@@ -211,3 +211,13 @@ in both full setup and AI-only mode. It shows local account state, replacement
 guidance and a link to install the official CLI. The tab does not expose custom
 endpoint or model inputs. It appears when the application Agent declares support
 in its capabilities file. See [the AI configuration contract](../../services/ai-config/CONTRACT.md).
+
+## Shared AI on this computer
+
+A compatible application without a selected project-owned AI scheme starts on
+the bilingual Shared AI tab. It lists public account status, discovers local
+connections, starts or cancels official ChatGPT authorization, saves shared
+API credentials, and chooses the computer default. API key entry is write-only
+and clears on successful save or when the selected API endpoint changes.
+Projects with their own active scheme can explicitly switch back to the shared
+default. No account is bound individually for newly created projects.

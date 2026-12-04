@@ -143,3 +143,13 @@ receipts in place when retrying. A leftover guard for an already retired
 legacy ID does not prevent a new save. The private transaction journal may
 contain credentials and belongs inside the project, excluded from reports and
 source packages.
+
+## Shared AI on this computer
+
+Open **Shared AI**, then authorize ChatGPT, discover eligible local accounts,
+or add the API endpoint and key once. Select the computer default in this tab.
+Fresh compatible projects can use it automatically. If an existing project
+has an active project-owned scheme, choose **Use the shared default in this
+project** to switch it without deleting its own saved profiles.
+A usable default satisfies full setup's AI readiness; complete the usual
+build and finish. In AI-only mode use **Finish & restart** after changes.

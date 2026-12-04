@@ -1,5 +1,12 @@
 # Saplingagent changelog
 
+## 1.0.2 — Shared AI accounts (2026-12-03)
+
+- Set one Shared AI default for your OS user. New projects can use it automatically, and existing projects can opt in from Configure AI. A project can keep its own AI scheme.
+- Authorize shared Codex through the official ChatGPT sign-in. The manager serializes renewal across projects and discovers supported local Grok Build logins and Claude API credentials. Custom shared API schemes are also available.
+- Run one on-demand manager for your OS user. It closes after the last project disconnects and pending operations finish. Each project keeps its own conversations, engines, MCP and workspace.
+- Use the complete 1.0.2 source to start new projects with the matching application Agent runtime. Kernel-only upgrades preserve existing application source. Update the application Agent separately to enable Shared AI in a customized project.
+
 ## 1.0.1 — Focused development context (2026-12-03)
 
 - Open the bilingual local development guide for service boundaries, contracts, adding a feature and recovery.

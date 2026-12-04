@@ -8,18 +8,20 @@ import {promisify} from 'node:util';
 import {execFile,spawn} from 'node:child_process';
 import {npmCommand} from '../../contracts/local-process.mjs';
 import {prepareFixtureBindings} from '../../tooling/test/fixture-bindings.mjs';
+import {openAIManager} from '../../services/ai-manager/client.mjs';
+import {defaultManagerHome} from '../../services/ai-manager/local.mjs';
 
 const source=fileURLToPath(new URL('../../../',import.meta.url));
 const platforms=['darwin','win32','linux'];
 async function write(root,file,value){const target=path.join(root,file);await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,value);}
 
-async function fixture(t,externalOnly,{subscription=false}={}){
+async function fixture(t,externalOnly,{subscription=false,shared=false}={}){
   const parent=path.join(source,'.cache/mcp-cli-start-tests');await fs.mkdir(parent,{recursive:true});
   const root=await fs.mkdtemp(path.join(parent,'app-'));t.after(()=>fs.rm(root,{recursive:true,force:true}));
   await fs.cp(path.join(source,'kernel'),path.join(root,'kernel'),{recursive:true,filter:file=>!file.split(path.sep).some(part=>['node_modules','.cache'].includes(part))});
   // Exercise the grouped receipts produced by first native launch. There is no
   // platform-install.json or network dependency in this project.
-  await prepareFixtureBindings(root,process.execPath,externalOnly?[]:[subscription?'claude':'opencode']);
+  await prepareFixtureBindings(root,process.execPath,externalOnly||shared?[]:[subscription?'claude':'opencode']);
   const dependencies={example:'1.0.0'};
   for(const service of ['kernel','front']){
     await write(root,service+'/package.json',JSON.stringify({private:true,dependencies}));
@@ -27,7 +29,8 @@ async function fixture(t,externalOnly,{subscription=false}={}){
   }
   await write(root,'config/runtime.json',JSON.stringify({frontPort:5173,agentPort:0}));
   await write(root,'config/mcp-access.json',JSON.stringify({schemaVersion:1,revision:1,enabled:externalOnly,externalOnly}));
-  if(!externalOnly)await write(root,'local-secrets/ai-config/connections.json',JSON.stringify({schemaVersion:1,revision:1,activeId:'synthetic',profiles:[{id:'synthetic',label:'Synthetic endpoint',engine:'opencode',kind:'api',protocol:'chat',baseUrl:'https://provider.example/v1',model:'synthetic',noAuth:true,contextWindow:128000,maxOutput:16384}]}));
+  if(!externalOnly&&!shared)await write(root,'local-secrets/ai-config/connections.json',JSON.stringify({schemaVersion:1,revision:1,activeId:'synthetic',profiles:[{id:'synthetic',label:'Synthetic endpoint',engine:'opencode',kind:'api',protocol:'chat',baseUrl:'https://provider.example/v1',model:'synthetic',noAuth:true,contextWindow:128000,maxOutput:16384}]}));
+  if(shared)await write(root,'backend/agent-runtime/capabilities.json',JSON.stringify({schemaVersion:1,sharedAI:true}));
   if(subscription){
     await write(root,'local-secrets/ai-config/connections.json',JSON.stringify({schemaVersion:1,revision:1,activeId:'personal',profiles:[{id:'personal',label:'Personal Claude',engine:'claude',kind:'subscription',model:'fixture-model'}]}));
     await write(root,'local-secrets/api-keys/ai-personal.json',JSON.stringify({oauthToken:'synthetic-subscription-token'}));
@@ -47,7 +50,7 @@ const server=http.createServer((req,res)=>{
  res.setHeader('Content-Type','application/json');
  if(req.url==='/api/runtime/status')res.end(JSON.stringify({phase:'ready',busy:false,aiConnection:${JSON.stringify(externalOnly?'external-mcp':'builtin')}}));
  else if(req.url==='/api/status'){
-  res.end(JSON.stringify({ready:${subscription},authenticated:${subscription},provider:'Claude Agent',model:'fixture-model',mcp:{ready:${subscription},tools:[]},skills:[]}));
+  res.end(JSON.stringify({ready:${subscription||shared},authenticated:${subscription||shared},provider:'Claude Agent',model:'fixture-model',mcp:{ready:${subscription||shared},tools:[]},skills:[]}));
   if(++checks===3)setTimeout(close,120);
  }else if(req.url==='/'){res.end('synthetic frontend');setTimeout(close,150);}
  else{res.statusCode=404;res.end('{}');}
@@ -58,8 +61,8 @@ process.on('SIGTERM',close);process.on('SIGINT',close);setTimeout(close,6000).un
   return root;
 }
 
-async function execute(t,root){
-  const child=spawn(process.execPath,[path.join(root,'kernel/scripts/launcher/cli.mjs'),'start','--no-open'],{
+async function execute(t,root,loader=[]){
+  const child=spawn(process.execPath,[...loader,path.join(root,'kernel/scripts/launcher/cli.mjs'),'start','--no-open'],{
     cwd:root,env:{PATH:process.env.PATH,...(process.env.SystemRoot?{SystemRoot:process.env.SystemRoot}:{}),SAPLING_LANG:'en',SAPLING_NO_OPEN:'1',SEED_ROOT:root,NODE_COMPILE_CACHE:path.join(root,'.cache/node-compile')},stdio:['ignore','pipe','pipe'],
   });
   let output='';child.stdout.on('data',value=>{output+=value;});child.stderr.on('data',value=>{output+=value;});
@@ -99,6 +102,31 @@ test('real CLI start accepts a Claude subscription without Codex login',{skip:!p
   assert.ok(result.requests.includes('/api/status'));assert.ok(result.requests.includes('/'));
   assert.equal(await fs.access(path.join(root,'local-secrets/codex/auth.json')).then(()=>true,()=>false),false);
   assert.doesNotMatch(result.output,/synthetic-subscription-token/);
+});
+
+test('real CLI start accepts the shared default without a project connection file or Codex login',
+  {skip:!['darwin','linux'].includes(process.platform)||process.env.SAPLING_SHARED_AI==='0',timeout:15000},async t=>{
+  const root=await fixture(t,false,{shared:true});
+  const sourceHome=path.join(root,'synthetic-user');
+  const home=defaultManagerHome({},process.platform,sourceHome);
+  const session=await openAIManager({home,sourceHome,env:{}});
+  t.after(()=>session.close());
+  const key='synthetic-shared-cli-key';
+  await session.call('saveApi',{engine:'claude',protocol:'anthropic',model:'fixture-model',label:'Shared API',baseUrl:'https://provider.example/v1',apiKey:key});
+  const loader=path.join(root,'fake-system-user.mjs');
+  await fs.writeFile(loader,`import os from 'node:os'; os.homedir = () => ${JSON.stringify(sourceHome)};\n`);
+  const result=await execute(t,root,['--import',loader]);
+  assert.match(result.output,/Connected to Claude Agent: fixture-model/);
+  assert.ok(result.requests.includes('/api/status'));
+  assert.doesNotMatch(result.output,new RegExp(key));
+  await assert.rejects(fs.access(path.join(root,'local-secrets/ai-config/connections.json')),{code:'ENOENT'});
+  await assert.rejects(fs.access(path.join(root,'local-secrets/codex/auth.json')),{code:'ENOENT'});
+  session.close();
+  for(let attempt=0;attempt<150;attempt++){
+    if(!await fs.stat(path.join(home,'ai-manager','running')).catch(()=>null))break;
+    await new Promise(resolve=>setTimeout(resolve,25));
+  }
+  await assert.rejects(fs.stat(path.join(home,'ai-manager','running')),{code:'ENOENT'});
 });
 
 test('doctor recognizes native group receipts with no legacy installation stamp',{skip:!platforms.includes(process.platform)},async t=>{

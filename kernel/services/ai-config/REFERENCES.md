@@ -67,3 +67,8 @@ Public documentation and npm metadata need no login; real inference/model catalo
 The bundled Node 24 runtime supplies DatabaseSync for the short recovery reservation. No account, extra package or external service is required. [Node.js SQLite API](https://nodejs.org/api/sqlite.html#class-databasesync)
 
 SQLite documents single-writer transactions and how separate file descriptors can invalidate POSIX locks. Only SQLite opens the recovery database. [SQLite transactions](https://www.sqlite.org/lang_transaction.html) and [SQLite file locking](https://www.sqlite.org/howtocorrupt.html#posix_advisory_locks_canceled_by_a_separate_thread_doing_close)
+
+## Shared account setup
+
+- [Sign in with ChatGPT registration](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) and [official App Server integration](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server). The shared setup page opens only the official authorization host.
+- [Grok Build authentication](https://docs.grok.com/build/enterprise#authentication) and [Anthropic authentication and credential use](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use). Shared discovery supports eligible access-only Grok and API credentials, according to the manager contract.

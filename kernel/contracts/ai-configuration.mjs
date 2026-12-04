@@ -110,18 +110,27 @@ export function openCodeConnections(root, connections) {
   return withAIConnections(root, async (current,secret) => {
     const provider = {};
     for (const {profile,key} of await availableCredentials(current,'opencode',secret)) {
-      const npm = { chat: '@ai-sdk/openai-compatible', responses: '@ai-sdk/openai', anthropic: '@ai-sdk/anthropic' }[profile.protocol];
-      provider[`sapling-${profile.id}`] = { npm, name: profile.label, options: { baseURL: profile.baseUrl, apiKey: key || 'anonymous-local-endpoint' }, models: { [profile.model]: { name: profile.model, tool_call: true, limit: { context: profile.contextWindow || 128000, output: profile.maxOutput || 16384 } } } };
+      provider[`sapling-${profile.id}`] = openCodeProviderConfig(profile, key);
     }
     return provider;
   },connections.revision);
 }
+
+export function openCodeProviderConfig(profile, key) {
+  const npm = { chat: '@ai-sdk/openai-compatible', responses: '@ai-sdk/openai', anthropic: '@ai-sdk/anthropic' }[profile.protocol];
+  return { npm, name: profile.label, options: { baseURL: profile.baseUrl, apiKey: key || 'anonymous-local-endpoint' }, models: { [profile.model]: { name: profile.model, tool_call: true, limit: { context: profile.contextWindow || 128000, output: profile.maxOutput || 16384 } } } };
+}
+
 export function claudeConnections(root, connections) {
   return withAIConnections(root, async (current,secret) => {
     const available = await availableCredentials(current,'claude',secret);
-    return available.map(({profile,key})=>({
-      ...profile,providerId:`sapling-${profile.id}`,
-      ...(profile.kind==='subscription'?{oauthToken:key,sdkBaseUrl:null}:{apiKey:key,sdkBaseUrl:profile.baseUrl.replace(/\/v1\/?$/,'')}),
-    }));
+    return available.map(({profile,key})=>claudeProviderProfile(profile,key,`sapling-${profile.id}`));
   },connections.revision);
+}
+
+export function claudeProviderProfile(profile, key, providerId) {
+  return {
+    ...profile, providerId,
+    ...(profile.kind==='subscription'?{oauthToken:key,sdkBaseUrl:null}:{apiKey:key,sdkBaseUrl:profile.baseUrl.replace(/\/v1\/?$/,'')}),
+  };
 }

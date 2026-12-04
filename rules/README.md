@@ -1,6 +1,6 @@
 # AI Project Control Specification and Rule Index
 
-Specification version: `2026-11-03.1`
+Specification version: `2026-12-03.1`
 
 This document is the only source of project public control specifications and rule indexes. Codex, Claude Code and other AI enter this file from the root directory entrance file, and then read the relevant details according to the current task.
 
@@ -180,3 +180,11 @@ Version2026-10-15.1 records the owner's updated maintainer workflow in rule04: m
 ## Saplingagent shared tool runtime (2026-11-03)
 
 Version2026-11-03.1 records the owner's explicit approval to reuse compatible local programs and share a per-user third-party tool library. Rule11 defines this narrow exception for Node/npm, AI CLI/SDK dependencies, Go and their download cache. Application source, credentials, sessions, data, configuration and process state remain project-local. Portable mode remains available; Full Access and main-first/release authorization are unchanged.
+
+## Saplingagent same-user AI accounts (2026-12-03)
+
+Version 2026-12-03.1 records the approved local AI manager. Its private
+per-user `local-secrets` stores shared AI authorization, and one on-demand
+process serves participating Saplingagent instances through local IPC.
+Project-specific secrets, engines, conversations, MCP, files and service
+ownership stay with each project. See rules 05, 11 and 18.
