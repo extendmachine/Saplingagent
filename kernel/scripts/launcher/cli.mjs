@@ -9,8 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { readConnections,readCredential } from '../../contracts/ai-configuration.mjs';
-import { grokCredentialStatus } from '../../contracts/grok-auth.mjs';
+import { readConnections,readCredential,withAIConnections } from '../../contracts/ai-configuration.mjs';
 import { initializeDownloadedRecords } from './recipient-records.mjs';
 import { setup } from '../setup.mjs';
 import {prepareManagedEnvironment} from '../../contracts/local-storage.mjs';
@@ -249,7 +248,8 @@ async function configuredAccess() {
     await readCredential(root,profile);
     return true;
   }
-  if(profile?.kind === 'grok-account') return (await grokCredentialStatus(root)).ready;
+  if(profile?.kind === 'grok-account') return withAIConnections(root,(_data,_secret,_account,grok)=>grok().then(status=>status.ready));
+  if(profile?.credentialSource) return withAIConnections(root,(_data,_secret,account)=>account().then(status=>status.chatgpt));
   return await exists(cli)&&loggedIn();
 }
 async function start(noOpen) {

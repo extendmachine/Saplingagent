@@ -44,3 +44,23 @@ test('Grok settings are absent when the application has not declared support',as
   assert.equal(h.credential('grok'),undefined);
   assert.ok(h.button('ChatGPT account'));
 });
+
+
+test('Grok keeps a linked path and explicit file upload as separate settings',async t=>{
+ const h=await fixture({configurationMode:'ai',credentialSources:{grok:true},grok:{available:true}});
+ t.after(()=>h.cleanup());
+ await h.click('Grok');
+ assert.equal(h.credential('grok').references,true);
+ const path='C:\\Users\\Example User\\Grok\\auth.json';
+ h.credential('grok').onImport('path',path);
+ await h.settle();
+ assert.deepEqual(h.calls.findLast(call=>call.route==='credentials/import').body,{engine:'grok',source:'path',path,revision:4,replace:false});
+ assert.equal(h.credential('grok').source.path,path);
+ assert.match(h.text(),/Linked credentials are available/);
+ h.credential('grok').onReplace(true);
+ await h.settle();
+ h.credential('grok').onImport('upload',{});
+ await h.settle();
+ assert.deepEqual(h.calls.findLast(call=>call.route==='credentials/import').body,{engine:'grok',source:'upload',revision:5,replace:true,json:'{}'});
+ assert.equal(h.credential('grok').source,undefined);
+});

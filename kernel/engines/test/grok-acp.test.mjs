@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -35,6 +36,7 @@ async function fixture(t, variant, auth = true) {
   if (auth) await writeAuth(root);
   const trace = path.join(root, 'trace.jsonl');
   const children = [];
+  const launches = [];
   const events = [];
   let onEvent;
   const provider = new GrokProvider({
@@ -43,6 +45,7 @@ async function fixture(t, variant, auth = true) {
     spawnProcess(binary, args, options) {
       assert.equal(binary, process.execPath);
       assert.deepEqual(args, ['agent', '--always-approve', '--no-leader', 'stdio']);
+      launches.push({ account: JSON.parse(options.env.GROK_AUTH || 'null'), path: options.env.GROK_AUTH_PATH });
       const processChild = spawn(binary, [child], {
         ...options, env: { ...options.env, FAKE_GROK_VARIANT: variant || '', FAKE_GROK_TRACE: trace },
       });
@@ -53,7 +56,7 @@ async function fixture(t, variant, auth = true) {
   });
   t.after(() => provider.close());
   return {
-    root, provider, events, children,
+    root, provider, events, children, launches,
     async trace() {
       const value = await fs.readFile(trace, 'utf8').catch(error => { if (error.code === 'ENOENT') return ''; throw error; });
       return value.trim().split('\n').filter(Boolean).map(entry => JSON.parse(entry));
@@ -241,4 +244,118 @@ test('official CLI initializes, authenticates with a synthetic scoped cache and 
   await rpc.close();
   const account = JSON.parse(await fs.readFile(env.GROK_AUTH_PATH, 'utf8'))[grokAccountScope];
   assert.ok(!Object.hasOwn(account, 'refresh_token'));
+});
+
+async function bindReference(root, sourcePath) {
+  const directory = path.join(root, 'local-secrets/ai-config');
+  await fs.mkdir(directory, { recursive: true });
+  await fs.writeFile(path.join(directory, 'connections.json'), JSON.stringify({
+    schemaVersion: 1, revision: 1, activeId: 'grok-account',
+    profiles: [{
+      id: 'grok-account', label: 'Grok account', engine: 'grok', kind: 'grok-account',
+      credentialSource: { type: 'path', path: sourcePath },
+    }],
+  }));
+}
+
+async function writeReference(file, name, expiresAt = Date.now() + 3600000) {
+  const data = JSON.stringify({
+    [grokAccountScope]: {
+      key: name, auth_mode: 'oidc', create_time: new Date().toISOString(),
+      user_id: 'synthetic-user', oidc_issuer: 'https://auth.x.ai', expires_at: new Date(expiresAt).toISOString(),
+      refresh_token: 'synthetic-never-send-refresh',
+    },
+  });
+  await fs.writeFile(file + '.new', data, { mode: 0o600 });
+  await fs.rename(file + '.new', file);
+  return data;
+}
+
+test('two project adapters reread a single Grok source and send only an in-memory access credential', async t => {
+  const a = await fixture(t, null, false);
+  const b = await fixture(t, null, false);
+  const source = path.join(await projectFixture(t), 'auth.json');
+  await bindReference(a.root, source);
+  await bindReference(b.root, source);
+  await writeReference(source, 'synthetic-access-first');
+  const status = await Promise.all([a.provider.start(), b.provider.start()]);
+  assert.ok(status.every(value => value.ready));
+  const current = await writeReference(source, 'synthetic-access-replaced');
+  await Promise.all([a.provider.execute(run(), 'Read current source'), b.provider.execute(run(), 'Read current source')]);
+  for (const f of [a, b]) {
+    assert.deepEqual(f.launches.map(launch => launch.account.key), ['synthetic-access-first', 'synthetic-access-replaced']);
+    assert.ok(f.launches.every(launch => !Object.hasOwn(launch.account, 'refresh_token') && launch.path.startsWith(f.root)));
+    assert.equal(f.events.at(-1).status, 'completed');
+    await assert.rejects(fs.stat(path.join(f.root, 'local-secrets/grok/auth.json')), { code: 'ENOENT' });
+    assert.deepEqual(await fs.readdir(path.join(f.root, '.cache/grok/runtime-auth')), ['memory-only']);
+  }
+  assert.equal(await fs.readFile(source, 'utf8'), current);
+  await writeReference(source, 'synthetic-expired', 0);
+  assert.equal((await a.provider.start()).errorCode, 'GROK_AUTH_EXPIRED');
+  assert.equal(a.launches.length, 2);
+});
+
+test('older Grok ACP uses a scoped temporary access file and cleans only owned or abandoned worker files', { timeout: 10000 }, async t => {
+  const f = await fixture(t, 'file-required', false);
+  const source = path.join(await projectFixture(t), 'auth.json');
+  await bindReference(f.root, source);
+  const current = await writeReference(source, 'synthetic-compat-access');
+  const parent = path.join(f.root, '.cache/grok/runtime-auth');
+  await fs.mkdir(parent, { recursive: true });
+  const departed = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' });
+  await once(departed, 'exit');
+  const stale = path.join(parent, `access-${departed.pid}-ABC123`);
+  const live = path.join(parent, `access-${process.pid}-ABC123`);
+  await fs.mkdir(stale);
+  await fs.writeFile(path.join(stale, 'auth.json'), '{}');
+  await fs.mkdir(live);
+
+  const conversation = run();
+  const prompting = new Promise(resolve => {
+    f.setOnEvent((which, event) => { if (which === conversation && event.type === 'text') resolve(); });
+  });
+  const work = f.provider.execute(conversation, 'Hold for pending proof');
+  await Promise.race([prompting, work.then(() => { throw new Error('The Grok fixture never reached its pending prompt'); })]);
+  assert.equal(f.launches.length, 2);
+  assert.ok(f.launches[0].account);
+  assert.equal(f.launches[1].account, null);
+  const temporary = f.launches[1].path;
+  assert.notEqual(temporary, source);
+  assert.ok(temporary.startsWith(parent + path.sep));
+  const access = JSON.parse(await fs.readFile(temporary, 'utf8'));
+  assert.deepEqual(Object.keys(access), [grokAccountScope]);
+  assert.equal(access[grokAccountScope].key, 'synthetic-compat-access');
+  assert.equal(Object.hasOwn(access[grokAccountScope], 'refresh_token'), false);
+  if (process.platform !== 'win32') assert.equal((await fs.stat(temporary)).mode & 0o777, 0o600);
+  await assert.rejects(fs.stat(stale), { code: 'ENOENT' });
+  assert.ok((await fs.stat(live)).isDirectory());
+  await f.provider.interrupt(conversation);
+  await work;
+  await assert.rejects(fs.stat(path.dirname(temporary)), { code: 'ENOENT' });
+  await assert.rejects(fs.stat(path.join(f.root, 'local-secrets/grok/auth.json')), { code: 'ENOENT' });
+  assert.equal(await fs.readFile(source, 'utf8'), current);
+});
+
+test('the official CLI uses a referenced fixture without leaving the temporary access file behind', {
+  skip: process.env.SAPLING_TEST_NATIVE_GROK !== '1', timeout: 15000,
+}, async t => {
+  const root = await projectFixture(t);
+  const source = path.join(await projectFixture(t), 'auth.json');
+  await bindReference(root, source);
+  const initial = await writeReference(source, 'synthetic-native-reference');
+  const provider = new GrokProvider({
+    root, onEvent() {},
+    spawnProcess(binary, args, options) {
+      return spawn(binary, args, { ...options, env: {
+        ...options.env, HOME: root, USERPROFILE: root,
+        HTTPS_PROXY: 'http://127.0.0.1:1', HTTP_PROXY: 'http://127.0.0.1:1', ALL_PROXY: 'http://127.0.0.1:1',
+      } });
+    },
+  });
+  t.after(() => provider.close());
+  const status = await provider.start();
+  assert.equal(status.ready, true, status.error || undefined);
+  assert.equal(await fs.readFile(source, 'utf8'), initial);
+  assert.deepEqual(await fs.readdir(path.join(root, '.cache/grok/runtime-auth')), ['memory-only']);
+  await assert.rejects(fs.stat(path.join(root, 'local-secrets/grok/auth.json')), { code: 'ENOENT' });
 });

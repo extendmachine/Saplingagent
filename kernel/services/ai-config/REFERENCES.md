@@ -1,5 +1,20 @@
 # Official configuration sources
 
+## Provider credential sources (2026-12-04)
+
+- [Codex local authentication](https://learn.chatgpt.com/docs/auth) describes
+  the default file, local storage modes and official sign-in.
+- [Codex App Server](https://learn.chatgpt.com/docs/app-server) documents
+  `chatgptAuthTokens` and the external token protocol. The linked file remains
+  under the official Codex client's control.
+- [Grok Build account storage](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-login/src/storage.rs)
+  and [Grok Build ACP](https://docs.grok.com/build/cli/headless-scripting#acp)
+  document the first-party CLI account, file and local integration.
+- [Claude settings](https://code.claude.com/docs/en/settings) and
+  [Claude Agent SDK authentication](https://code.claude.com/docs/en/agent-sdk/quickstart)
+  describe user settings and API authentication. Linked Claude API files are
+  distinct from subscription OAuth credentials.
+
 ## Grok Build account (checked 2026-12-03 / TASK-20261203-001)
 
 - [Terminal UI and official installation](https://docs.grok.com/build/overview#install)

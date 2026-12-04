@@ -3,8 +3,8 @@
 ## Grok Build account (2026-12-03)
 
 Install the official Grok Build CLI and sign in with your own account. In AI
-settings open Grok and choose **Use local Grok login** to import
-`~/.grok/auth.json`, or use **Upload auth.json** to select your authorized copy.
+settings open Grok and choose **Follow the default file** for
+`~/.grok/auth.json`, choose another absolute file path or select **Import a copy**.
 Finish setup or choose **Finish AI setup**, then select Grok in chat. Usage
 follows the Grok account and its available limits. Importing checks the local
 file, and actual model access depends on that account and the service.
@@ -13,10 +13,9 @@ The Grok tab appears when the app Agent declares Grok support. Update both
 application code and kernel for this integration. Kernel-only updates keep
 the existing app and hide this option if its Agent lacks the capability.
 
-When the imported access credential expires, sign in to Grok Build again, then
-enable **Replace existing credentials** and reimport. The project's copy leaves
-one-time refresh credentials with the official login, preserving independence
-between projects. Keep `local-secrets/grok/auth.json` private and out of exports.
+When the access credential expires, sign in to Grok Build again. The next
+request reads a linked file again. An explicitly uploaded snapshot needs a new
+upload. Keep any `local-secrets/grok/auth.json` snapshot private and out of exports.
 
 ## Personal Claude subscription token (2026-10-22)
 
@@ -73,12 +72,22 @@ Rollback: preserve local-secrets and data, select the previous reviewed Git vers
 
 ## Reuse existing credentials
 
-In ChatGPT account choose Use local Codex login or Upload auth.json. The local action uses an external CODEX_HOME when available. When CODEX_HOME points to this application's saved login, the action uses the current user's .codex directory (macOS or Linux home / Windows USERPROFILE). It reads only auth.json; missing/keychain-only credentials require official sign-in or file upload. Imported tokens stay at local-secrets/codex/auth.json; this selects the saved account but does not validate expiry/quota. To replace an existing account, explicitly select Replace existing credentials. No global account is changed. Credential imports are unavailable while owned OAuth is running.
+Choose **Follow the default file** for a live reference to an official sign-in
+file, or **Use another file** for an absolute local path. Defaults are
+`~/.codex/auth.json`, `~/.grok/auth.json` and `~/.claude/settings.json` for
+Claude API keys. On Windows these paths are under the current user's home.
+Claude API settings must match the chosen endpoint origin. Use **Import a copy**
+for a one-time local credential or the existing Codex browser/device flow for
+a project-only sign-in. Their saved credentials remain private in the project.
+An older Agent that lacks Codex link support keeps the existing login/upload
+options after a kernel-only update.
 
-In Claude API fill the provider URL and model, then Import local Claude API credentials or Upload API credential JSON. Local sources are inherited ANTHROPIC_API_KEY and optional ANTHROPIC_BASE_URL/ANTHROPIC_MODEL, otherwise user settings.json under CLAUDE_CONFIG_DIR or .claude. Only API fields are copied; settings hooks, apiKeyHelper, keychain and subscription .credentials.json are not used. Upload accepts {"apiKey":"YOUR_API_KEY","baseUrl":"https://api.anthropic.com/v1","model":"YOUR_MODEL_ID"}, equivalent ANTHROPIC_API_KEY or env.ANTHROPIC_API_KEY fields. JSON may omit URL/model when the form supplies them; explicit form values win. Existing scheme key replacement needs its checkbox; create a new scheme to preserve another key. The normal manual API form remains available.
-
-Files are limited to32KiB (request64KiB), processed by the local setup service and never returned to the browser, stored in browser storage or sent to a model. Malformed/unsupported/oversized files fail explicitly. All imported secrets stay ignored under local-secrets/ with restrictive POSIX permissions; Windows uses current user OS access controls. Source files remain untouched. Credential, reference ledger and connection settings publish through a single project-local transaction. After an interrupted save the setup page reads the last committed settings. Save settings, wait for the verified restart, then export the app. Begin a fresh conversation when changing providers; historical conversation bindings are retained. Subscription documents are still not accepted by API import; the personal manual-token scheme is described above. Third-party product authentication rights are separate from this local configuration change. Real account/provider and native Windows tests remain recipient acceptance.
-
+The runtime reads the chosen source when using that provider. The original
+file stays under the official client's control. Sign in again with that client
+when its credentials expire. The projects keep their own scheme, process and
+conversation ownership. Existing ready projects apply changed schemes with
+**Finish AI setup**. Files are bounded to 32 KiB; the settings save does not
+verify model access, network reachability or quota.
 
 Configuration UI recovery: Configure AI, the native launcher and offline restart verify/build the setup page automatically using project-local dependencies. Rebuilds use staging and retain the old page until a complete replacement is ready; old hashed resources remain available to already-open documents. A missing resource requests a page reload. If automatic preparation reports UI_BUILD_FAILED, run `bash Saplingagent.sh install --repair`, then `bash Saplingagent.sh configure`. UI_BUILD_INTERRUPTED requires inspecting the stopped builder before removing only kernel/.cache/setup-build.lock. Do not remove credentials or conversations to repair page assets.
 

@@ -42,12 +42,21 @@ The account choice is `grok / sapling-grok-account / auto`. The adapter uses the
 native account default and can report the active model setting when ACP provides
 it. No usage or billed-model inference is derived from that setting.
 
-AI setup provides a project-local access-token snapshot. The adapter checks the
-committed snapshot and its expiry before sending it to the CLI. The CLI receives
-the project Grok home, and ambient Grok/xAI provider overrides and API keys are
-removed. ACP initialization requests only the cached token method. An expired or
-rejected login requires signing in with the official CLI and importing again.
-There is no synthetic API token or automatic fallback to metered API keys.
+AI setup can reference the official Grok account file or a selected JSON file.
+Before a readiness check or turn, the adapter reads the current source and
+checks the account expiry. It passes only the access credential to the project's
+own Grok process. The original path and refresh token stay outside that process.
+When ACP accepts inline `GROK_AUTH`, the access credential stays in memory.
+Compatibility builds that require an auth file receive a private access-only
+file under `.cache/grok/runtime-auth/` for that worker's lifetime. The adapter
+removes the directory after exit and reclaims directories of exited owners.
+Explicit upload and existing imports retain their project-local access snapshots.
+
+The CLI receives a project-local Grok home. The adapter strips ambient Grok/xAI
+provider overrides and API keys, then requests the ACP cached-token method.
+For an expired or rejected source, sign in again through the official CLI and
+retry. Uploaded snapshots need a new upload. There is no account refresh or
+automatic fallback to metered API keys.
 
 Account readiness verifies the cached-token handshake without a model prompt.
 Each chat run owns its stdio child and supplies the application's existing MCP

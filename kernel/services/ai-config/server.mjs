@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { ConfigurationStore,failure } from './store.mjs';
 import { AccountSetup } from './auth.mjs';
 import { CredentialImport } from './credentials.mjs';
+import { codexFileSourceAvailable } from '../../contracts/credential-sources.mjs';
 import { grokAccountId, requireGrokApp } from '../../contracts/grok-auth.mjs';
 import { ProjectLauncher, prepareSetupUI } from '../../launcher/public.mjs';
 import { readMcpAccess, saveMcpAccess, getMcpAccess } from '../../contracts/mcp-access.mjs';
@@ -19,7 +20,7 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
   root=path.resolve(root);
   const mode=configurationMode??projectController?.configurationMode??'setup',aiOnly=mode==='ai';
   if(!['setup','ai'].includes(mode)||projectController?.configurationMode&&projectController.configurationMode!==mode||aiOnly&&(!projectController||typeof projectController.prepareAIChange!=='function'||typeof projectController.prepareAIFinish!=='function'))throw failure('CONFIGURATION_MODE_CONFLICT','Reopen the matching configuration entry for this project.',409);
-  let store=new ConfigurationStore(root),auth=new AccountSetup(root,store,authOptions),imports=new CredentialImport(store,importOptions);const token=providedToken||randomBytes(32).toString('hex');let closing=false,shutdown,directoryOperation=false,finalizing=false,activeAIRequests=0;const project=projectController||new ProjectLauncher(root);
+  let store=new ConfigurationStore(root,importOptions),auth=new AccountSetup(root,store,authOptions),imports=new CredentialImport(store,importOptions);const token=providedToken||randomBytes(32).toString('hex');let closing=false,shutdown,directoryOperation=false,finalizing=false,activeAIRequests=0;const project=projectController||new ProjectLauncher(root);
   const preferredLanguage=req=>normalizeLanguage(language ?? String(req.headers['accept-language']||'').split(',').map(part=>part.trim().split(';')[0]).find(tag=>/^(en|zh)(?:-|$)/i.test(tag)));
   const currentLanguage=req=>readLanguage(root,preferredLanguage(req));
   const languageState=async req=>({language:await currentLanguage(req),supported:['en','zh']});
@@ -118,6 +119,7 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
             if(!aiOnly&&!await settingsSaved())throw failure('PROJECT_SETTINGS_REQUIRED','Save project settings before configuring AI.',409);
             if(project.busy)throw failure('PROJECT_BUSY','Wait for the project operation before changing configuration.',409);
             if(aiRoute==='credentials/import'&&body.engine==='grok'||aiRoute==='activate'&&body.id===grokAccountId)await requireGrokApp(root);
+            if(aiRoute==='credentials/import'&&body.engine==='codex'&&['local','path'].includes(body.source)&&!await codexFileSourceAvailable(root))throw failure('CREDENTIAL_SOURCE_UNSUPPORTED','Update the application Agent to use this Codex file source.',409);
             if(aiOnly){if(aiRoute!=='models')await project.prepareAIChange();ensureOpen();}
             if(aiRoute==='mcp'){await saveMcpAccess(root,body);if(!aiOnly)await project.invalidateSetup();return send(res,200,await getMcpAccess(root));}
             if(!aiOnly&&aiRoute!=='models')await project.invalidateSetup();
@@ -170,7 +172,7 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
   });
   let closePreparation;
   const prepareClose=()=>closePreparation||(closePreparation=Promise.resolve().then(async()=>{if(aiOnly)await project.prepareAIFinish();await beforeClose?.();}).catch(error=>{closePreparation=null;throw error;}));
-  server.relocate=async current=>{await auth.close();root=path.resolve(current);store=new ConfigurationStore(root);auth=new AccountSetup(root,store,authOptions);imports=new CredentialImport(store,importOptions);server.configStore=store;server.accountSetup=auth;await onProjectRename?.();};
+  server.relocate=async current=>{await auth.close();root=path.resolve(current);store=new ConfigurationStore(root,importOptions);auth=new AccountSetup(root,store,authOptions);imports=new CredentialImport(store,importOptions);server.configStore=store;server.accountSetup=auth;await onProjectRename?.();};
   server.requestTimeout=90000;server.headersTimeout=10000;
   server.shutdown=()=>shutdown||=(async()=>{closing=true;if(aiOnly)await requestsIdle();else if(!finalizing)await project.cancel();await auth.close();await prepareClose();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await onClose?.();})().catch(error=>{shutdown=null;closing=false;throw error;});
   server.configStore=store;server.accountSetup=auth;server.projectLauncher=project;

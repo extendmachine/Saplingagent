@@ -70,3 +70,28 @@ test('AI configuration lifecycle failures have specific bilingual summaries and 
   const message=describeError({code,message:'Synthetic lifecycle detail'},language);assert.equal(message.code,code);assert.ok(message.action);assert.ok(message.summary);assert.doesNotMatch(message.summary,/operation could not finish|操作未能完成/);
  }
 });
+
+
+test('linked Codex sources preserve a custom path and send no credential JSON',async t=>{
+ const h=await fixture({configurationMode:'ai',credentialSources:{codex:true}});
+ t.after(()=>h.cleanup());
+ assert.equal(h.credential('codex').references,true);
+ h.credential('codex').onImport('local');
+ await h.settle();
+ assert.deepEqual(h.calls.findLast(call=>call.route==='credentials/import').body,{engine:'codex',source:'local',revision:4,replace:false});
+ assert.equal(h.credential('codex').source.type,'local');
+ assert.equal(h.credential('codex').notice.key,'setup.ai.source.saved');
+ const path='/Users/example/Provider Account/auth.json';
+ h.credential('codex').onReplace(true);
+ await h.settle();
+ h.credential('codex').onImport('path',path);
+ await h.settle();
+ assert.deepEqual(h.calls.findLast(call=>call.route==='credentials/import').body,{engine:'codex',source:'path',path,revision:5,replace:true});
+ assert.equal(h.credential('codex').source.path,path);
+ await h.language('zh');
+ assert.match(h.text(),/已读取到关联凭据/);
+ assert.equal(h.credential('codex').source.path,path);
+ await h.click('使用已保存账号');
+ assert.deepEqual(h.calls.findLast(call=>call.body),{route:'activate',body:{id:'codex-account',revision:6}});
+ assert.equal(h.credential('codex').source.path,path);
+});

@@ -42,10 +42,15 @@ is also recognized. Saplingagent starts it only when the Grok account is
 configured. CLI upgrades remain under the user's control.
 
 Sign in through `grok login`, open **Settings → Configure AI**, and select the
-Grok account import. The import stores an access-only copy in the project's
-private directory. Re-import a fresh login when it expires or is revoked.
-Each Saplingagent instance keeps its own native conversations and process
-ownership. Provider account limits and plan charges apply.
+official Grok file or enter its custom path. A referenced file is reread before
+each turn. After expiry, sign in again in the official CLI and retry. For a
+manual upload, import a fresh file instead. Each Saplingagent instance keeps
+its own native conversations and process ownership. Provider account limits
+and plan charges apply.
+
+Grok Build 1.0.100 on macOS requires an auth file to advertise cached ACP
+account access. A referenced source still stays read-only. The running CLI
+receives an access-only temporary file that is removed when it exits.
 
 Run the synthetic tests with the project's Node. Where the official CLI is
 already installed, set `SAPLING_TEST_NATIVE_GROK=1` to run the ACP startup

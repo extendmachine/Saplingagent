@@ -50,7 +50,7 @@ async function fixture(t, {supported=true, configurationMode='setup'} = {}) {
   return {root,source,credential,capability,request,save,calls};
 }
 
-test('Grok import reads the official local AuthStore and projects a private access-only account',async t=>{
+test('Grok binds the official local AuthStore without persisting a credential copy',async t=>{
   const f=await fixture(t);
   const bytes=JSON.stringify(account());
   await fs.writeFile(f.source,bytes);
@@ -60,30 +60,29 @@ test('Grok import reads the official local AuthStore and projects a private acce
   const {status,value}=await f.save(input);
   assert.equal(status,200);
   assert.equal(value.activeId,'grok-account');
-  assert.deepEqual(value.grok,{saved:true,ready:true,expired:false,repairRequired:false,available:true});
-  assert.deepEqual(value.profiles,[{id:'grok-account',label:'Grok account',engine:'grok',kind:'grok-account',hasKey:false}]);
+  assert.deepEqual(value.grok,{saved:true,ready:true,expired:false,repairRequired:false,source:{type:'local'},available:true});
+  assert.deepEqual(value.profiles,[{id:'grok-account',label:'Grok account',engine:'grok',kind:'grok-account',credentialSource:{type:'local'},hasKey:false}]);
   assert.doesNotMatch(JSON.stringify(value),/synthetic-|xai::api_key/);
   assert.deepEqual(defaultSelection(await readConnections(f.root)),{engine:'grok',providerId:'sapling-grok-account',modelId:'auto'});
-  const saved=JSON.parse(await fs.readFile(f.credential));
-  assert.deepEqual(Object.keys(saved),[grokAccountScope]);
-  assert.equal(saved[grokAccountScope].key,'synthetic-access');
-  assert.equal(saved[grokAccountScope].coding_data_retention_opt_out,true);
-  assert.doesNotMatch(JSON.stringify(saved),/synthetic-(refresh|email|other)/);
+  await assert.rejects(fs.stat(f.credential),{code:'ENOENT'});
   assert.equal(await fs.readFile(f.source,'utf8'),bytes);
-  if(process.platform!=='win32')assert.equal((await fs.stat(f.credential)).mode&0o777,0o600);
+  await fs.writeFile(f.source,JSON.stringify(account({expires_at:'2020-01-01T00:00:00Z'})));
+  assert.equal((await f.request('state')).value.grok.expired,true);
+  await fs.writeFile(f.source,bytes);
+  assert.equal((await f.request('state')).value.grok.ready,true);
   const ledger=await fs.readFile(path.join(f.root,'local-secrets',ledgerFile),'utf8');
   assert.doesNotMatch(ledger,/synthetic-/);
-  assert.equal(JSON.parse(ledger).credentials[0].credential_file,'../grok/auth.json');
+  assert.equal(JSON.parse(ledger).credentials[0].credential_file,'../ai-config/connections.json');
 });
 
 test('Grok rejects stale, unsupported and expired replacements without touching the current login',async t=>{
   const f=await fixture(t);
   const upload=(document,revision,replace=false)=>f.save({source:'upload',json:JSON.stringify(document),revision,replace});
-  assert.equal((await f.save({source:'local',revision:0})).value.error.code,'GROK_AUTH_NOT_FOUND');
+  assert.equal((await f.save({source:'local',revision:0})).value.error.code,'CREDENTIAL_SOURCE_NOT_FOUND');
   assert.equal((await upload(account(),0)).status,200);
   const old=await fs.readFile(f.credential,'utf8');
   await fs.link(f.credential,f.source);
-  assert.equal((await f.save({source:'local',revision:1,replace:true})).value.error.code,'GROK_AUTH_NOT_FOUND');
+  assert.equal((await f.save({source:'local',revision:1,replace:true})).value.error.code,'INVALID_CREDENTIAL_SOURCE');
   assert.equal((await upload(account(),1)).value.error.code,'CREDENTIAL_EXISTS');
   assert.equal((await upload(account(),0,true)).value.error.code,'CONFIG_CHANGED');
   const foreign=await upload(account({oidc_issuer:'https://synthetic-foreign.invalid'}),1,true);

@@ -21,3 +21,12 @@ Every final assistant reply must include the eight-field completion-review recei
 A receipt is an account of the work, not a permission gate. If a turn is interrupted or fails before the model can provide a final reply, disclose that limitation when a reply is possible; do not fabricate a completed receipt or silently retry the user's request. The model is instructed to follow the format; there is no answer-rewriting or tool-blocking middleware.
 
 Explicit user instructions have the precedence defined in rules/README.md. Existing exact-version human acceptance, Git synchronization and publication requirements continue to apply.
+
+
+## Read-only provider account source (2026-12-04)
+
+A project may keep a reference to an official or explicitly selected local
+provider credential file. The project may read its eligible fields for the
+selected provider. Keep the original file and refresh credentials under the
+provider's ownership. Keep account selections, authorization state and process
+ownership per project. Explicit uploads follow project-local secret storage.

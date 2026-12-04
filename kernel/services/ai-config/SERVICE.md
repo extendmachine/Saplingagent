@@ -1,10 +1,11 @@
 # Standalone AI configuration service
 
-TASK-20261203-001 adds a Grok tab to both setup modes. Explicit import reads the
-official Grok Build CLI account file or a selected JSON upload. The service saves
-the project-local access credential and the Grok default scheme together. State
-exposes local readiness and expiry only. Grok Build installation and remote
-account usage stay with the official CLI. See CONTRACT.md and REFERENCES.md.
+AI settings lets projects follow default or explicitly selected provider files
+read-only for Codex, Grok Build and Claude API. Project metadata stores the
+source reference and profile. An explicit JSON upload remains a private
+project-local snapshot. Runtime state, AI processes and account settings remain
+per project. Official provider tools handle sign-in and renewal. See
+CONTRACT.md and REFERENCES.md.
 
 TASK-20261023-008 adds the protected project-language endpoint and a bilingual
 help page. Stored language follows the actual root after relocation, HTML loads

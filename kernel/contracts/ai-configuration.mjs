@@ -2,6 +2,7 @@ import {ensureNativeConfigurationCommitted} from './configuration-write.mjs';
 import {connectionsFile,codexAuthFile,withConfigurationSnapshot,readConfigurationFiles} from './configuration-transaction.mjs';
 import {grokAccountId,grokProviderId,grokAccountStatus} from './grok-auth.mjs';
 import path from 'node:path';
+import {validCredentialSource,readCredentialSource,codexSourceAccess,claudeSourceKey} from './credential-sources.mjs';
 export const connectionsPath = root => path.join(root, 'local-secrets/ai-config/connections.json');
 export const credentialPath = (root, id) => {
   if (!/^[a-z0-9-]{1,80}$/.test(id)) throw new Error('Invalid AI profile ID');
@@ -9,8 +10,9 @@ export const credentialPath = (root, id) => {
 };
 function validProfile(profile) {
   if (!profile || !/^[a-z0-9-]{1,80}$/.test(profile.id) || typeof profile.label !== 'string' || !profile.label.trim() || profile.label.length > 80 || /[\x00-\x1f\x7f]/.test(profile.label)) return false;
+  if (Object.hasOwn(profile,'credentialSource') && (!validCredentialSource(profile.credentialSource) || !['grok-account','chatgpt'].includes(profile.kind) && (profile.engine!=='claude'||profile.kind!=='api'||profile.noAuth))) return false;
   if (profile.engine === 'grok' || profile.kind === 'grok-account' || profile.id === grokAccountId)
-    return profile.engine === 'grok' && profile.kind === 'grok-account' && profile.id === grokAccountId && Object.keys(profile).every(key => ['id','label','engine','kind'].includes(key));
+    return profile.engine === 'grok' && profile.kind === 'grok-account' && profile.id === grokAccountId && Object.keys(profile).every(key => ['id','label','engine','kind','credentialSource'].includes(key));
   if (!['codex','opencode','claude'].includes(profile.engine) || !['api','chatgpt','subscription'].includes(profile.kind)) return false;
   if (profile.kind === 'chatgpt') return profile.engine === 'codex';
   if (profile.kind === 'subscription') return profile.engine === 'claude' && ['protocol','baseUrl','noAuth','contextWindow','maxOutput','apiKey','oauthToken'].every(key => !Object.hasOwn(profile,key)) && typeof profile.model === 'string' && Boolean(profile.model.trim()) && profile.model.length <= 240 && !/[\x00-\x1f\x7f]/.test(profile.model);
@@ -29,6 +31,13 @@ function parseConnections(bytes) {
   if(bytes===null)return {schemaVersion:1,revision:0,activeId:null,profiles:[]};
   let value;
   try{value=JSON.parse(bytes);}catch{throw new Error('AI configuration cannot be read. Preserve and repair local-secrets/ai-config/connections.json.');}
+  if (value?.credentialSources !== undefined) {
+    const sources=value.credentialSources;
+    if (!sources || typeof sources!=='object' || Array.isArray(sources) || !Array.isArray(value.profiles) ||
+        Object.entries(sources).some(([id,source])=>!validCredentialSource(source)||!value.profiles.some(profile=>profile?.id===id)))
+      throw new Error('Saved AI credential references have an invalid structure.');
+    value.profiles=value.profiles.map(profile=>profile && Object.hasOwn(sources,profile.id)?{...profile,credentialSource:sources[profile.id]}:profile);
+  }
   if (value?.schemaVersion !== 1 || !Number.isSafeInteger(value.revision) || value.revision < 0 || !Array.isArray(value.profiles) || value.profiles.some(p => !validProfile(p)) || new Set(value.profiles.map(p => p.id)).size !== value.profiles.length || (value.activeId !== null && !value.profiles.some(p => p.id === value.activeId))) throw new Error('Saved AI configuration has an invalid structure; preserve and repair it.');
   return { schemaVersion:1, revision:value.revision, activeId:value.activeId, profiles:value.profiles };
 }
@@ -40,9 +49,15 @@ export function defaultSelection(connections) {
 const unavailable = () => Object.assign(Error('A saved AI credential is unavailable. Reconfigure that scheme in the setup page.'), {code:'CREDENTIAL_UNAVAILABLE'});
 const changed = () => Object.assign(Error('AI configuration changed. Reload configuration.'), {code:'CONFIG_CHANGED',status:409});
 
-async function secretFor(readFile, profile) {
+async function secretFor(readFile, profile, sourceOptions) {
   if (!['api','subscription'].includes(profile.kind) || profile.noAuth) return null;
   try {
+    if (profile.credentialSource) {
+      const value=claudeSourceKey(await readCredentialSource('claude',profile.credentialSource,sourceOptions));
+      const origin=new URL(value.baseUrl);
+      if (origin.username || origin.password || origin.origin!==new URL(profile.baseUrl).origin) throw unavailable();
+      return value.apiKey;
+    }
     const data = JSON.parse(await readFile(`api-keys/ai-${profile.id}.json`));
     const value = profile.kind === 'subscription' ? data.oauthToken : data.apiKey;
     if (typeof value !== 'string' || !value.trim()) throw unavailable();
@@ -66,11 +81,21 @@ async function accountStatus(readFile) {
 
 // A query reads the profile index once. Each credential and the account status
 // use the same committed snapshot, even when another window edits settings.
-export function withAIConnections(root, query, revision) {
+export function withAIConnections(root, query, revision, sourceOptions) {
   return withConfigurationSnapshot(root, async readFile => {
     const data = parseConnections(await readFile(connectionsFile));
     if (revision !== undefined && data.revision !== revision) throw changed();
-    return query(data, profile => secretFor(readFile,profile), () => accountStatus(readFile), () => grokAccountStatus(readFile));
+    const source = kind => data.profiles.find(profile=>profile.kind===kind)?.credentialSource;
+    return query(data, profile => secretFor(readFile,profile,sourceOptions), async () => {
+      const selected=source('chatgpt');
+      if (!selected) return accountStatus(readFile);
+      const access=await codexSourceAccess(selected,sourceOptions).then(()=>true,()=>false);
+      return {saved:true,chatgpt:access,type:'chatgpt',source:selected,...(!access?{repairRequired:true}:{})};
+    }, async () => {
+      const selected=source('grok-account');
+      if (!selected) return grokAccountStatus(readFile);
+      return {...await grokAccountStatus(async()=>JSON.stringify(await readCredentialSource('grok',selected,sourceOptions)),{allowRefreshField:true}),source:selected};
+    });
   });
 }
 

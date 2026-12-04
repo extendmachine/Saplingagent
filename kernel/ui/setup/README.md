@@ -136,9 +136,17 @@ known PNG path without a credential in its URL. Maintainer worktrees stay in
 place; only a selected independent customer folder may move without replacing an
 existing folder. Failures show the actual service error.
 
-Codex offers Use local Codex login and Upload auth.json. Claude offers local
-API-key import and API credential JSON upload with editable URL/model. The file
-picker resets for repeat selections; `import-file.ts` validates bounded JSON
+When the backend advertises `credentialSources` for an engine, the credential
+controls follow either its default file or an explicit absolute path. The page
+shows which source is selected, while the protected request sends only the path
+and profile metadata for a reference. Users sign in with the official client when
+their original credentials expire. The separate Import a copy action keeps
+explicit file upload available. Legacy applications continue to show the earlier
+account controls. The Codex capability flag can disable the local-copy shortcut
+while keeping explicit sign-in and upload available. Claude API settings retain the editable URL and model
+fields. Subscription authentication still uses its separate token field.
+
+The file picker resets for repeat selections; `import-file.ts` validates bounded JSON
 without echoing parse content. Uploaded text is never retained in React state or
 browser storage. Replacement requires its explicit checkbox. Protected imports
 reject pending OAuth/stale revisions and never restart or call a model. Both
@@ -206,8 +214,9 @@ Finish AI setup validates enabled pending API fields before disabling inputs, sa
 AI-only validation uses the real setup App with explicit React/HTTP/MCP fixture adapters. It covers delayed mode discovery, no project component, legacy setup fallback, unsaved API validation before busy state, ordered API/MCP/close writes, failed saves and handoffs, pending sign-in cancellation, imported/saved/default notices, hidden draft review, language retention and duplicate Finish clicks. The shared fixture is also used by existing subscription regressions. Specific mode, closing and AI reload errors retain original technical codes.
 ## Grok Build
 
-The Grok tab supports explicit local `~/.grok/auth.json` import and JSON upload
-in both full setup and AI-only mode. It shows local account state, replacement
+The Grok tab offers the default `~/.grok/auth.json` reference, a custom path and
+separate JSON upload when the backend advertises reference support. Both full setup
+and AI-only mode use the same controls. It shows local account state, replacement
 guidance and a link to install the official CLI. The tab does not expose custom
 endpoint or model inputs. It appears when the application Agent declares support
 in its capabilities file. See [the AI configuration contract](../../services/ai-config/CONTRACT.md).

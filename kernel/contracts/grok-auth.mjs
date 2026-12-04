@@ -62,13 +62,13 @@ export function grokCredentialExpired(credential, now = Date.now()) {
   return now >= expires;
 }
 
-export async function grokAccountStatus(readFile) {
+export async function grokAccountStatus(readFile,{allowRefreshField=false}={}) {
   try {
     const bytes = await readFile(grokAuthFile);
     if (bytes === null) return {saved:false, ready:false, expired:false, repairRequired:false};
     const auth = JSON.parse(bytes);
     const credential = grokAccountCredential(auth);
-    if (Object.keys(auth).length !== 1 || Object.hasOwn(auth[grokAccountScope], 'refresh_token')) throw new Error('The project credential must be access-only.');
+    if (!allowRefreshField && (Object.keys(auth).length !== 1 || Object.hasOwn(auth[grokAccountScope], 'refresh_token'))) throw new Error('The project credential must be access-only.');
     const expired = grokCredentialExpired(credential);
     return {saved:true, ready:!expired, expired, repairRequired:false};
   } catch {

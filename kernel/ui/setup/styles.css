@@ -11,3 +11,5 @@
 .mcp-access>p{font-size:13px}.mcp-access .mcp-permissions{margin:16px 0 24px;padding:14px;background:#f3f6ef;border-radius:9px;color:#53664f}.mcp-access .message{margin:16px 0}.mcp-access h3{font-size:15px;margin:26px 0 8px}.mcp-json{font:12px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;background:#f6f8f2;border:1px solid #e0e7d9;border-radius:9px;padding:16px;margin:16px 0}.mcp-access .note{font-size:12px}.mcp-access .check{align-items:flex-start}.mcp-access .check input{flex:none;margin-top:3px}
 
 .language-selector select{font:inherit;max-width:10rem}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.message details{margin-top:.6rem}.message pre{white-space:pre-wrap;overflow-wrap:anywhere}.message strong{display:block}
+
+.credential-path{margin:14px 0}.credential-path summary{cursor:pointer;font-size:13px}.credential-path label{margin-top:10px}.credential-path input{width:100%}.credential-import code{overflow-wrap:anywhere}

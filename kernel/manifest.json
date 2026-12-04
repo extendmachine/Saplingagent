@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "layoutVersion": 1,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "appApi": 1,
   "minNode": "24.11.0",
   "notes": "Independent platform kernel. Updates may invalidate custom applications; back up, inspect conflicts and verify after dependency repair.",
@@ -230,7 +230,7 @@
     },
     {
       "path": "kernel/configuration/CONTRACT.md",
-      "sha256": "059c341c543d0da58310d9c7469b844bcf2e26c3b5f06dc7d116368fca0ec22c",
+      "sha256": "86361a7297dc6fb5dba2687842198cdaa3c26c90ba9f6eefcdc9d223244e5a64",
       "bytes": 11582,
       "executable": false
     },
@@ -242,7 +242,7 @@
     },
     {
       "path": "kernel/configuration/DEPLOY.md",
-      "sha256": "2e0407494f96b5a4487d2f34195750f6934779b512143d8be9e73bdac62ea953",
+      "sha256": "59f680246da58174ba1492f0f757e65b1c020d9fab918e6996e89da9e3dc302c",
       "bytes": 4913,
       "executable": false
     },
@@ -332,14 +332,14 @@
     },
     {
       "path": "kernel/CONTRACT.md",
-      "sha256": "cdedc8df57f498a5a964ea9fc88f9060a766459b871fded328d28aed59fee202",
+      "sha256": "5be0ca2bbc76da60763062257fa6e409d522b0511e32d55e4cf84eea725c8dde",
       "bytes": 19746,
       "executable": false
     },
     {
       "path": "kernel/contracts/ai-configuration.mjs",
-      "sha256": "299e5a568c79f5004b2b1c9635f86b2d5d5e5a24729b3ebd0cede92e3837c636",
-      "bytes": 9898,
+      "sha256": "f22c6ad79756cad93dadf98b1d5e7bc0acb72f856152c5bbc67e57f54a641acf",
+      "bytes": 11874,
       "executable": false
     },
     {
@@ -361,6 +361,12 @@
       "executable": false
     },
     {
+      "path": "kernel/contracts/credential-sources.mjs",
+      "sha256": "7616d4dd8aeae2a8bebbe59b4964c0f494f8b2d8f1c08ecfe42c7b5e75007e74",
+      "bytes": 5217,
+      "executable": false
+    },
+    {
       "path": "kernel/contracts/engine-dependencies.mjs",
       "sha256": "f7179d740a9e0332aa7f0c5cf7e78fa0df662b873c0803676c05ad906f551e3d",
       "bytes": 1206,
@@ -368,8 +374,8 @@
     },
     {
       "path": "kernel/contracts/grok-auth.mjs",
-      "sha256": "7e55fec183ddf75b923ba32b591103963e1001588e68a34df1b8773113fa82e6",
-      "bytes": 4700,
+      "sha256": "c91ede32f1d09106ed7123e273e1a362306c9ac483bbde7aa2576f3d5469afe2",
+      "bytes": 4753,
       "executable": false
     },
     {
@@ -416,7 +422,7 @@
     },
     {
       "path": "kernel/DEPLOY.md",
-      "sha256": "9a068ec56177b8a3233cba3de729b6a565941a0aca69ef63f761a805f2efa3fe",
+      "sha256": "0e574156a99df293cad9526d946d553ea8da2a13ae81b98893e36c9cd290b1a4",
       "bytes": 17911,
       "executable": false
     },
@@ -434,14 +440,14 @@
     },
     {
       "path": "kernel/engines/CONTRACT.md",
-      "sha256": "5e244601e8eb90fd47349d2d3bc05b3890afcfd1d2a721f574bbe33a0ecf1012",
-      "bytes": 4388,
+      "sha256": "289cfc9636cb1a32942d098420fb178345c2fa3a08c68ba131ba0081171e5299",
+      "bytes": 4970,
       "executable": false
     },
     {
       "path": "kernel/engines/DEPLOY.md",
-      "sha256": "a0aa0e02235f122d88a5df12682f3e22dd3ccb9eb08657afb9d03b5e20a0d23d",
-      "bytes": 3375,
+      "sha256": "8a751be1d4c65bc0411ebe61e68867a23735d551987bec465731b4f298a6436d",
+      "bytes": 3645,
       "executable": false
     },
     {
@@ -452,8 +458,8 @@
     },
     {
       "path": "kernel/engines/providers/claude.mjs",
-      "sha256": "314c37d2a4e629aa1bcc0346d6aecfee66af1e81f9b6788b062a07949f1cfb2f",
-      "bytes": 13122,
+      "sha256": "2684e6daaed3abb1c2c9f049b815ebda339a2278431bba8dfd4e52ffb8511aa1",
+      "bytes": 13267,
       "executable": false
     },
     {
@@ -470,8 +476,8 @@
     },
     {
       "path": "kernel/engines/providers/grok.mjs",
-      "sha256": "31a3972f5984a105c0e43b8836cd863b528fd5be5cf728e65c97781aa5899696",
-      "bytes": 15635,
+      "sha256": "1817994c4ef0a2b4d3a750465090dfcd5bf641b4a94edb301a2dea22d163f262",
+      "bytes": 19394,
       "executable": false
     },
     {
@@ -488,8 +494,8 @@
     },
     {
       "path": "kernel/engines/REFERENCES.md",
-      "sha256": "937d4f5cbcd9c4c5d21f421f94a71c6f09d5ae4006e1b7df3ab0ad5b399ccce6",
-      "bytes": 7264,
+      "sha256": "af9a93403a9d478adf3bde213cc977e028d991ae8f10841c21ed1da58ad34ea1",
+      "bytes": 7962,
       "executable": false
     },
     {
@@ -548,14 +554,14 @@
     },
     {
       "path": "kernel/engines/test/grok-acp-fixture.mjs",
-      "sha256": "6b73daa5bebfc97dfe03db1e03f2a2d78c0607731dad517a2d470d9559790403",
-      "bytes": 2917,
+      "sha256": "e8bcd2e7d261cb91e5f44bc1ab589ccfe1f8cc3833beb6601e0d890740d6b1e1",
+      "bytes": 3057,
       "executable": false
     },
     {
       "path": "kernel/engines/test/grok-acp.test.mjs",
-      "sha256": "c4854373c77d89b3d443f3d6f6a9b86844c7101087860fbe9c33f3b41691ba67",
-      "bytes": 12410,
+      "sha256": "453c8f089668a77d0f97180c5104b684652dfbb3daa7c251ce7a30cdee50df6a",
+      "bytes": 18533,
       "executable": false
     },
     {
@@ -656,7 +662,7 @@
     },
     {
       "path": "kernel/launcher/CONTRACT.md",
-      "sha256": "dc30db2cfa456cba14e4239a2ba74e42b862db50bf7a342b5f515fcd2b5284de",
+      "sha256": "b816cd2d89826f0500187678f4f58d015ac8ff7f24b7bdc0f2fa5539c43ee8c6",
       "bytes": 28982,
       "executable": false
     },
@@ -920,14 +926,14 @@
     },
     {
       "path": "kernel/localization/errors.mjs",
-      "sha256": "dcc459cc1b11d078fefbf4c0aa56836952ffd3236fa66a32e95ad260b67f388d",
-      "bytes": 18997,
+      "sha256": "a300b383411108c3c0f6bf2ca32d55a1ae786e38a0fa5880e43c2056402f7945",
+      "bytes": 19810,
       "executable": false
     },
     {
       "path": "kernel/localization/help.mjs",
-      "sha256": "fb2c496991bf294316d21f67eb983002b536ed592a8c4606a3afd5a68f233537",
-      "bytes": 15441,
+      "sha256": "e89e7e2bbb75acca37beab3fc43cf9b5ef142f016e350858b030c1f1d3ec0a5b",
+      "bytes": 15475,
       "executable": false
     },
     {
@@ -968,8 +974,8 @@
     },
     {
       "path": "kernel/localization/setup-messages.mjs",
-      "sha256": "74dde369af8cb04ab4d0b92fc49537f5cd96b4446d58a4692d01768af4e6132f",
-      "bytes": 48829,
+      "sha256": "d33b3d1258f64601a3ed7eba0b58a301677784836dc5ee09359389acdb113e99",
+      "bytes": 52439,
       "executable": false
     },
     {
@@ -992,13 +998,13 @@
     },
     {
       "path": "kernel/package-lock.json",
-      "sha256": "7b5231bffcea61b3069f37860593ff5ce853fbba8de32c769806e01a81bcd9b2",
+      "sha256": "7461a04fc6ac8bf230d14d749a2ffbbb4f104a591fc37e17fe8c946848f585bb",
       "bytes": 82319,
       "executable": false
     },
     {
       "path": "kernel/package.json",
-      "sha256": "e56a5c3a93cdb4c779fb0ca18af6b4c901269f055af7b4515ae36e9624e68e06",
+      "sha256": "3b40a133f078b8b28e4869c903d79e5cf960597fca994245425110e2ee5d51ab",
       "bytes": 561,
       "executable": false
     },
@@ -1034,13 +1040,13 @@
     },
     {
       "path": "kernel/scripts/launcher/cli.mjs",
-      "sha256": "2a52d3d34fd33b6bfb879da55cc9bc6448336f5151507d2dd34ca047d0842ee6",
-      "bytes": 29979,
+      "sha256": "a5f5086a136966175588b94c09de388517df6acc8a808b5310d547d00c0916e2",
+      "bytes": 30103,
       "executable": false
     },
     {
       "path": "kernel/scripts/launcher/README.md",
-      "sha256": "699cbcd56ffe6b4e7b73b2c66876dd4814af5734a449c02259d9f4e765663850",
+      "sha256": "6c2b1ac1d6f40122fe2f9e83221229f2f9d32392181212a1cd97ad7ee0165ef2",
       "bytes": 10592,
       "executable": false
     },
@@ -1100,7 +1106,7 @@
     },
     {
       "path": "kernel/scripts/macos/README.md",
-      "sha256": "f1db29acad50d9d25a542531573df5ca411cabf2671b2977d5b1970c6f005125",
+      "sha256": "8155113724ba4756666820da1d15c6d9ec545d80eeb88b00849cb51fc7049276",
       "bytes": 21691,
       "executable": false
     },
@@ -1262,7 +1268,7 @@
     },
     {
       "path": "kernel/scripts/windows/README.md",
-      "sha256": "89c21049c395cd54e819e3fa213f588b20b7d716d90c9fa7a80b981353a4c996",
+      "sha256": "1ae5ba7697195e6ac6d497a4d0bfb9fffd1553316c9aa84f9296487085352960",
       "bytes": 17364,
       "executable": false
     },
@@ -1280,20 +1286,20 @@
     },
     {
       "path": "kernel/services/ai-config/CONTRACT.md",
-      "sha256": "916361f68364a03c80a740341495b31758404fc5a40f2f0540278e7937923654",
-      "bytes": 29831,
+      "sha256": "c4f5c7ddf01d99e9e564512115c5629acce99a1b86a033656100aaf49761c93d",
+      "bytes": 29175,
       "executable": false
     },
     {
       "path": "kernel/services/ai-config/credentials.mjs",
-      "sha256": "a7969e635136c2251a2bb722cc7add50ab6d2326a3ed4826666d6d5dc1ec1e55",
-      "bytes": 7967,
+      "sha256": "62016c5bf3b42e3703696bf714d66bcfc524ee0eaa36d33b389b621b9a777e87",
+      "bytes": 5959,
       "executable": false
     },
     {
       "path": "kernel/services/ai-config/DEPLOY.md",
-      "sha256": "8b67a9b58a35c5e5b0658f4c1e73dee872a974f1dc4295564a62e9151ecce606",
-      "bytes": 15822,
+      "sha256": "6846725b72b4fe3b47842ff5b1cb27e34b98f2535e000d9a184a70be5b09a769",
+      "bytes": 14345,
       "executable": false
     },
     {
@@ -1304,32 +1310,32 @@
     },
     {
       "path": "kernel/services/ai-config/REFERENCES.md",
-      "sha256": "2d27639cadf5f694caca6250bae26e1ae72fc5f2dd18e180a01837bf1ecbaf11",
-      "bytes": 7133,
+      "sha256": "6bd61b5a2b061ed363ab3ddada6a08b28e1383f013395a712962ea281a9cffe8",
+      "bytes": 8070,
       "executable": false
     },
     {
       "path": "kernel/services/ai-config/server.mjs",
-      "sha256": "9ac70f1fa576247934cdade868eb6a991f0c22d99f6626614a03c9f3675dd441",
-      "bytes": 20037,
+      "sha256": "8c0872584927e19539e4b74fd278886682e432256d0c7faf2518be301713368e",
+      "bytes": 20410,
       "executable": false
     },
     {
       "path": "kernel/services/ai-config/SERVICE.md",
-      "sha256": "d2d5b05882cd064a6d1a4f3dcb48aa9698db9f3449f5fb2ff63447ff5f56b162",
-      "bytes": 8004,
+      "sha256": "6128c3363cbb7ce971ec7f40cd96e8a81ed7e11c3c4cb9ea1e680e048667f2df",
+      "bytes": 8015,
       "executable": false
     },
     {
       "path": "kernel/services/ai-config/store.mjs",
-      "sha256": "eadaf5f94f2da4d4ad96976ca7e7f3cc8e82fc6efb13790a4af4ba1bc9d1688d",
-      "bytes": 17896,
+      "sha256": "89550fe78a7ad5fb14371f63909cb855e84d4b128d226d6103554361b98fbddf",
+      "bytes": 21148,
       "executable": false
     },
     {
       "path": "kernel/services/ai-config/test/ai-mode.test.mjs",
-      "sha256": "9ff38d8c962b95894e0a124b25a68d33f4f13ad2b36f305f61e9e08ae5bfea35",
-      "bytes": 12826,
+      "sha256": "cc646ba58dd7458fb1156f727cb1006d48fb144dae0985e5c1abb0f4559d6ae8",
+      "bytes": 12890,
       "executable": false
     },
     {
@@ -1346,8 +1352,8 @@
     },
     {
       "path": "kernel/services/ai-config/test/credentials.test.mjs",
-      "sha256": "1a7fac8836c9549034ece4433ab47ff599f8daa5d6815cfce961788dbfbca068",
-      "bytes": 13822,
+      "sha256": "29abbf251118c23026f5ba732795ded4c4f7759cdc4b95387053944937db8ea2",
+      "bytes": 15094,
       "executable": false
     },
     {
@@ -1358,8 +1364,8 @@
     },
     {
       "path": "kernel/services/ai-config/test/grok-credentials.test.mjs",
-      "sha256": "482611c385a1875ffc9caa8ac50b6514eeaa308d47acfae07f85da2d2da496ca",
-      "bytes": 8906,
+      "sha256": "ecd347ddf33269882f8216f943937195c501e38a6b9d8b287629cb7c2b00bc70",
+      "bytes": 8869,
       "executable": false
     },
     {
@@ -1472,7 +1478,7 @@
     },
     {
       "path": "kernel/services/runtime-manager/DEPLOY.md",
-      "sha256": "17eb6bbaf65ddef1917d0d974d87fa7772e6069309f801732f5c7c80880570fe",
+      "sha256": "f22b8432929f54a5a47791709d76b10fa86f1a6abcd16cc5131d36e5e10a10a2",
       "bytes": 12529,
       "executable": false
     },
@@ -1520,7 +1526,7 @@
     },
     {
       "path": "kernel/services/runtime-manager/SERVICE.md",
-      "sha256": "b1f85316f6a732af83e02be7d81e6658f7f5703d213ba37194c2ee948f3302c2",
+      "sha256": "1c913e08c1fb81b15be5678672341bc8efac853d563be3cbd94b2c2e5f9896b3",
       "bytes": 6289,
       "executable": false
     },
@@ -1700,13 +1706,13 @@
     },
     {
       "path": "kernel/tooling/sdk/package-lock.json",
-      "sha256": "5f331a9bf7c4d6850b37c1ad9bee9c4204c38a674f22b9de0664e05ad7a75f9e",
+      "sha256": "519cbcca9ff65bf1952ebb7eea3cda6ef9fb6e88fd45385072564a10ec7a0d18",
       "bytes": 53882,
       "executable": false
     },
     {
       "path": "kernel/tooling/sdk/package.json",
-      "sha256": "412c22ade80ed085add430575b150c2aee3c5bc0204cf7df260380ab9c5acdb4",
+      "sha256": "05c7d92c42609a0590756e3bf802788ed91b4c476369c4f00204574bce31473e",
       "bytes": 228,
       "executable": false
     },
@@ -1766,14 +1772,14 @@
     },
     {
       "path": "kernel/ui/setup/ai-only-component.test.mjs",
-      "sha256": "6e816253632ae8d16be856ad4aec2e7c0b5a1a73e5dce8833ac80d01125f8cd5",
-      "bytes": 8584,
+      "sha256": "e1c28cbaa0a48c886a3e251d880455619985cfc1b77e16054b464b0bb59832a9",
+      "bytes": 9891,
       "executable": false
     },
     {
       "path": "kernel/ui/setup/app-test-fixture.mjs",
-      "sha256": "c2cbd59609a21ea2690015890012a765abd671facf4124cc26006ce1ec7b861a",
-      "bytes": 7544,
+      "sha256": "9081bca0bb469707299463e0d4f9586e76324e279cc44d222ce18d14a3c3933d",
+      "bytes": 7768,
       "executable": false
     },
     {
@@ -1784,8 +1790,8 @@
     },
     {
       "path": "kernel/ui/setup/grok-component.test.mjs",
-      "sha256": "a4a1427290a6fbac5dd80fa5b3dbe9c9fd8953a6f93a8da17ca622e5ef253a10",
-      "bytes": 2196,
+      "sha256": "99a9c522eb3b059080e83ddf533dfe429664499740192ca01d66b7aba476fc08",
+      "bytes": 3199,
       "executable": false
     },
     {
@@ -1820,8 +1826,8 @@
     },
     {
       "path": "kernel/ui/setup/main.tsx",
-      "sha256": "363a1366926d8294b6c162fb9505720d3f3451dc34cd791bf6398aeb00f393fb",
-      "bytes": 30313,
+      "sha256": "06caa25160714e375026aa0be2f54b60c21a59fb2490c94d2ee4d2a65c24d7fc",
+      "bytes": 32818,
       "executable": false
     },
     {
@@ -1868,8 +1874,8 @@
     },
     {
       "path": "kernel/ui/setup/README.md",
-      "sha256": "41c9a59ca01210d82cc869d1ef8b37ccbad46003bb51c704ef38ef967291065e",
-      "bytes": 14540,
+      "sha256": "40cd903c3c6f839d1d277d00e96f6d6360acea21cb27ac80c67eedb2cef595f3",
+      "bytes": 15216,
       "executable": false
     },
     {
@@ -1886,8 +1892,8 @@
     },
     {
       "path": "kernel/ui/setup/styles.css",
-      "sha256": "5a895931216eee0c909b05837d5ad7770fa920412fc67827e11579f81568e908",
-      "bytes": 8533,
+      "sha256": "056a658b88ca96fa974122916b8459d6d80815fc145b014ee80e47beb7d9893e",
+      "bytes": 8741,
       "executable": false
     },
     {

@@ -1,6 +1,8 @@
 // Stable codes remain technical identifiers. This catalog only explains failures.
 export const errorMessages = {
   en: {
+    credentialSource: ['The credential file could not be used.', 'Sign in with the official provider or choose the correct local JSON file.'],
+    credentialSourceUnsupported: ['This application Agent cannot read a Codex file reference.', 'Use project sign-in or update the application Agent to use an official file.'],
     aiConfiguring: ['This project’s AI settings are open for changes.', 'Finish AI setup to resume chat. You can keep this page open.'],
     aiReload: ['The project’s AI process could not resume.', 'Keep your saved settings. Retry Finish in AI settings or check Project status and the local logs.'],
     aiReloadUnsupported: ['This running project cannot reload AI settings in place.', 'Stop this project from its launcher, then reopen AI settings.'],
@@ -46,6 +48,8 @@ export const errorMessages = {
     storage: ['The project could not save or read a local file.', 'Check available disk space and folder access. Keep this window open and retry saving before closing.']
   },
   zh: {
+    credentialSource: ['无法读取此凭据文件。', '请在官方工具中重新登录，或选择正确的本机 JSON 文件。'],
+    credentialSourceUnsupported: ['当前应用的 Agent 无法使用 Codex 凭据文件引用。', '请使用项目内登录，或更新应用 Agent 后引用官方文件。'],
     aiConfiguring: ['当前项目正在修改 AI 设置。', '在 AI 设置中点击完成后即可继续对话。可以保留当前页面。'],
     aiReload: ['当前项目的 AI 进程未能恢复。', '保留已保存的设置，在 AI 设置中重新点击完成，或查看项目状态和本地日志。'],
     aiReloadUnsupported: ['当前运行的项目无法单独重载 AI 设置。', '先从启动器停止本项目，再重新打开 AI 设置。'],
@@ -92,6 +96,8 @@ export const errorMessages = {
   }
 };
 const groups = {
+  credentialSource: ['INVALID_CREDENTIAL_SOURCE','CREDENTIAL_SOURCE_NOT_FOUND','CREDENTIAL_SOURCE_UNREADABLE'],
+  credentialSourceUnsupported: ['CREDENTIAL_SOURCE_UNSUPPORTED'],
   aiConfiguring: ['AI_CONFIGURING'], aiReload: ['AI_CONFIG_RELOAD_FAILED'], aiReloadUnsupported: ['AI_CONFIG_RELOAD_UNSUPPORTED'],
   frontendBuild: ['FRONTEND_BUILD_FAILED'],
   configurationModeInvalid: ['CONFIGURATION_MODE_INVALID'], configurationClosing: ['CONFIGURATION_CLOSING'], configurationRestart: ['CONFIGURATION_RESTART_FAILED'],

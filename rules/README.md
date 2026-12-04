@@ -1,6 +1,6 @@
 # AI Project Control Specification and Rule Index
 
-Specification version: `2026-12-03.2`
+Specification version: `2026-12-04.1`
 
 This document is the only source of project public control specifications and rule indexes. Codex, Claude Code and other AI enter this file from the root directory entrance file, and then read the relevant details according to the current task.
 
@@ -189,3 +189,13 @@ and engine processes. It supersedes the same-user AI exception in 2026-12-03.1.
 Credential storage follows Rules 05, 11 and 18. Shared third-party tool binaries
 remain covered by Rule 11. Previously created shared credentials are not
 moved or removed during source maintenance.
+
+
+## Provider-managed credential files (2026-12-04)
+
+Version 2026-12-04.1 allows each project to reference a supported official
+provider file or explicitly selected local file. The project's account settings,
+engine processes, native sessions and locks remain independent. The provider
+owns the original file and its sign-in or renewal. Saplingagent reads it when
+needed. An explicit upload remains a project-local copy under Rule 05. See
+Rules 05, 11 and 18.

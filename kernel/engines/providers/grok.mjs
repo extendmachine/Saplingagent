@@ -2,11 +2,13 @@ import { constants } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
-import { grokCredentialStatus, grokProviderId } from '../../contracts/grok-auth.mjs';
+import { readConnections } from '../../contracts/ai-configuration.mjs';
+import { readCredentialSource } from '../../contracts/credential-sources.mjs';
+import { grokAccountCredential, grokAccountId, grokAccountScope, grokCredentialExpired, grokCredentialStatus, grokProviderId } from '../../contracts/grok-auth.mjs';
 import { GrokAcp } from './grok-acp.mjs';
 import { ensureManagedDirectory } from '../../contracts/local-storage.mjs';
 import { ensureNativeConfigurationCommitted } from '../../contracts/configuration-write.mjs';
@@ -17,8 +19,8 @@ const accountModel = 'auto';
 const cachedMethod = 'cached_token';
 const probeInterval = 30000;
 const messages = Object.freeze({
-  GROK_AUTH_REQUIRED: 'Grok account authorization is unavailable or has expired. Sign in with grok login and import the login again in AI setup.',
-  GROK_AUTH_EXPIRED: 'The imported Grok account authorization has expired. Sign in with grok login and import the login again in AI setup.',
+  GROK_AUTH_REQUIRED: 'Grok account authorization is unavailable. Sign in with grok login or update this project’s AI settings.',
+  GROK_AUTH_EXPIRED: 'The Grok account authorization has expired. Sign in with grok login and retry. Replace a manually uploaded file in AI settings.',
   GROK_CLI_NOT_FOUND: 'The official Grok Build CLI was not found. Install Grok Build and reopen Saplingagent.',
   GROK_CLI_UNSUPPORTED: 'Grok Build did not offer compatible ACP account access. Update the official CLI and try again.',
   GROK_AGENT_ERROR: 'Grok Build could not complete the request. Check the network and account, then retry.',
@@ -97,34 +99,108 @@ async function closeTransport(transport) {
   catch { throw providerError('GROK_STOP_FAILED'); }
 }
 
+async function removeExitedAuthFiles(directory) {
+  for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+    const match = /^access-(\d{1,10})-[A-Za-z0-9]{6}$/.exec(entry.name);
+    if (!entry.isDirectory() || !match) continue;
+    try { process.kill(Number(match[1]), 0); }
+    catch (error) {
+      if (error.code === 'ESRCH') await fs.rm(path.join(directory, entry.name), { recursive: true, force: true }).catch(() => {});
+    }
+  }
+}
+
 export class GrokProvider {
   constructor({ root, mcpEnv = {}, instructions = '', onEvent, spawnProcess, resolveBinary = grokBinary }) {
     Object.assign(this, { root, mcpEnv, instructions, onEvent, spawnProcess, resolveBinary });
     this.runs = new Map();
   }
 
-  async #binary() {
-    const status = await grokCredentialStatus(this.root);
-    if (!status.ready) throw providerError(status.expired ? 'GROK_AUTH_EXPIRED' : 'GROK_AUTH_REQUIRED');
-    return this.resolveBinary();
+  async #access() {
+    const { profiles } = await readConnections(this.root);
+    const source = profiles.find(profile => profile.id === grokAccountId)?.credentialSource;
+    let account;
+    if (source) {
+      try { account = grokAccountCredential(await readCredentialSource('grok', source)); }
+      catch { throw providerError('GROK_AUTH_REQUIRED'); }
+      if (grokCredentialExpired(account)) throw providerError('GROK_AUTH_EXPIRED');
+    } else {
+      const status = await grokCredentialStatus(this.root);
+      if (!status.ready) throw providerError(status.expired ? 'GROK_AUTH_EXPIRED' : 'GROK_AUTH_REQUIRED');
+    }
+    const fingerprint = account ? createHash('sha256').update(JSON.stringify(account)).digest('hex') : null;
+    return { binary: await this.resolveBinary(), account, fingerprint };
   }
 
-  async #connect(binary, state) {
+  #cancelled(state) {
+    return this.closing || state.run?.cancelRequested || state.run?.finished;
+  }
+
+  async #open(binary, state, env) {
+    if (this.#cancelled(state)) return null;
+    const transport = new GrokAcp({
+      binary, root: this.root, env, spawnProcess: this.spawnProcess, onUpdate: p => this.#update(state, p),
+    });
+    state.transport = transport;
+    const result = await transport.call('initialize', { protocolVersion: 1, clientCapabilities: {} });
+    if (result?.protocolVersion !== 1 || !Array.isArray(result.authMethods)) throw providerError('GROK_CLI_UNSUPPORTED');
+    return { transport, capabilities: result.agentCapabilities || {}, methods: new Set(result.authMethods.map(item => item?.id)) };
+  }
+
+  async #temporaryAccessFile(parent, state, account) {
+    const directory = await fs.mkdtemp(path.join(parent, `access-${process.pid}-`));
+    state.authDirectory = directory;
+    const file = path.join(directory, 'auth.json');
+    // Older ACP builds reject memory-only login. Only their own short-lived,
+    // access-only input reaches disk, and the official login remains read-only.
+    try { await fs.writeFile(file, JSON.stringify({ [grokAccountScope]: account }), { mode: 0o600, flag: 'wx' }); }
+    catch (error) { await this.#closeState(state); throw error; }
+    return file;
+  }
+
+  async #closeState(state) {
+    await closeTransport(state?.transport);
+    const directory = state?.authDirectory;
+    if (directory) {
+      try { await fs.rm(directory, { recursive: true, force: true, maxRetries: 3 }); }
+      catch { throw providerError('GROK_STOP_FAILED'); }
+      if (state.authDirectory === directory) state.authDirectory = null;
+    }
+  }
+
+  async #connect({ binary, account }, state) {
     await ensureNativeConfigurationCommitted(this.root);
     await ensureManagedDirectory(this.root, 'local-secrets/grok');
     await Promise.all(['config', 'cache', 'data', 'state', 'tmp'].map(name =>
       ensureManagedDirectory(this.root, `.cache/grok/${name}`)));
     const env = grokEnvironment(this.root);
-    if (this.closing || state.run?.cancelRequested || state.run?.finished) return null;
-    const transport = new GrokAcp({
-      binary, root: this.root, env, spawnProcess: this.spawnProcess, onUpdate: p => this.#update(state, p),
-    });
-    state.transport = transport;
-    const result = await transport.call('initialize', {
-      protocolVersion: 1, clientCapabilities: {},
-    });
-    if (result?.protocolVersion !== 1 || !Array.isArray(result.authMethods)) throw providerError('GROK_CLI_UNSUPPORTED');
-    const methods = new Set(result.authMethods.map(item => item?.id));
+    let connection, authParent;
+    if (account) {
+      authParent = await ensureManagedDirectory(this.root, '.cache/grok/runtime-auth');
+      this.authSweep ??= removeExitedAuthFiles(authParent).catch(() => {});
+      await this.authSweep;
+    }
+    if (account && this.authFileBinary !== binary) {
+      // A protected directory cannot become a credentials file. The native
+      // client may attempt to adopt disk state when no cached login exists.
+      const noFile = await ensureManagedDirectory(this.root, '.cache/grok/runtime-auth/memory-only');
+      connection = await this.#open(binary, state, { ...env, GROK_AUTH_PATH: noFile, GROK_AUTH: JSON.stringify(account) });
+      if (!connection) return null;
+      if (!connection.methods.has(cachedMethod) && connection.methods.has('grok.com')) {
+        await this.#closeState(state);
+        this.authFileBinary = binary;
+        connection = null;
+      }
+    }
+    if (!connection && !this.#cancelled(state)) {
+      if (account) env.GROK_AUTH_PATH = await this.#temporaryAccessFile(authParent, state, account);
+      connection = await this.#open(binary, state, env);
+    }
+    if (!connection) {
+      await this.#closeState(state);
+      return null;
+    }
+    const { transport, methods, capabilities } = connection;
     if (!methods.has(cachedMethod)) throw providerError(methods.has('grok.com') ? 'GROK_AUTH_REQUIRED' : 'GROK_CLI_UNSUPPORTED');
     try { await transport.call('authenticate', { methodId: cachedMethod, _meta: { headless: true } }); }
     catch (error) {
@@ -132,7 +208,7 @@ export class GrokProvider {
       if (Number.isInteger(error.rpcCode)) throw providerError('GROK_AUTH_REQUIRED');
       throw error;
     }
-    return { transport, capabilities: result.agentCapabilities || {} };
+    return { transport, capabilities };
   }
 
   async start({ refresh = false } = {}) {
@@ -146,25 +222,25 @@ export class GrokProvider {
     let state = this.probe;
     try {
       if (state) {
-        await closeTransport(state.transport);
+        await this.#closeState(state);
         state = this.probe = null;
       }
-      const binary = await this.#binary();
+      const access = await this.#access();
       const now = Date.now();
-      if (!refresh && this.checked?.binary === binary && now < this.checked.until) return this.checked.catalog;
+      if (!refresh && this.checked?.binary === access.binary && this.checked.fingerprint === access.fingerprint && now < this.checked.until) return this.checked.catalog;
       state = {}; this.probe = state;
-      const connected = await this.#connect(binary, state);
-      await closeTransport(state.transport);
+      const connected = await this.#connect(access, state);
+      await this.#closeState(state);
       const value = catalog(connected && !this.closing ? null : providerError('GROK_AGENT_ERROR'));
-      this.checked = { binary, until: now + probeInterval, catalog: value };
+      this.checked = { binary: access.binary, fingerprint: access.fingerprint, until: now + probeInterval, catalog: value };
       return value;
     } catch (error) {
       this.checked = null;
-      try { await closeTransport(state?.transport); }
+      try { await this.#closeState(state); }
       catch (stopError) { return catalog(stopError); }
       return catalog(safeError(error));
     } finally {
-      if (!state?.transport || state.transport.terminated) this.probe = null;
+      if (!state?.authDirectory && (!state?.transport || state.transport.terminated)) this.probe = null;
     }
   }
 
@@ -233,7 +309,7 @@ export class GrokProvider {
     this.runs.set(run, state);
     let terminal;
     try {
-      const connected = await this.#connect(await this.#binary(), state);
+      const connected = await this.#connect(await this.#access(), state);
       if (!connected) return;
       const { transport, capabilities } = connected;
       const result = await this.#session(transport, capabilities, state);
@@ -293,15 +369,15 @@ export class GrokProvider {
   }
 
   #stop(state) {
-    if (!state?.transport) return;
+    if (!state) return;
     state.stopping ??= (async () => {
       try {
-        if (state.prompting && !state.transport.closed) {
+        if (state.prompting && !state.transport?.closed) {
           state.transport.notify('session/cancel', { sessionId: state.sessionId });
           await Promise.race([state.prompt.catch(() => {}), delay(500)]);
         }
       } catch { /* Continue with owned-process cleanup. */ }
-      finally { await closeTransport(state.transport); }
+      finally { await this.#closeState(state); }
     })().catch(error => {
       state.stopping = null;
       throw error;

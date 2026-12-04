@@ -24,7 +24,7 @@
 
 <p align="center"><sub>macOS 13.5+ · Windows 10/11 x64 & ARM64 · GNU/Linux headless x64 & ARM64 · MIT open source · Commercial use permitted</sub></p>
 
-**Saplingagent · Kernel 1.0.2 · Contained kernel layout.** This development source restores project-local AI. The published [1.0.1 archive](https://github.com/extendmachine/Saplingagent/releases/tag/v1.0.1) also uses independent project login. See [project setup and local compilation](docs/project-launcher.html).
+**Saplingagent · Kernel 1.0.3 · Contained kernel layout.** Each project manages its own AI connections and can read credentials from an official local file. See [project setup and local compilation](docs/project-launcher.html).
 
 **Development branch: main.** This branch is the maintainer’s workspace for development and testing. Start shared changes here, validate them, then promote them to release when publication is requested.
 
@@ -54,7 +54,7 @@ Installation prepares Node and opens setup. Choosing a built-in engine prepares 
 For multiple projects, shared mode can also reuse verified public npm tarballs for recognized lockfiles. Each project keeps its own writable dependencies and processes, so stopping one project leaves the others running. For a deployed UI, set `"frontendMode": "static"` in `config/runtime.json` and choose **Restart app**. The gateway builds and serves the frontend without keeping a Vite process running. Use the default `development` mode for live edits.
 
 
-## Kernel 1.0.2
+## Kernel 1.0.3
 
 Install on macOS, Windows or headless GNU/Linux from the same Bash entry. At the platform prompt, press Enter to use the detected system or choose another installer. When detection fails, the default is Linux. Each installer prepares the matching CPU package.
 
@@ -62,7 +62,7 @@ Open **Settings → Configure AI** from the main page to launch or reuse the ind
 
 For an existing project, open **Configure AI**, update its local account, provider, model or MCP connection, then choose **Finish AI setup**. Only its idle Agent reloads. Its webpage, launcher and other services keep running. A missing or expired login leaves the application and settings available. Terminal fallback: `bash Saplingagent.sh configure --ai-only`. Plain `configure` opens full project setup.
 
-If this project previously used the shared account, sign in or choose a local AI scheme from its own settings. For multiple Codex projects, sign in from each project to avoid copying the same refresh token into independent runtimes.
+Choose a credential source in each project. Several projects can follow the same official file while keeping their own settings and AI processes.
 
 Startup, Restart backend and Restart app now reselect occupied internal ports, preserve the live public/control addresses and refresh frontend endpoint mappings when necessary. Existing running controllers need one full exit/reopen to load the new code; these changes do not require rebuilding the native launcher.
 
@@ -153,7 +153,7 @@ Project runtime bindings stay in `.runtime/`, installed dependencies in each mod
 - **Fetch models** is optional and performs a catalog GET only. If discovery is unavailable, enter the model ID manually. Use a model with streaming/tool-calling support for application development; saving a scheme does not validate compatibility or quota.
 - Keep multiple schemes and select **Use** to change the default. Choose **Save & build app**, wait for completion and then **Finish setup**. Open the generated native entry; **Stop app** stops owned application services. Closing a browser tab does not stop the service. If browser opening fails, use the loopback URL printed in the terminal.
 
-Scheme metadata stays in `local-secrets/ai-config/connections.json`, API keys in `local-secrets/api-keys/`, and Codex sign-in credentials in `local-secrets/codex/`. The credential ledger stores file references. The page keeps saved keys private. Leave the key blank to reuse it on the same provider origin. Changing the protocol, host or port requires a new key before fetching models or saving. No global credentials are imported. OpenCode's legacy native provider selector remains available as an explicit recovery command and stores its credentials in `local-secrets/opencode/`.
+Scheme metadata stays in `local-secrets/ai-config/connections.json`, API keys in `local-secrets/api-keys/`, and Codex sign-in credentials in `local-secrets/codex/`. The credential ledger stores file references. The page keeps saved keys private. Leave the key blank to reuse it on the same provider origin. Changing the protocol, host or port requires a new key before fetching models or saving. Linked credentials are read from their source when needed. OpenCode's legacy native provider selector remains available as an explicit recovery command and stores its credentials in `local-secrets/opencode/`.
 
 Startup uses the saved default scheme. **An OpenCode-only or custom Codex API scheme does not require ChatGPT login.** Finish AI setup to load available schemes. In an idle conversation, choose the desired AI/provider/model and Apply: its messages and draft stay in the same conversation, and the next Send hands history to the new AI. Native sessions remain engine-specific. See [AI configuration guide](docs/ai-configuration.html) and [configuration service contract](kernel/services/ai-config/CONTRACT.md).
 
@@ -187,17 +187,15 @@ The Git-free delivery workflow downloads the release snapshot without `.git`. In
 
 The chat page has a compact top-right **Settings** link to `/__saplingagent/runtime` for status, restart and stop; it opens a new tab to retain your chat and draft. It has no bottom kernel badge or embedded restart/kernel buttons. For updates, open `/__saplingagent/kernel` directly, then **Check for kernel update → Upgrade kernel & restart**. Review the verified release SHA, paths and conflicts, then accept the compatibility warning. A copied temporary progress process stops owned services, backs up/applies core, repairs its own dependencies and restarts the complete application at its actual selected port. App/chat pages, application-owned MCP, Skills, demos, business code, application dependency manifests, configuration, data and customer Git are retained. Restart app/backend remains available without an upgrade. Recovery is explicit; no automatic rollback. Direct control: `/__saplingagent/kernel`.
 
-This source declares **Kernel 1.0.2 / schema3 / layout1**, the single Saplingagent version. Release promotion is separate from main development; inspect the committed release metadata before downloading. The0.9.1/schema2 prototype requires a deliberate complete-tooling transition: download0.9.2 into a new folder, retain your original folder and reconcile your own app/data/config. Do not blindly overwrite credentials or regenerate an old baseline. Future compatible schema3 kernels upgrade from the web control. [Kernel management](docs/kernel-management.html) documents failures, retry and manual source recovery.
+This source declares **Kernel 1.0.3 / schema3 / layout1**, the single Saplingagent version. Release promotion is separate from main development; inspect the committed release metadata before downloading. The0.9.1/schema2 prototype requires a deliberate complete-tooling transition: download0.9.2 into a new folder, retain your original folder and reconcile your own app/data/config. Do not blindly overwrite credentials or regenerate an old baseline. Future compatible schema3 kernels upgrade from the web control. [Kernel management](docs/kernel-management.html) documents failures, retry and manual source recovery.
 
-## Import existing local credentials
+## Use an existing AI credential source
 
-Open **Configure AI → ChatGPT account**, then choose **Use local Codex login** or **Upload auth.json**. Local login uses an external `CODEX_HOME/auth.json` if configured. It uses `~/.codex/auth.json` (Windows: `%USERPROFILE%\.codex\auth.json`) when `CODEX_HOME` is absent or points to this project's saved login. The selected login is copied into this application’s `local-secrets/codex/auth.json` and activated. Keychain-only or desktop-only login may have no reusable file; use the existing official sign-in buttons in that case. An existing project account is preserved unless **Replace existing credentials** is explicitly selected. No global login/config is changed.
+In **Settings → Configure AI**, select an engine and choose **Follow the default file** or **Use another file** with its absolute path. Codex follows `~/.codex/auth.json`, Grok Build follows `~/.grok/auth.json`, and Claude API follows `~/.claude/settings.json`. On Windows, `~` is the current user's home. Claude accepts API-key settings for the selected provider origin. Subscription OAuth files and keychain-only logins require their separate supported sign-in or token methods.
 
-For Claude choose **Claude → API key**, enter your provider URL/model and use **Import local Claude API credentials** or **Upload API credential JSON**. The local action reads `ANTHROPIC_API_KEY` inherited from the launcher terminal, or the API env fields in local Claude `settings.json` (`CLAUDE_CONFIG_DIR` or `~/.claude`). JSON accepts `apiKey`, `ANTHROPIC_API_KEY` or `env.ANTHROPIC_API_KEY`, with optional `baseUrl`/`model`; nonblank form fields take precedence. Existing scheme keys require explicit replacement. Claude subscription OAuth files, OS keychain and executable credential helpers are not imported.
+Each application saves its own scheme and file reference. AI processes and conversations remain project-local. On a later request the project reads the current file. When a linked login expires, sign in again with the official provider. Saplingagent never renews the source credentials or writes to their original file. **Import a copy** remains available for an explicitly selected file. Supported copies are stored privately in this project and do not follow the file you selected. Use project-only Codex browser/device sign-in when a reusable login file is unavailable.
 
-For Grok Build, the local import reads `~/.grok/auth.json` (Windows: `%USERPROFILE%\.grok\auth.json`). Browse to a different file with **Upload auth.json**. The project keeps only the native access-token snapshot in `local-secrets/grok/auth.json`; the original credentials and the CLI's refresh token stay with Grok. When the current token expires, sign in with the official CLI and import it again. If another program has the same `grok` command name, use the official installation directly, for example `$HOME/.grok/bin/grok login` on macOS and Linux. Chat uses the installed CLI's official [Agent Client Protocol](https://docs.grok.com/build/cli/headless-scripting#acp), without switching to API-key billing. Access and usage limits depend on the Grok account.
-
-Files are limited to32KiB and sent only to the protected local configuration service. Secrets stay in ignored project files, never state responses or browser storage. Import validates local structure/storage, not token expiry, quota or successful model access. Save settings, build the app and finish setup; use Apply in an idle conversation when changing providers, or start a new conversation if preferred. See the [configuration guide](docs/ai-configuration.html) and [Claude official API authentication](https://code.claude.com/docs/en/agent-sdk/quickstart).
+For an existing app, select **Finish AI setup** to apply the scheme. A kernel-only update preserves the application-owned Agent. Codex credential links require a compatible application Agent. Existing project login and file upload remain available while the Agent is being updated. Saving configuration does not verify model access or quota. [AI configuration guide](docs/ai-configuration.html)
 
 ## Authentication and costs
 
@@ -424,9 +422,9 @@ Use the paperclip, drop files into AI chat or paste an image. Attachments stay i
 
 ## Release identity
 
-The installed **Kernel 1.0.2** is the only Saplingagent version, read from `kernel/manifest.json`. Setup, runtime/kernel management, Bash and packages use it. There is no separate product version. Missing/invalid metadata is unavailable. Legacy `config/release.json` and `releaseVersion` receipt names remain compatibility mirrors/aliases; they are not runtime authority.
+The installed **Kernel 1.0.3** is the only Saplingagent version, read from `kernel/manifest.json`. Setup, runtime/kernel management, Bash and packages use it. There is no separate product version. Missing/invalid metadata is unavailable. Legacy `config/release.json` and `releaseVersion` receipt names remain compatibility mirrors/aliases; they are not runtime authority.
 
-Downloadable source ZIPs record `kernelVersion` and the exact `sourceCommit` in `delivery.json`; `releaseVersion` remains an equal compatibility alias. For the current **1.0.2** revision, use the [latest release](https://github.com/extendmachine/Saplingagent/releases/latest) for pinned macOS, Linux and Windows source ZIPs and SHA-256 checksums, or the one-line installer for the current `release` branch. The immutable tag, release page and package receipts must identify the same checked source. Existing tags are preserved. See the [release checklist](docs/release-checklist.html). Source packages are not signed native installers; real-device/model acceptance is recorded separately.
+Downloadable source ZIPs record `kernelVersion` and the exact `sourceCommit` in `delivery.json`; `releaseVersion` remains an equal compatibility alias. For the current **1.0.3** revision, use the [latest release](https://github.com/extendmachine/Saplingagent/releases/latest) for pinned macOS, Linux and Windows source ZIPs and SHA-256 checksums, or the one-line installer for the current `release` branch. The immutable tag, release page and package receipts must identify the same checked source. Existing tags are preserved. See the [release checklist](docs/release-checklist.html). Source packages are not signed native installers; real-device/model acceptance is recorded separately.
 
 ### Kernel source boundary
 

@@ -2,7 +2,7 @@ import { engineDependency } from '../../contracts/engine-dependencies.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { claudeConnections, readConnections } from '../../contracts/ai-configuration.mjs';
+import { claudeConnections, readConnections, readCredential } from '../../contracts/ai-configuration.mjs';
 import { claudeBinary,terminateOwned } from '../../contracts/local-process.mjs';
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -127,11 +127,12 @@ export class ClaudeProvider {
   async execute(run, text, { images = [] } = {}) {
     if (!this.ready) await this.start();
     if (run.cancelRequested || this.closing) { this.onEvent(run, { type: 'done', status: 'interrupted' }); return; }
-    const profile = this.profiles?.find(item => item.providerId === run.session.providerId && item.model === run.session.modelId);
+    let profile = this.profiles?.find(item => item.providerId === run.session.providerId && item.model === run.session.modelId);
     if (!profile) throw new Error('The selected Claude Agent scheme or model is unavailable. Start a new conversation.');
     const state = {}; this.runs.set(run, state);
     let terminal, result = false, messageId, streamed = new Set();
     try {
+      if (profile.credentialSource) profile={...profile,apiKey:await readCredential(this.root,profile).catch(()=>{throw authFailure();})};
       const prompt = images.length ? (async function* () {
         yield { type: 'user', session_id: run.session.threadId || '', parent_tool_use_id: null, message: { role: 'user', content: [{ type: 'text', text }, ...images.map(image => ({ type: 'image', source: { type: 'base64', media_type: image.contentType, data: image.data } }))] } };
       })() : text;
@@ -160,9 +161,9 @@ export class ClaudeProvider {
       if (run.cancelRequested || this.closing) terminal = { type: 'done', status: 'interrupted' };
       else if (!result && !run.finished) throw new Error('Claude Agent ended without a completion result.');
     } catch (error) {
-      terminal = run.cancelRequested || this.closing ? { type: 'done', status: 'interrupted' } : { type: 'error', error:safeError(error,this.profiles) };
+      terminal = run.cancelRequested || this.closing ? { type: 'done', status: 'interrupted' } : { type: 'error', error:safeError(error,[profile]) };
     } finally {
-      try { await this.dispose(state); } catch (error) { terminal = { type: 'error', error:safeError(error,this.profiles) }; }
+      try { await this.dispose(state); } catch (error) { terminal = { type: 'error', error:safeError(error,[profile]) }; }
       this.runs.delete(run);
       if (terminal && !run.finished) this.onEvent(run, run.cancelRequested ? { type: 'done', status: 'interrupted' } : terminal);
     }

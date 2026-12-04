@@ -189,3 +189,12 @@ Users directly provide real credentials for the current project, which is regard
 5. Do not create a new `selfdata.json`; when old files are found, record the migration plan first, and do not directly display or submit the contents.
 6. Although public keys and platform certificates are not the same as private keys, they must record the official source according to `rules/15-official-links-and-source-traceability.md`.
 7. When initializing a new project, check the `local-secrets/notes/project-secrets.json` copied from the whole package and fill it in directly; only rebuild it according to this rule when the file is missing. If there are no credentials to be managed, you can keep an empty list, but you can't delete the Git ignore rule of the directory.
+
+
+## Read-only provider account source (2026-12-04)
+
+A project may keep a reference to an official or explicitly selected local
+provider credential file. The project may read its eligible fields for the
+selected provider. Keep the original file and refresh credentials under the
+provider's ownership. Keep account selections, authorization state and process
+ownership per project. Explicit uploads follow project-local secret storage.
