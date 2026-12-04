@@ -7,7 +7,6 @@ import { spawn } from 'node:child_process';
 import { ConfigurationStore,failure } from './store.mjs';
 import { AccountSetup } from './auth.mjs';
 import { CredentialImport } from './credentials.mjs';
-import { SharedAIConfiguration, sharedAIAvailable, sharedDefaultReady } from './shared.mjs';
 import { grokAccountId, requireGrokApp } from '../../contracts/grok-auth.mjs';
 import { ProjectLauncher, prepareSetupUI } from '../../launcher/public.mjs';
 import { readMcpAccess, saveMcpAccess, getMcpAccess } from '../../contracts/mcp-access.mjs';
@@ -16,15 +15,11 @@ import {normalizeLanguage, formatMessage, describeError} from '../../localizatio
 import {setupMessages} from '../../localization/setup-messages.mjs';
 import {wantsConfigurationErrorPage,renderConfigurationError} from './error-page.mjs';
 const defaultRoot=fileURLToPath(new URL('../../../',import.meta.url));
-export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRoot,assets=path.join(root,'kernel/.cache/setup'),language,authOptions={},importOptions={},onClose,token:providedToken,projectController,onProjectRename,instanceId,beforeClose,configurationMode,sharedAIOptions={}}={}){
+export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRoot,assets=path.join(root,'kernel/.cache/setup'),language,authOptions={},importOptions={},onClose,token:providedToken,projectController,onProjectRename,instanceId,beforeClose,configurationMode}={}){
   root=path.resolve(root);
   const mode=configurationMode??projectController?.configurationMode??'setup',aiOnly=mode==='ai';
   if(!['setup','ai'].includes(mode)||projectController?.configurationMode&&projectController.configurationMode!==mode||aiOnly&&(!projectController||typeof projectController.prepareAIChange!=='function'||typeof projectController.prepareAIFinish!=='function'))throw failure('CONFIGURATION_MODE_CONFLICT','Reopen the matching configuration entry for this project.',409);
   let store=new ConfigurationStore(root),auth=new AccountSetup(root,store,authOptions),imports=new CredentialImport(store,importOptions);const token=providedToken||randomBytes(32).toString('hex');let closing=false,shutdown,directoryOperation=false,finalizing=false,activeAIRequests=0;const project=projectController||new ProjectLauncher(root);
-  const sharedAI=new SharedAIConfiguration(sharedAIOptions.open);
-  const sharedRoutes=new Map([['discover','discover'],['api','saveApi'],['default','setDefault'],['use',null],['login','startCodexLogin'],['login/cancel','cancelCodexLogin']]);
-  const sharedAvailable=async()=>Boolean((sharedAIOptions.open||process.env.SAPLING_SHARED_AI!=='0')&&await sharedAIAvailable(root));
-  const requireSharedAI=async()=>{if(!await sharedAvailable())throw failure('SHARED_AI_APP_UNSUPPORTED','Update the application to enable shared accounts.',409);};
   const preferredLanguage=req=>normalizeLanguage(language ?? String(req.headers['accept-language']||'').split(',').map(part=>part.trim().split(';')[0]).find(tag=>/^(en|zh)(?:-|$)/i.test(tag)));
   const currentLanguage=req=>readLanguage(root,preferredLanguage(req));
   const languageState=async req=>({language:await currentLanguage(req),supported:['en','zh']});
@@ -37,14 +32,8 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
   const pendingLogin=()=>['starting','pending','completing'].includes(auth.login.phase);
   const settingsSaved=async()=>{const state=await project.state();return state.settingsSaved===true;};
   const mcpSummary=async()=>{const {revision,enabled,externalOnly,available}=await getMcpAccess(root);return {revision,enabled,externalOnly,available};};
-  const configurationState=async(state)=>({...state,configurationMode:mode,login:auth.snapshot(),mcp:await mcpSummary(),sharedAIAvailable:await sharedAvailable()});
-  const accessConfigured=async()=>{
-    const state=await store.state();
-    if(state.activeId&&(state.activeId!==grokAccountId||state.grok.available&&state.grok.ready))return true;
-    const mcp=await readMcpAccess(root);
-    if(mcp.enabled&&mcp.externalOnly)return true;
-    return !state.activeId && await sharedAvailable() && sharedDefaultReady(await sharedAI.accounts());
-  };
+  const configurationState=async(state)=>({...state,configurationMode:mode,login:auth.snapshot(),mcp:await mcpSummary()});
+  const accessConfigured=async()=>{const state=await store.state();if(state.activeId&&(state.activeId!==grokAccountId||state.grok.available&&state.grok.ready))return true;const mcp=await readMcpAccess(root);return mcp.enabled&&mcp.externalOnly;};
   const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"};
   const send=(res,status,body)=>{res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(body));};
   const server=http.createServer(async(req,res)=>{
@@ -65,11 +54,6 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
         if(req.method==='GET'&&url.pathname==='/api/config/state')return send(res,200,await configurationState(await store.state()));
         if(req.method==='GET'&&url.pathname==='/api/config/mcp')return send(res,200,await getMcpAccess(root));
         if(req.method==='GET'&&url.pathname==='/api/config/project')return send(res,200,await projectState());
-        if(req.method==='GET'&&['/api/config/shared-ai','/api/config/shared-ai/login'].includes(url.pathname)){
-          if(directoryOperation)throw failure('PROJECT_BUSY','Wait for project directory confirmation to finish.',409);
-          await requireSharedAI();
-          return send(res,200,url.pathname.endsWith('/login')?{login:await sharedAI.login()}:await sharedAI.accounts());
-        }
         if(req.method!=='POST')throw failure('NOT_FOUND','Configuration endpoint not found.',404);
         if(req.headers.origin!==origin||!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))throw failure('CROSS_SITE','Use the local configuration page to make changes.',403);
         let size=0,parts=[];for await(const chunk of req){size+=chunk.length;if(size>(['/api/config/project/save','/api/config/project/prepare'].includes(url.pathname)?2*1024*1024:65536))throw failure('BODY_TOO_LARGE','Configuration request is too large.',413);parts.push(chunk);}
@@ -82,7 +66,7 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
         if((['/api/config/profiles','/api/config/activate','/api/config/credentials/import','/api/config/mcp'].includes(url.pathname)||aiOnly&&url.pathname==='/api/config/models')&&pendingLogin())throw failure('LOGIN_BUSY','Finish or cancel the current sign-in before changing schemes.',409);
         if(['/api/config/profiles','/api/config/activate','/api/config/login','/api/config/close','/api/config/mcp'].includes(url.pathname)&&imports.busy)throw failure('IMPORT_BUSY','Wait for credential import to finish.',409);
         if(url.pathname.startsWith('/api/config/project/')){
-          if(pendingLogin()||imports.busy||await sharedAI.pending())throw failure('LOGIN_BUSY','Finish account configuration before project operations.',409);
+          if(pendingLogin()||imports.busy)throw failure('LOGIN_BUSY','Finish account configuration before project operations.',409);
           const route=url.pathname.slice('/api/config/project/'.length);
           if(route==='rename')throw failure('PROJECT_FINALIZATION_REQUIRED',project.configurationHost==='external'?'Save project settings, then choose Save & build app to apply the folder name.':'Save project settings, then choose Save settings & restart. The live configuration process cannot rename its own folder.',409);
           if(['save','prepare','finalize'].includes(route)){
@@ -126,33 +110,12 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
           try{await writeLanguage(root,body.language);return send(res,200,await languageState(req));}
           finally{requestFinished();}
         }
-        if(url.pathname.startsWith('/api/config/shared-ai/')){
-          const route=url.pathname.slice('/api/config/shared-ai/'.length);
-          if(!sharedRoutes.has(route))throw failure('NOT_FOUND','Shared AI configuration endpoint not found.',404);
-          await requireSharedAI();
-          if(activeAIRequests||imports.busy||pendingLogin())throw failure('CONFIG_BUSY','Wait for the current AI configuration request to finish.',409);
-          activeAIRequests++;activeAIAction='shared-ai';
-          try{
-            if(!aiOnly&&!await settingsSaved())throw failure('PROJECT_SETTINGS_REQUIRED','Save project settings before configuring AI.',409);
-            if(route!=='login/cancel'&&await sharedAI.pending())throw failure('LOGIN_BUSY','Finish or cancel shared sign-in first.',409);
-            if(route==='use'&&!sharedDefaultReady(await sharedAI.accounts()))throw failure('SHARED_RECONNECT_REQUIRED','Choose a usable shared default first.',409);
-            if(aiOnly&&route!=='login/cancel'){await project.prepareAIChange();ensureOpen();}
-            if(route==='use'){
-              if(!aiOnly)await project.invalidateSetup();
-              return send(res,200,await configurationState(await store.useSharedDefault(body)));
-            }
-            const method=sharedRoutes.get(route);
-            if(route==='login'||route==='login/cancel')return send(res,200,{login:await sharedAI.login(method,body)});
-            return send(res,200,await sharedAI.accounts(method,body));
-          }finally{requestFinished();}
-        }
         const aiRoute=url.pathname.slice('/api/config/'.length);
         if(aiRoutes.has(aiRoute)){
           if(aiOnly&&activeAIRequests)throw failure('CONFIG_BUSY','Wait for the current AI configuration request to finish.',409);
           activeAIRequests++;activeAIAction=aiRoute;
           try{
             if(!aiOnly&&!await settingsSaved())throw failure('PROJECT_SETTINGS_REQUIRED','Save project settings before configuring AI.',409);
-            if(await sharedAI.pending())throw failure('LOGIN_BUSY','Finish or cancel shared sign-in before changing schemes.',409);
             if(project.busy)throw failure('PROJECT_BUSY','Wait for the project operation before changing configuration.',409);
             if(aiRoute==='credentials/import'&&body.engine==='grok'||aiRoute==='activate'&&body.id===grokAccountId)await requireGrokApp(root);
             if(aiOnly){if(aiRoute!=='models')await project.prepareAIChange();ensureOpen();}
@@ -166,7 +129,7 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
           }finally{requestFinished();}
         }
         if(url.pathname==='/api/config/login/cancel'){if(aiOnly&&activeAIRequests&&!(activeAIAction==='login'&&pendingLogin()))throw failure('CONFIG_BUSY','Wait for the current AI configuration request to finish.',409);activeAIRequests++;try{return send(res,200,{login:await auth.cancel()});}finally{requestFinished();}}
-        if(url.pathname==='/api/config/close'&&(project.busy||activeAIRequests||await sharedAI.pending()))throw failure('PROJECT_BUSY','Wait for project and AI configuration operations before closing setup.',409);
+        if(url.pathname==='/api/config/close'&&(project.busy||activeAIRequests))throw failure('PROJECT_BUSY','Wait for project and AI configuration operations before closing setup.',409);
         if(url.pathname==='/api/config/close'){closing=true;try{await auth.close();await prepareClose();}catch(error){closing=false;throw error;}send(res,200,{closed:true,...(project.configurationHost==='external'?{handoff:true}:{})});setImmediate(()=>void server.shutdown());return;}
         throw failure('NOT_FOUND','Configuration endpoint not found.',404);
       }
@@ -209,7 +172,7 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
   const prepareClose=()=>closePreparation||(closePreparation=Promise.resolve().then(async()=>{if(aiOnly)await project.prepareAIFinish();await beforeClose?.();}).catch(error=>{closePreparation=null;throw error;}));
   server.relocate=async current=>{await auth.close();root=path.resolve(current);store=new ConfigurationStore(root);auth=new AccountSetup(root,store,authOptions);imports=new CredentialImport(store,importOptions);server.configStore=store;server.accountSetup=auth;await onProjectRename?.();};
   server.requestTimeout=90000;server.headersTimeout=10000;
-  server.shutdown=()=>shutdown||=(async()=>{closing=true;if(aiOnly)await requestsIdle();else if(!finalizing)await project.cancel();await auth.close();await prepareClose();await sharedAI.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await onClose?.();})().catch(error=>{shutdown=null;closing=false;throw error;});
+  server.shutdown=()=>shutdown||=(async()=>{closing=true;if(aiOnly)await requestsIdle();else if(!finalizing)await project.cancel();await auth.close();await prepareClose();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));await onClose?.();})().catch(error=>{shutdown=null;closing=false;throw error;});
   server.configStore=store;server.accountSetup=auth;server.projectLauncher=project;
   return server;
 }

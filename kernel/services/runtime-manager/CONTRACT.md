@@ -49,7 +49,7 @@ stop the page stops polling and tells the user to reopen the native app to start
 The operating-system launcher owns one persistent runtime manager. `frontPort` (5173) is its same-origin streaming HTTP/WebSocket gateway; Vite runs on `vitePort` (5174). `runtimeManagerPort` (4314) also exposes loopback control. The gateway survives frontend and backend restarts. No arbitrary commands, paths or PIDs are accepted through HTTP; project-owned startup metadata is read from disk.
 
 - GET `/api/runtime/status`: instanceId, generation, phase, busy, canRestart, jobId, scope, services [{name,pid,running}], error {code,message,service?}.
-- POST `/api/runtime/restart`: optional JSON `{scope: "all" | "backend"}`; defaults to all. 202 returns jobId/status. Concurrent requests share one job. All stops/relaunches frontend and all owned backends; backend preserves a running frontend only while its endpoint mappings remain unchanged; otherwise it expands to all within the same job. Generation advances only after selected components, authenticated Agent and MCP are ready.
+- POST `/api/runtime/restart`: optional JSON `{scope: "all" | "backend"}`; defaults to all. 202 returns jobId/status. Concurrent requests share one job. All stops/relaunches frontend and all owned backends; backend preserves a running frontend only while its endpoint mappings remain unchanged; otherwise it expands to all within the same job. Generation advances when the selected frontend and backend services are healthy.
 - GET `/__saplingagent/runtime`: persistent English project-status/recovery page with status, restart choices, confirmed stop, logs-folder action and Open app. It works even if a selected older UI has no restart button or Vite fails. Non-control `/api/*` streams to Agent; other HTTP/WebSocket traffic goes to internal Vite without buffering SSE.
 - Internal POST `/internal/runtime/prepare` and `/internal/runtime/release`: existing Bearer token required on each backend. Prepare atomically refuses active writes, AI, Git operations or unsaved sessions; prepared services reject new mutations with 503. Shared gate is `kernel/contracts/runtime-drain.mjs`.
 
@@ -103,9 +103,9 @@ Kernel control routes and payloads are defined in kernel/CONTRACT.md v3. Gateway
 
 GET /api/runtime/status additionally returns applicationRoot (canonical absolute root). Discovery records also contain root; root/instanceId matching prevents another copied application's metadata from claiming ownership. Authenticated POST /api/runtime/stop drains work through prepareMaintenance then invokes the owned launcher shutdown callback, returning202; busy work returns409. The independent management page uses the control port and service token; it never kills by port/name. Cold-start internal bind collisions retry allocation at most8 times while retaining bound public/control listeners and stopping only previously owned children. Existing restart address stability remains; non-port failures are reported rather than retried indefinitely.
 
-## External AI / MCP readiness (2026-10-21)
+## Application and AI readiness
 
-Runtime status adds `aiConnection: builtin | external-mcp`. The latter is derived only from saved `config/mcp-access.json` with both enabled and externalOnly true. In that mode the Agent HTTP service and all app services still start, but Agent readiness uses its ordinary /health endpoint rather than requiring a model login and application MCP initialization. Built-in mode retains its existing authenticated readiness. Malformed MCP settings fail with INVALID_MCP_CONFIG before replacing existing service processes. A settings change takes effect on restart. Embedded chat still requires a configured provider; external MCP conversations run in the user's external client.
+Runtime status reports `aiConnection: builtin | external-mcp`. The latter is derived only from saved `config/mcp-access.json` with both enabled and externalOnly true. Both modes use the Agent HTTP service's `GET /health` process readiness for app startup and restart. The app and its settings can open with an absent, expired or temporarily unavailable model login. `GET /api/status` continues to report built-in chat, authentication and MCP readiness separately. Embedded chat requires a usable provider. External MCP conversations run in the user's external client. Malformed MCP settings fail with INVALID_MCP_CONFIG before replacing existing service processes.
 
 External stdio MCP processes are owned by their AI clients and remain independent of Restart app and Dock Quit. Kernel maintenance rejects active MCP connections before its handoff; it never terminates the external client host.
 
@@ -213,3 +213,22 @@ and retains the old one for already streaming requests. Shutdown retires the
 snapshot and a later build reaps abandoned snapshots from dead owners.
 The application owns its normal build output and custom build command.
 The kernel defines no new service, process-sharing or credential boundary.
+
+
+## Project-local AI configuration
+
+The token-authenticated configuration capsule uses POST
+`/api/runtime/ai-config/prepare` and `/api/runtime/ai-config/release`.
+Both expect the runtime `instanceId` and capsule `ownerPid`. Prepare
+verifies the local and sibling AI-only session receipts and the live owner.
+It drains and stops only the owned Agent after active requests finish or
+are stopped by the user. A busy Agent returns 409 before any settings change.
+The matching owner releases the hold after saving and closing any native
+login jobs. The manager starts only the Agent on its existing port and
+returns `{instanceId,prepared:false}`; prepare returns `prepared:true`.
+Application URL, generation, other child PIDs and conversation data stay
+available. While the Agent is paused, its gateway returns `AI_CONFIGURING`.
+Restart and controlled shutdown of that runtime wait for the hold to end.
+If the capsule process exits, the manager resumes its own Agent. If the
+Agent cannot resume (for example, a foreign service claimed its port), the
+rest of the project stays running and runtime status reports the failure.

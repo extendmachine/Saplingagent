@@ -151,10 +151,6 @@ export class ConfigurationStore {
       await this.saveProfile(data,ledger,changes,{...draft,label:draft.label?.trim()||'Claude API',baseUrl:draft.baseUrl?.trim()||credential.baseUrl||'https://api.anthropic.com/v1',model:draft.model?.trim()||credential.model,engine:'claude',kind:'api',protocol:'anthropic',apiKey:credential.apiKey,noAuth:false,activate:true});
     },input.revision);
   }
-  async useSharedDefault(input) {
-    if (!Number.isSafeInteger(input.revision) || input.revision < 0) throw failure('INVALID_CONFIG','Refresh the saved project scheme before changing its default.');
-    return this.write(data => { data.activeId = null; }, input.revision);
-  }
   async activate(input) {
     return this.write(async data=>{
       const profile=data.profiles.find(p=>p.id===input.id);

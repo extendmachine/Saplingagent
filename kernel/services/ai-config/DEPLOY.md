@@ -5,7 +5,7 @@
 Install the official Grok Build CLI and sign in with your own account. In AI
 settings open Grok and choose **Use local Grok login** to import
 `~/.grok/auth.json`, or use **Upload auth.json** to select your authorized copy.
-Finish setup or choose **Finish & restart**, then select Grok in chat. Usage
+Finish setup or choose **Finish AI setup**, then select Grok in chat. Usage
 follows the Grok account and its available limits. Importing checks the local
 file, and actual model access depends on that account and the service.
 
@@ -123,9 +123,9 @@ and launcher owners; this service reads the final actual project preference agai
 
 ## Reconfigure AI without repeating project setup (TASK-20261029-013)
 
-An existing app's Configure AI entry opens the external capsule in `ai` mode. Change or add an endpoint, import an explicitly chosen credential file, sign in again, select a scheme or adjust external MCP access; no project name/icon/folder or launcher export step is required. The first actual AI change pauses the verified owned runtime before replacing configuration or opening account login, so an old engine cannot continue using rotating credentials. Viewing settings, changing UI language or fetching a custom endpoint's model catalog does not pause it.
+An existing app’s Configure AI entry opens the external capsule in `ai` mode. Change or add an endpoint, import an explicitly chosen credential file, sign in again, select a scheme or adjust external MCP access. The first AI change pauses only the current project's Agent. This keeps its former engine from writing rotating credentials while settings are being changed. Viewing settings, changing UI language or fetching a model catalog leaves the Agent running.
 
-Finish AI settings closes owned account operations, completes the lifecycle handback and cleanup, then resumes according to the capsule's recorded intent. Wait for the returned application state before testing the new connection; saved configuration alone does not validate a model request. A busy project or failed owned-process stop leaves credentials unchanged and displays a retryable error. Failed finish retains the capsule for inspection/retry. Install/full project setup remains `setup` mode with its original identity/compile flow.
+**Finish AI setup** closes account operations, reloads the paused Agent and hands off capsule cleanup. Return to the open app to test the saved connection. Active AI work or an unconfirmed Agent stop leaves credentials unchanged and shows a retryable error. Failed Finish retains the capsule and saved changes. Full installation still uses its own identity and compilation workflow.
 
 Verification: isolated HTTP tests cover mode snapshots, saved/activated/imported profiles, repeat synthetic login, all forged project mutations, preparation failure/concurrency, shutdown draining, read-only catalogs, failed-finish retry and legacy setup. They use local synthetic credentials/processes and do not test actual remote authentication or native Windows behavior. No new dependency or persistent service is introduced.
 
@@ -143,13 +143,3 @@ receipts in place when retrying. A leftover guard for an already retired
 legacy ID does not prevent a new save. The private transaction journal may
 contain credentials and belongs inside the project, excluded from reports and
 source packages.
-
-## Shared AI on this computer
-
-Open **Shared AI**, then authorize ChatGPT, discover eligible local accounts,
-or add the API endpoint and key once. Select the computer default in this tab.
-Fresh compatible projects can use it automatically. If an existing project
-has an active project-owned scheme, choose **Use the shared default in this
-project** to switch it without deleting its own saved profiles.
-A usable default satisfies full setup's AI readiness; complete the usual
-build and finish. In AI-only mode use **Finish & restart** after changes.

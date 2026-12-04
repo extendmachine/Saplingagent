@@ -4,7 +4,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import net from 'node:net';
 import http from 'node:http';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
+import { saveSession } from '../../../configuration/session.mjs';
 import { promisify } from 'node:util';
 import { createGateway } from '../gateway.mjs';
 const exec = promisify(execFile);
@@ -32,7 +35,8 @@ if(req.url==='/events'){res.writeHead(200,{'Content-Type':'text/event-stream'});
 if(req.url==='/internal/runtime/prepare' && version==='legacy'){status=404;body={error:{code:'NOT_FOUND'}}}
 else if(req.url==='/internal/runtime/prepare'){try{await fs.access(name+'.busy');status=409;body={error:{code:'RUNTIME_BUSY'}}}catch{prepared=true;body={prepared:true}}}
 if(req.url==='/internal/runtime/release'){prepared=false;body={prepared:false}}
-if(req.url==='/api/status'){try{await fs.access('agent.not-ready');body.ready=false}catch{}}
+if(req.url==='/api/status'){try{await fs.access('agent.auth-expired');body={...body,ready:false,authenticated:false,errorCode:'AUTH_REQUIRED'}}catch{}}
+if(req.url==='/health'){try{await fs.access(name+'.unhealthy');body.ready=false}catch{}}
 if(req.url==='/mutate' && prepared){status=503;body={error:{code:'RUNTIME_RESTARTING'}}}
 res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(body));});
 try{await fs.access(name+'.fail'); process.exit(2)}catch{}
@@ -43,7 +47,7 @@ process.on('SIGTERM',()=>{server.close(()=>process.exit(0));server.closeAllConne
   await fs.writeFile(path.join(root,'fixture.mjs'),code);
   const names = [['workspace','workspacePort'],['builder','builderPort'],['pdf-editor','pdfEditorPort'],['agent','agentPort']];
   const definitions=names.map(([name,portKey])=>({name,portKey,file:'fixture.mjs',env:{FIXTURE_NAME:name,FIXTURE_PORT:String(config[portKey])}}));
-  const manager=new RuntimeManager({root,token:'fixture-token',definitions,frontDefinition:{name:'front',portKey:options.gateway?'vitePort':'frontPort',file:'fixture.mjs',env:{FIXTURE_NAME:'front',FIXTURE_FRONT_KEY:options.gateway?'SEED_VITE_PORT':'SEED_FRONT_PORT'}},healthTimeout:1000,agentTimeout:300,stopTimeout:300,output:false,...options});
+  const manager=new RuntimeManager({root,token:'fixture-token',definitions,frontDefinition:{name:'front',portKey:options.gateway?'vitePort':'frontPort',file:'fixture.mjs',env:{FIXTURE_NAME:'front',FIXTURE_FRONT_KEY:options.gateway?'SEED_VITE_PORT':'SEED_FRONT_PORT'}},healthTimeout:1000,stopTimeout:300,output:false,...options});
   const server=createManagerServer({manager,token:'fixture-token',frontPort:config.frontPort,managerPort:config.runtimeManagerPort,onMaintenance:options.onMaintenance,openLogs:options.openLogs});
   await new Promise(r=>server.listen(config.runtimeManagerPort,'127.0.0.1',r));
   let gateway; if(options.gateway) {gateway=createGateway({manager,token:'fixture-token',frontPort:config.frontPort,managerPort:config.runtimeManagerPort,onMaintenance:options.onMaintenance,openLogs:options.openLogs});await new Promise(r=>gateway.listen(config.frontPort,'127.0.0.1',r))}
@@ -86,8 +90,30 @@ test('allocated ports stay fixed; changed public preferences retain the live ori
  const agentPort=await port();await fs.writeFile(path.join(root,'config/runtime.json'),JSON.stringify({...config,agentPort}));
  assert.equal((await manager.loadConfig()).agentPort,agentPort);
 });
-test('Agent readiness is required; failed readiness preserves recovery controls and retry succeeds',async t=>{
- const {root,manager}=await fixture(t);await fs.writeFile(path.join(root,'agent.not-ready'),'not-ready');manager.restart();await manager.operation;assert.equal(manager.phase,'failed');assert.equal(manager.error.code,'SERVICE_NOT_READY');assert.equal(manager.generation,1);await fs.unlink(path.join(root,'agent.not-ready'));manager.restart();await manager.operation;assert.equal(manager.generation,2);
+test('an unhealthy Agent HTTP service preserves recovery controls and retry succeeds',async t=>{
+ const {root,manager}=await fixture(t);
+ const unhealthy=path.join(root,'agent.unhealthy');
+ await fs.writeFile(unhealthy,'unhealthy');manager.restart();await manager.operation;
+ assert.equal(manager.phase,'failed');assert.equal(manager.error.code,'SERVICE_NOT_READY');assert.equal(manager.generation,1);
+ await fs.unlink(unhealthy);manager.restart();await manager.operation;
+ assert.equal(manager.phase,'ready');assert.equal(manager.generation,2);
+});
+test('expired built-in AI authentication leaves app services ready on cold start and restart', async t=>{
+ const {config,manager}=await fixture(t,{gateway:true,beforeStart:manager=>fs.writeFile(path.join(manager.root,'agent.auth-expired'),'expired')});
+ const address=`http://127.0.0.1:${config.frontPort}`;
+ const assertReady=async()=>{
+   assert.equal(manager.phase,'ready');
+   assert.equal(manager.state().aiConnection,'builtin');
+   assert.equal(manager.state().services.find(s=>s.name==='workspace').running,true);
+   assert.equal((await fetch(address+'/')).status,200);
+   const status=await (await fetch(address+'/api/status')).json();
+   assert.equal(status.ready,false);
+   assert.equal(status.authenticated,false);
+   assert.equal(status.errorCode,'AUTH_REQUIRED');
+ };
+ await assertReady();assert.equal(manager.generation,1);
+ manager.restart();await manager.operation;
+ await assertReady();assert.equal(manager.generation,2);
 });
 test('restart HTTP rejects cross-site and unauthenticated scripts, keeps token private and closes owned processes',async t=>{
  const {manager,request,config}=await fixture(t);assert.equal((await request('/api/runtime/restart',{},'POST')).status,401);assert.equal((await request('/api/runtime/restart',{Origin:'https://example.invalid'},'POST')).status,403);assert.equal(await new Promise((resolve,reject)=>{const req=http.request({host:'127.0.0.1',port:config.runtimeManagerPort,path:'/api/runtime/restart',method:'POST',headers:{Host:'evil.invalid'}},res=>{res.resume();resolve(res.statusCode)});req.on('error',reject);req.end()}),403);
@@ -410,16 +436,13 @@ test('new controls enforce instance-only input, local auth and fixed logs destin
 
 test('external-only MCP mode starts healthy services without built-in model authentication', async t=>{
  const {root,manager}=await fixture(t);
- await fs.writeFile(path.join(root,'agent.not-ready'),'no model account');
- manager.restart();await manager.operation;assert.equal(manager.phase,'failed');
+ await fs.writeFile(path.join(root,'agent.auth-expired'),'no model account');
  await fs.writeFile(path.join(root,'config/mcp-access.json'),JSON.stringify({schemaVersion:1,revision:1,enabled:true,externalOnly:true}));
  manager.restart();await manager.operation;assert.equal(manager.phase,'ready');assert.equal(manager.state().aiConnection,'external-mcp');
  assert.equal(manager.state().services.find(s=>s.name==='agent').running,true);
- await fs.writeFile(path.join(root,'config/mcp-access.json'),JSON.stringify({schemaVersion:1,revision:2,enabled:true,externalOnly:false}));
- manager.restart();await manager.operation;assert.equal(manager.phase,'failed');
 });
 
-test('invalid MCP settings preserve current services and do not silently skip model readiness', async t=>{
+test('invalid MCP settings block restart and preserve current services', async t=>{
  const {root,manager}=await fixture(t);const before=manager.state();
  await fs.writeFile(path.join(root,'config/mcp-access.json'),'{bad');
  manager.restart();await manager.operation;assert.equal(manager.phase,'failed');assert.equal(manager.error.code,'INVALID_MCP_CONFIG');
@@ -607,4 +630,72 @@ test('a fresh static mode workspace with no publishable build retains recovery c
   manager.restart(); await manager.operation;
   assert.equal(manager.phase,'ready', JSON.stringify(manager.error));
   assert.equal(await (await get('/')).text(),'now ready');
+});
+
+async function aiSession(t, root, pid = process.pid) {
+  const directory = await fs.mkdtemp(path.join(path.dirname(root),'sapling-config-'));
+  t.after(() => fs.rm(directory, {recursive:true,force:true}));
+  await saveSession({root,directory,id:randomUUID(),nonce:'a'.repeat(64),projectId:null,pid,configurationMode:'ai'});
+}
+
+test('AI configuration refuses active work, then replaces only the Agent across two live projects', async t => {
+  const first = await fixture(t, {gateway:true});
+  const second = await fixture(t, {gateway:true});
+  const {root,manager,request,config} = first;
+  const workspaceBefore = manager.state().services.filter(service => service.name !== 'agent');
+  const siblingBefore = second.manager.state();
+  const before = manager.state();
+  const headers = {Authorization:'Bearer fixture-token'};
+  const input = {instanceId:manager.instanceId,ownerPid:process.pid};
+  const prepare = '/api/runtime/ai-config/prepare', release = '/api/runtime/ai-config/release';
+  const base = `http://127.0.0.1:${config.frontPort}`;
+  await aiSession(t, root);
+
+  assert.equal((await request(prepare, {Origin:base}, 'POST',input)).status,401);
+  assert.equal((await request(prepare, headers, 'POST',{...input,instanceId:second.manager.instanceId})).status,409);
+  assert.equal((await second.request(prepare,headers,'POST',{...input,instanceId:second.manager.instanceId})).status,409);
+  await fs.writeFile(path.join(root,'agent.busy'),'busy fixture');
+  assert.equal((await request(prepare,headers,'POST',input)).status,409);
+  assert.deepEqual(manager.state().services,before.services);
+  await fs.unlink(path.join(root,'agent.busy'));
+
+  assert.deepEqual(await (await request(prepare,headers,'POST',input)).json(),{instanceId:input.instanceId,prepared:true});
+  assert.equal((await request(prepare,headers,'POST',input)).status,200);
+  assert.equal(manager.children.has('agent'),false);
+  assert.equal((await fetch(base)).status,200);
+  assert.equal((await (await fetch(base+'/api/status')).json()).error.code,'AI_CONFIGURING');
+  assert.equal((await request('/api/runtime/restart',headers,'POST',{instanceId:input.instanceId})).status,409);
+  assert.equal((await request(release,headers,'POST',{...input,ownerPid:process.pid+1})).status,409);
+  assert.deepEqual(manager.state().services,workspaceBefore);
+  assert.deepEqual(second.manager.state(),siblingBefore);
+
+  const result = await request(release,headers,'POST',input);
+  assert.equal(result.status,200,JSON.stringify(manager.state().error));
+  assert.deepEqual(await result.json(),{instanceId:input.instanceId,prepared:false});
+  assert.equal((await request(release,headers,'POST',input)).status,200);
+  assert.equal((await fetch(base+'/api/status')).status,200);
+  const after = manager.state();
+  assert.notEqual(after.services.find(service => service.name === 'agent').pid,before.services.find(service => service.name === 'agent').pid);
+  assert.deepEqual(after.services.filter(service => service.name !== 'agent'),workspaceBefore);
+  assert.deepEqual(after.ports,before.ports);
+  assert.equal(after.generation,before.generation);
+  assert.deepEqual(second.manager.state(),siblingBefore);
+});
+
+test('an exited configuration capsule releases its own Agent without restarting the application', async t => {
+  const {root,manager,request,config} = await fixture(t,{gateway:true});
+  const child = spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});
+  const exit = once(child,'exit');
+  t.after(async () => { if (child.exitCode === null && child.signalCode === null) child.kill(); await exit; });
+  if (!child.pid) await once(child,'spawn');
+  const input = {instanceId:manager.instanceId,ownerPid:child.pid};
+  await aiSession(t,root,child.pid);
+  const before = manager.state();
+  assert.equal((await request('/api/runtime/ai-config/prepare',{Authorization:'Bearer fixture-token'},'POST',input)).status,200);
+  child.kill();
+  await exit;
+  await until(() => !manager.state().aiConfiguring && manager.upstreamReady('agent'));
+  assert.equal((await fetch(`http://127.0.0.1:${config.frontPort}/api/status`)).status,200);
+  assert.equal(manager.generation,before.generation);
+  assert.deepEqual(manager.state().services.filter(service => service.name !== 'agent'),before.services.filter(service => service.name !== 'agent'));
 });

@@ -44,12 +44,6 @@ The setup React source is `kernel/ui/setup/`; its generated assets are
 commands in `kernel/scripts/`. `kernel/config/` contains device defaults; customer
 configuration remains under root `config/` and credentials under `local-secrets/`.
 
-Same-user shared AI authorizations live in the private per-user
-Saplingagent `local-secrets/`. A local on-demand manager owns the shared
-accounts and their renewal. Project-owned engines, account overrides,
-conversation files and MCP use the project root. See
-[AI manager contract](services/ai-manager/CONTRACT.md).
-
 Ordinary application development should change `front/`, `backend/`, application
 contracts and `config/services.json`, using public kernel interfaces. Do not edit
 kernel internals to add a business feature. Explicit platform-maintenance requests

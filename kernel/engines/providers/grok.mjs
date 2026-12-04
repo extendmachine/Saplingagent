@@ -19,7 +19,6 @@ const probeInterval = 30000;
 const messages = Object.freeze({
   GROK_AUTH_REQUIRED: 'Grok account authorization is unavailable or has expired. Sign in with grok login and import the login again in AI setup.',
   GROK_AUTH_EXPIRED: 'The imported Grok account authorization has expired. Sign in with grok login and import the login again in AI setup.',
-  SHARED_AI_GROK_EXPIRED: 'The shared Grok authorization expired. Sign in with the official Grok Build CLI and retry.',
   GROK_CLI_NOT_FOUND: 'The official Grok Build CLI was not found. Install Grok Build and reopen Saplingagent.',
   GROK_CLI_UNSUPPORTED: 'Grok Build did not offer compatible ACP account access. Update the official CLI and try again.',
   GROK_AGENT_ERROR: 'Grok Build could not complete the request. Check the network and account, then retry.',
@@ -99,16 +98,14 @@ async function closeTransport(transport) {
 }
 
 export class GrokProvider {
-  constructor({ root, mcpEnv = {}, instructions = '', onEvent, spawnProcess, resolveBinary = grokBinary, sharedAuth }) {
-    Object.assign(this, { root, mcpEnv, instructions, onEvent, spawnProcess, resolveBinary, sharedAuth });
+  constructor({ root, mcpEnv = {}, instructions = '', onEvent, spawnProcess, resolveBinary = grokBinary }) {
+    Object.assign(this, { root, mcpEnv, instructions, onEvent, spawnProcess, resolveBinary });
     this.runs = new Map();
   }
 
   async #binary() {
-    if (!this.sharedAuth) {
-      const status = await grokCredentialStatus(this.root);
-      if (!status.ready) throw providerError(status.expired ? 'GROK_AUTH_EXPIRED' : 'GROK_AUTH_REQUIRED');
-    }
+    const status = await grokCredentialStatus(this.root);
+    if (!status.ready) throw providerError(status.expired ? 'GROK_AUTH_EXPIRED' : 'GROK_AUTH_REQUIRED');
     return this.resolveBinary();
   }
 
@@ -118,11 +115,6 @@ export class GrokProvider {
     await Promise.all(['config', 'cache', 'data', 'state', 'tmp'].map(name =>
       ensureManagedDirectory(this.root, `.cache/grok/${name}`)));
     const env = grokEnvironment(this.root);
-    if (this.sharedAuth) {
-      const { authPath } = await this.sharedAuth();
-      if (typeof authPath !== 'string' || !path.isAbsolute(authPath)) throw providerError('GROK_AUTH_REQUIRED');
-      env.GROK_AUTH_PATH = authPath;
-    }
     if (this.closing || state.run?.cancelRequested || state.run?.finished) return null;
     const transport = new GrokAcp({
       binary, root: this.root, env, spawnProcess: this.spawnProcess, onUpdate: p => this.#update(state, p),

@@ -17,7 +17,7 @@ async function fixture(t,{prepare,finish,beforeClose,mode='ai',importOptions}={}
  const controller={root,configurationMode:mode,configurationHost:'external',busy:false,
   async state(){calls.push('state');if(mode==='ai')throw Error('AI settings must not initialize identity');return {settingsSaved:false};},
   async prepareAIChange(){calls.push('prepare');if(prepare)await prepare();prepared=true;},
-  async prepareAIFinish(){calls.push('finish');if(finish)await finish();return {restartAfterClose:'runtime'};},
+  async prepareAIFinish(){calls.push('finish');if(finish)await finish();return {restartAfterClose:'none'};},
   async invalidateSetup(){throw Error('AI settings must not invalidate launcher setup');},
   async cancel(){calls.push('cancel');},
  };

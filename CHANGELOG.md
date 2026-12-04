@@ -1,5 +1,10 @@
 # Saplingagent changelog
 
+## Unreleased — Project-local AI
+
+- Restore independent AI credentials and engines for each project. The previous shared manager is disabled.
+- Keep the app and settings available if AI authentication expires. Finish AI-only configuration to reload the idle project Agent while other services keep running.
+
 ## 1.0.2 — Shared AI accounts (2026-12-03)
 
 - Set one Shared AI default for your OS user. New projects can use it automatically, and existing projects can opt in from Configure AI. A project can keep its own AI scheme.

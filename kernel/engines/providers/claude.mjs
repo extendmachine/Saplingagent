@@ -45,8 +45,8 @@ export function claudeEnvironment(root, profile, inherited = process.env) {
 }
 
 export class ClaudeProvider {
-  constructor({ root, mcpEnv, instructions, onEvent, queryFactory, spawnProcess = spawn, sharedProfiles, sharedProfileForTurn }) {
-    Object.assign(this, { root, mcpEnv, instructions, onEvent, queryFactory, spawnProcess, sharedProfiles, sharedProfileForTurn });
+  constructor({ root, mcpEnv, instructions, onEvent, queryFactory, spawnProcess = spawn }) {
+    Object.assign(this, { root, mcpEnv, instructions, onEvent, queryFactory, spawnProcess });
     this.runs = new Map(); this.ready = false;
   }
   options(profile, state, run) {
@@ -91,7 +91,6 @@ export class ClaudeProvider {
   async initialize() {
     this.closing = false;
     const profiles = await claudeConnections(this.root, await readConnections(this.root));
-    if (this.sharedProfiles) profiles.push(...await this.sharedProfiles());
     if (!profiles.length) return { id: 'claude', label: 'Claude Agent', ready: false, authenticated: false, providers: [], mcp: { ready: false, tools: [] }, error: 'Configure a Claude Agent scheme in AI setup first.' };
     await Promise.all(['local-secrets/claude','local-secrets/claude/config','local-secrets/claude/data','local-secrets/claude/state','.cache/claude/tmp'].map(directory => fs.mkdir(path.join(this.root, directory), { recursive: true, mode: 0o700 })));
     this.queryFactory ||= (await engineDependency(this.root,'@anthropic-ai/claude-agent-sdk')).query;
@@ -128,11 +127,8 @@ export class ClaudeProvider {
   async execute(run, text, { images = [] } = {}) {
     if (!this.ready) await this.start();
     if (run.cancelRequested || this.closing) { this.onEvent(run, { type: 'done', status: 'interrupted' }); return; }
-    let profile = this.profiles?.find(item => item.providerId === run.session.providerId && item.model === run.session.modelId);
+    const profile = this.profiles?.find(item => item.providerId === run.session.providerId && item.model === run.session.modelId);
     if (!profile) throw new Error('The selected Claude Agent scheme or model is unavailable. Start a new conversation.');
-    if (profile.sharedAI) profile = await this.sharedProfileForTurn(profile.providerId);
-    if (run.cancelRequested || this.closing) { this.onEvent(run, { type: 'done', status: 'interrupted' }); return; }
-    const credentialsToRedact = [...this.profiles, profile];
     const state = {}; this.runs.set(run, state);
     let terminal, result = false, messageId, streamed = new Set();
     try {
@@ -164,9 +160,9 @@ export class ClaudeProvider {
       if (run.cancelRequested || this.closing) terminal = { type: 'done', status: 'interrupted' };
       else if (!result && !run.finished) throw new Error('Claude Agent ended without a completion result.');
     } catch (error) {
-      terminal = run.cancelRequested || this.closing ? { type: 'done', status: 'interrupted' } : { type: 'error', error:safeError(error,credentialsToRedact) };
+      terminal = run.cancelRequested || this.closing ? { type: 'done', status: 'interrupted' } : { type: 'error', error:safeError(error,this.profiles) };
     } finally {
-      try { await this.dispose(state); } catch (error) { terminal = { type: 'error', error:safeError(error,credentialsToRedact) }; }
+      try { await this.dispose(state); } catch (error) { terminal = { type: 'error', error:safeError(error,this.profiles) }; }
       this.runs.delete(run);
       if (terminal && !run.finished) this.onEvent(run, run.cancelRequested ? { type: 'done', status: 'interrupted' } : terminal);
     }

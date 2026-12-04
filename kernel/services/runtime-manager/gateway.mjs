@@ -45,6 +45,7 @@ export function createGateway(options) {
       if (!api && req.method === 'GET' && (req.headers.accept || '').includes('text/html')) return page();
       return send(res, 503, { error: { code: 'SERVICE_UNAVAILABLE', message: 'App service is unavailable. Use the runtime control to restart.', control: '/__saplingagent/runtime' } });
     };
+    if (api && manager.aiHold) return send(res,503,{error:{code:'AI_CONFIGURING',message:'This project is applying AI settings. Finish configuration to continue chatting.'}});
     if (!manager.upstreamReady(api ? 'agent' : 'front')) return unavailable();
     if (mutation) manager.gatewayWrites++;
     let done = false;

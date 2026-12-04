@@ -214,13 +214,12 @@ Native builds hash the catalog and embed it in Go plus the macOS `Contents/Resou
 The runtime's Configure AI action uses the external capsule with
 `configurationMode:'ai'`. `entry.mjs --ai-only` and the explicit
 `Saplingagent.sh configure --ai-only` fallback select this mode; ordinary setup
-remains unchanged. AI-only work does not rename the folder, save identity or
-replace the native launcher. Before credential writes, the verified owned native
-app and runtime stop using their normal lifecycle. After authentication closes,
-returning A cleans the capsule first and then reopens the existing native app, or
-uses ordinary runtime startup when no native app exists. It never compiles as part
-of AI configuration. Completion and startup failure are separately recorded;
-user conversations, source, identity and launcher remain intact. See
+keeps the full build workflow. AI-only work preserves the folder, identity and
+native launcher. Before credential writes, the runtime manager drains and stops
+only the verified project's Agent. After authentication closes, the existing
+manager reloads its Agent and returning A cleans the capsule. The native launcher
+and other services continue running. An offline configuration leaves the project
+stopped. User conversations and source remain intact. See
 `kernel/configuration/CONTRACT.md`.
 
 

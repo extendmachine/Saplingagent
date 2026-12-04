@@ -11,7 +11,6 @@ import { createHash, randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { readConnections,readCredential } from '../../contracts/ai-configuration.mjs';
 import { grokCredentialStatus } from '../../contracts/grok-auth.mjs';
-import { sharedAIAvailable, sharedDefaultReady } from '../../contracts/shared-ai.mjs';
 import { initializeDownloadedRecords } from './recipient-records.mjs';
 import { setup } from '../setup.mjs';
 import {prepareManagedEnvironment} from '../../contracts/local-storage.mjs';
@@ -225,7 +224,7 @@ async function configureAI(noOpen,aiOnly=false) {
   const {openConfiguration}=await import('../../configuration/bootstrap.mjs');
   const address=await openConfiguration(root,{noOpen:noOpen||process.env.SAPLING_NO_OPEN==='1',configurationMode:aiOnly?'ai':'setup'});
   if(address.relativeDirectory)console.log(t(aiOnly?"Temporary configuration folder (beside this project): {p0} — removed after finishing AI configuration.":"Temporary configuration folder (beside this project): {p0} — removed after Finish setup.",{p0:(address.relativeDirectory)}));
-  console.log(t(linux?"AI configuration: http://127.0.0.1:{p0}/. Save and finish; for a first setup run bash Saplingagent.sh start.":aiOnly?"AI configuration: http://127.0.0.1:{p0}/. Save your AI settings, then finish and restart. This script will close.":"Project setup: http://127.0.0.1:{p0}/. Continue in your browser. This script will close.",{p0:(address.port)}));
+  console.log(t(linux?"AI configuration: http://127.0.0.1:{p0}/. Save and finish; for a first setup run bash Saplingagent.sh start.":aiOnly?"AI configuration: http://127.0.0.1:{p0}/. Save your AI settings, then choose Finish AI setup. This script will close.":"Project setup: http://127.0.0.1:{p0}/. Continue in your browser. This script will close.",{p0:(address.port)}));
 }
 async function installKernelAndConfigure(repair=false){
  if(!await exists(path.join(root,'kernel/package.json')))return install(repair);
@@ -251,14 +250,6 @@ async function configuredAccess() {
     return true;
   }
   if(profile?.kind === 'grok-account') return (await grokCredentialStatus(root)).ready;
-  if (!profile && process.env.SAPLING_SHARED_AI !== '0' && await sharedAIAvailable(root)) {
-    const { openAIManager } = await import('../../services/ai-manager/client.mjs');
-    const shared = await openAIManager().catch(() => null);
-    try {
-      if (shared && sharedDefaultReady(await shared.call('list'))) return true;
-    } catch { /* An existing project-local Codex login can still be checked. */ }
-    finally { shared?.close(); }
-  }
   return await exists(cli)&&loggedIn();
 }
 async function start(noOpen) {
@@ -280,7 +271,6 @@ async function start(noOpen) {
     throw new Error(t("Installation is incomplete or dependency lockfiles have changed. Run: bash Saplingagent.sh install --repair"));
   }
   await localSetup();
-  if (!await configuredAccess()) throw new Error(t("Choose Configure AI in Saplingagent.sh and save an account/API/subscription scheme or enable external-only MCP access."));
   const config = JSON.parse(await fs.readFile(path.join(root, 'config/runtime.json'), 'utf8'));
   const child = spawn(process.execPath, [path.join(root, 'scripts/dev.mjs')], { cwd: root, env, detached: false, stdio: ['inherit', 'pipe', 'pipe'] });
   let ended = false, interrupted = false, stopRequested = false, launched = false, startupOutput = '', frontPort = config.frontPort;
@@ -308,29 +298,41 @@ async function start(noOpen) {
         const lifecycle = await lifecycleResponse.json();
         if (lifecycle.phase === 'failed' && !lifecycle.busy) break;
         if (lifecycle.phase !== 'ready' || lifecycle.busy) { await delay(300); continue; }
+        const front = await fetch(`http://127.0.0.1:${frontPort}/`, { signal: AbortSignal.timeout(1500) });
+        await front.body?.cancel();
+        if (!front.ok) { await delay(300); continue; }
+        ready = true;
         const externalMcp = lifecycle.aiConnection === 'external-mcp';
-        const status = externalMcp ? null : await fetch(`http://127.0.0.1:${frontPort}/api/status`, { signal: AbortSignal.timeout(1500) }).then(response => response.ok ? response.json() : null);
-        if (externalMcp || agentReady(status)) {
-          const front = await fetch(`http://127.0.0.1:${frontPort}/`, { signal: AbortSignal.timeout(1500) });
-          if (front.ok) {
-            ready = true;
-            console.log(externalMcp ? t("External AI / MCP mode: app services are ready. Connect from your own AI client; no built-in model login is required.") : status.defaultEngine === 'grok' ? t('Grok Build is ready. The project MCP connects when a conversation starts.') : status.provider === 'OpenCode' ? t("Connected to OpenCode: {p0}; project MCP connected.",{p0:(status.model)}) : t("Connected to {p0}: {p1}; {p2} MCP tools; {p3} Skills.",{p0:(status.provider || 'Agent'),p1:(status.model),p2:(status.mcp.tools.length),p3:(status.skills.length)}));
-            console.log(t("Web page: http://127.0.0.1:{p0}/\nKeep this window open; press Control+C to stop these services.",{p0:(frontPort)}));
-            if (!noOpen) {
-              if (windows) await run('powershell.exe', ['-NoProfile', '-Command', `Start-Process 'http://127.0.0.1:${frontPort}/'`], { capture: true });
-              else await run('/usr/bin/open', [`http://127.0.0.1:${frontPort}/`], { capture: true });
-            }
-            break;
-          }
+        const status = externalMcp ? null : await fetch(`http://127.0.0.1:${frontPort}/api/status`, { signal: AbortSignal.timeout(1500) })
+          .then(response => response.ok ? response.json() : null).catch(() => null);
+        if (externalMcp) {
+          console.log(t("External AI / MCP mode: app services are ready. Connect from your own AI client; no built-in model login is required."));
+        } else if (!agentReady(status)) {
+          console.log(t("The app is running. If AI remains unavailable, open Settings → Configure AI to check this project's login or credentials."));
+        } else if (status.defaultEngine === 'grok') {
+          console.log(t('Grok Build is ready. The project MCP connects when a conversation starts.'));
+        } else if (status.provider === 'OpenCode') {
+          console.log(t("Connected to OpenCode: {p0}; project MCP connected.", {p0:status.model}));
+        } else {
+          console.log(t("Connected to {p0}: {p1}; {p2} MCP tools; {p3} Skills.", {p0:status.provider || 'Agent', p1:status.model, p2:status.mcp?.tools?.length || 0, p3:status.skills?.length || 0}));
         }
+        const address = `http://127.0.0.1:${frontPort}/`;
+        console.log(t("Web page: http://127.0.0.1:{p0}/\nKeep this window open; press Control+C to stop these services.", {p0:frontPort}));
+        if (!noOpen) {
+          const result = await (windows
+            ? run('powershell.exe', ['-NoProfile', '-Command', `Start-Process '${address}'`], { capture: true })
+            : run('/usr/bin/open', [address], { capture: true })).catch(() => null);
+          if (result?.code !== 0) console.error(t("Could not open the browser. Open the project status address above."));
+        }
+        break;
       } catch {}
       await delay(300);
     }
     if (!ready && !ended && !interrupted) {
-      console.error(t("Application services or the selected AI connection are not ready. Keep this window open, inspect local diagnostics and retry at http://127.0.0.1:{p0}/__saplingagent/runtime.",{p0:(frontPort)}));
+      console.error(t("Application services are not ready. Keep this window open, inspect local diagnostics and retry at http://127.0.0.1:{p0}/__saplingagent/runtime.", {p0:frontPort}));
     }
     const result = await exit;
-    if (result.code !== 0 && !interrupted) throw new Error(t("Services stopped (exit code {p0}). Check for port, installation or authentication errors.",{p0:(result.code)}));
+    if (result.code !== 0 && !interrupted) throw new Error(t("Services stopped (exit code {p0}). Check for port or installation errors.", {p0:result.code}));
   } finally {
     process.off('SIGINT', stop); process.off('SIGTERM', stop); process.off('SIGHUP', stop);
     if (!ended) { stopRequested = true; if (windows) void terminateOwned(child, { graceMs: 4000 }).catch(() => {}); else child.kill('SIGTERM'); }
@@ -370,7 +372,7 @@ async function doctor() {
     const status = await fetch(`http://127.0.0.1:${port}/api/status`, { signal: AbortSignal.timeout(2000) }).then(r => r.json());
     online = status.ready === true;
     console.log(t("Runtime status on configured ports:{p0}; model:{p1}; MCP:{p2}; Skills:{p3}",{p0:(online ?t("ready"):t("process running but Agent not ready")),p1:(status.model ||t("not selected")),p2:(status.mcp?.tools?.length || 0),p3:(status.skills?.length || 0)}));
-  } catch { console.log(t("Runtime status: not started. Install, log in, then choose Start app in Saplingagent.sh.")); }
+  } catch { console.log(t("Runtime status: not started. Install the application, then choose Start app in Saplingagent.sh.")); }
   console.log(t("Diagnostics report status only, without printing credentials or making model requests."));
   if (!local || !authenticated) process.exitCode = 1;
 }

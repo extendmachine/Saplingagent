@@ -1,15 +1,5 @@
 # 05. Local Sensitive Information Folder Security Specification
 
-## Saplingagent same-user AI credentials
-
-The owner approved one separate, private `local-secrets` directory for shared
-AI credentials managed by Saplingagent for the same OS user. The manager
-stores authorized shared records there and resolves them by provider/account.
-Only the manager renews its own rotating authorization. Project data, service
-tokens and project-specific secrets follow the project storage rules below.
-Keep shared credentials out of browsers, Git, archives, logs and task records.
-Honor provider-specific authorization and use only documented account sources.
-
 ## Target
 
 API key, server login key, SSH key, password, token and other sensitive contents must be stored in the local independent sensitive information folder to ensure that the project code can read these files for use, but these contents will never enter git.

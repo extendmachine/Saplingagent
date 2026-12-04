@@ -27,7 +27,7 @@ Saplingagent.sh rereads saplingagent.storageMode from this independent folder's 
 
 ## Runtime port discovery (TASK-20261014-004)
 
-Start reads the exact loopback URL announced by its owned dev child, then checks runtime and Agent readiness through that gateway; it never claims an unrelated app on the configured starting port is its child. Browser opening/recovery use the actual port. Diagnostics reads runtime-address metadata and verifies instanceId before using its port; source-update busy checks include selected ports as well as configured starts. No new dependencies or real model request.
+Start reads the exact loopback URL announced by its owned dev child, then checks runtime and frontend health through that gateway. Browser opening and recovery use the actual port. The built-in Agent status is informational: if AI is unavailable, the CLI still opens the healthy application and points to Configure AI. Diagnostics reads runtime-address metadata and verifies instanceId before using its port; source-update busy checks include selected ports as well as configured starts. No new dependencies or real model request.
 
 ## Independent kernel management (2026-10-16)
 
@@ -53,7 +53,7 @@ The Bash menu/downloader now read kernel/manifest.json; kernelVersion in deliver
 
 ## Personal Claude subscription startup (2026-10-22)
 
-A saved Claude subscription profile is checked through the shared Claude credential contract before startup. It does not require Codex login and never falls back to it when its own token is missing. Runtime/Agent readiness checks still apply; saving a token is not proof of model quota or inference.
+A saved Claude subscription profile is checked through the project-local Claude credential contract for built-in chat. It does not require Codex login. If the Claude token is missing, the CLI can still start the application so the user can repair the project’s AI configuration. Saving a token verifies neither model quota nor inference.
 
 
 Use `bash Saplingagent.sh configure --ai-only [--no-open]` for AI configuration

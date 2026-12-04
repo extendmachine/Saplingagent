@@ -6,6 +6,12 @@ import { timingSafeEqual } from 'node:crypto';
 import { projectStatus, openProjectLogs } from './status.mjs';
 import { configurationStatus, openRuntimeConfiguration } from './configuration.mjs';
 
+function requireBearer(req, token) {
+  const given = Buffer.from(req.headers.authorization || ''), expected = Buffer.from(`Bearer ${token}`);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected))
+    throw Object.assign(new Error('Local endpoint authentication failed.'), { code: 'UNAUTHORIZED', status: 401 });
+}
+
 export function localAccess(req, { token, frontPort, managerPort }) {
   const hosts = [`127.0.0.1:${frontPort}`, `localhost:${frontPort}`, `127.0.0.1:${managerPort}`, `localhost:${managerPort}`];
   const origins = [`http://127.0.0.1:${frontPort}`, `http://localhost:${frontPort}`];
@@ -13,15 +19,14 @@ export function localAccess(req, { token, frontPort, managerPort }) {
   if (!hosts.includes(req.headers.host)) fail('INVALID_HOST', 403);
   if (req.headers['sec-fetch-site'] === 'cross-site' || req.headers.origin && !origins.includes(req.headers.origin)) fail('INVALID_ORIGIN', 403);
   if (req.method !== 'GET' && !origins.includes(req.headers.origin) && req.headers['sec-fetch-site'] !== 'same-origin') {
-    const given = Buffer.from(req.headers.authorization || ''), expected = Buffer.from(`Bearer ${token}`);
-    if (given.length !== expected.length || !timingSafeEqual(given, expected)) fail('UNAUTHORIZED', 401);
+    requireBearer(req, token);
   }
 }
 export const send = (res, status, value) => {
   if (res.destroyed || res.headersSent) return;
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value));
 };
-async function instanceRequest(req, manager, {allowLegacy = false} = {}) {
+async function instanceRequest(req, manager, {allowLegacy = false, requireOwner = false} = {}) {
   let bytes = 0; const chunks = [];
   for await (const chunk of req) {
     bytes += chunk.length;
@@ -31,10 +36,11 @@ async function instanceRequest(req, manager, {allowLegacy = false} = {}) {
   let input;
   try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch {}
   if (allowLegacy && (!bytes || (input && typeof input === 'object' && !Array.isArray(input) && !Object.keys(input).length))) return;
-  if (new URL(req.url, 'http://127.0.0.1').search || !input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length !== 1 || typeof input.instanceId !== 'string') {
+  if (new URL(req.url, 'http://127.0.0.1').search || !input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length !== (requireOwner ? 2 : 1) || typeof input.instanceId !== 'string' || requireOwner && (!Number.isSafeInteger(input.ownerPid) || input.ownerPid <= 0)) {
     throw Object.assign(new Error('Use only the observed runtime instance identifier.'), { code: 'INVALID_REQUEST', status: 400 });
   }
   if (input.instanceId !== manager.instanceId) throw Object.assign(new Error('The runtime changed. Reconnect before using its controls.'), { code: 'RUNTIME_INSTANCE_CHANGED', status: 409 });
+  return input;
 }
 export function createControlHandler(options) {
   const { manager } = options;
@@ -69,6 +75,14 @@ export function createControlHandler(options) {
           return send(res,200,{language,supported:supportedLanguages});
         } catch (error) { return send(res,error.status || 503,{error:{code:error.status ? error.code : 'LANGUAGE_SAVE_FAILED',message:'The project language preference could not be read or saved. Check folder access, wait for configuration to finish and retry.'}}); }
         finally { if (holdingWrite) manager.gatewayWrites--; }
+      }
+      if (req.method === 'POST' && ['/api/runtime/ai-config/prepare','/api/runtime/ai-config/release'].includes(route)) {
+        requireBearer(req, options.token);
+        const { ownerPid } = await instanceRequest(req, manager, { requireOwner: true });
+        const prepared = route.endsWith('/prepare');
+        if (prepared) await manager.prepareAgentForConfiguration(ownerPid);
+        else await manager.releaseAgentForConfiguration(ownerPid);
+        return send(res,200,{ instanceId: manager.instanceId, prepared });
       }
       if (await kernelRequest(req,res,options,route,send)) return;
       if (req.method === 'GET' && route === '/health') return send(res, 200, { ready: true, service: 'runtime-manager' });
@@ -123,6 +137,9 @@ export function createControlHandler(options) {
         KERNEL_BUSY: 'Wait for startup, restart or active work to finish before stopping.',
         RUNTIME_BUSY: 'A task or file operation is still running. Finish it before stopping.',
         SERVICE_STOP_FAILED: 'An owned service could not stop. Retry Stop app or inspect local logs.',
+        CONFIGURATION_OWNERSHIP: 'The current AI configuration session could not be verified. Reopen AI settings.',
+        AI_CONFIG_RELOAD_UNSUPPORTED: 'Stop this project before editing its AI settings.',
+        AI_CONFIG_RELOAD_FAILED: 'The project Agent could not resume. Inspect runtime status and retry.',
         LOGS_UNAVAILABLE: 'The project logs folder could not be opened. Inspect logs in this project folder.'
       };
       send(res, error.status || 503, { error: { code: error.code || 'MANAGER_UNAVAILABLE', message: messages[error.code] || (error.status ? 'Local endpoint authentication failed.' : 'Runtime manager could not accept the operation.') } });

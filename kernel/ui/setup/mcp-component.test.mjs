@@ -113,8 +113,8 @@ test('MCP language changes keep unsaved choices and translate notices and error 
 });
 
 
-test('AI-only MCP guidance and saved feedback require restart without a project build',async()=>{
+test('AI-only MCP guidance applies without a project build',async()=>{
  const h=await fixture();h.props.configurationMode='ai';h.render();await h.settle();assert.match(h.text(),/project folder and existing app stay in place/);assert.doesNotMatch(h.text(),/Save and build first/);
- h.check(0).props.onChange({target:{checked:true}});await h.settle();await h.ref.current.save();await h.settle();assert.match(h.text(),/MCP settings saved. Choose Finish & restart/);assert.doesNotMatch(h.text(),/Choose Save & build app/);
- h.props.language='zh';h.render();await h.settle();assert.match(h.text(),/MCP 设置已保存/);assert.match(h.text(),/完成并重启/);assert.doesNotMatch(h.text(),/保存并构建/);
+ h.check(0).props.onChange({target:{checked:true}});await h.settle();await h.ref.current.save();await h.settle();assert.match(h.text(),/MCP settings saved. Choose Finish AI setup/);assert.doesNotMatch(h.text(),/Choose Save & build app/);
+ h.props.language='zh';h.render();await h.settle();assert.match(h.text(),/MCP 设置已保存/);assert.match(h.text(),/完成 AI 设置/);assert.doesNotMatch(h.text(),/保存并构建/);
 });

@@ -123,33 +123,36 @@ carry the mode. A live capsule is reused only for the same mode and fingerprint;
 opening the opposite mode reports `CONFIGURATION_MODE_CONFLICT` without closing
 the existing page or discarding its drafts.
 
-AI mode never saves project identity, stages a rename, compiles a launcher or
-invalidates full setup. The controller rejects identity/build calls and returns a
-minimal state without requiring a project-settings marker. Before the first
-credential or AI-setting mutation, `prepareAIChange()` waits for bootstrap A,
-records restart intent, closes the verified native app/startup worker, stops the
-owned runtime and waits for process exit. It then holds the shared kernel
-operation lease and rechecks offline ownership. A busy or uncertain shutdown
-fails before authentication/configuration writes. Subsequent writes reuse this
-lease. Read-only visits do not stop services or request a restart.
+AI mode preserves project identity, folder, launcher, source and conversations.
+The controller rejects identity/build calls and returns a minimal state without
+a project-settings marker. `prepareAIChange()` waits for bootstrap A and verifies
+the capsule and the current project runtime. For a running project it sends
+`POST /api/runtime/ai-config/prepare` to that verified loopback controller, with
+the project service token and `{instanceId, ownerPid}`. The controller drains and
+stops only its Agent before credentials can change. Existing AI work must finish
+first. Other app services and other projects stay running. An older controller
+without this endpoint returns an instruction to stop the current project before
+editing. For a stopped project, the existing kernel-operation lease and offline
+recheck exclude a concurrent startup. Read-only visits leave all services running.
 
 After all writes and owned login children have finished, `prepareAIFinish()`
-retains the saved configuration, writes an independent AI completion receipt and
-releases its operation lease for the existing B-to-A handoff. Only an already
+retains saved settings, writes an independent AI completion receipt, and sends
+`POST /api/runtime/ai-config/release` to the same verified controller. That
+controller reloads only its Agent on the same port. Offline writes instead release
+their kernel-operation lease. Both operations are idempotent with respect to a
+repeated Finish. Only an already
 valid, ready full-setup receipt may have its connections fingerprint refreshed;
 its identity/build evidence is retained. New or unfinished setup is not marked
-ready. A failed handoff permits retrying Finish but no additional writes through
-a released maintenance lease.
+ready. A failed operation permits retrying and retains the committed settings.
 
-Returning A waits for B exit, deletes only the matched capsule/discovery, releases
-the cleanup lease, then restarts the existing application. A verified macOS app
-is reopened without compilation; otherwise the ordinary runtime start/status
-flow is used. AI changes made while the app was stopped also request startup.
-Read-only close leaves the running state unchanged.
+Returning A waits for B exit, deletes only the matched capsule/discovery and
+releases the cleanup lease. A running project's frontend, native app and other
+services stay in place. A stopped project stays stopped. An older capsule that
+already recorded an explicit restart intent can complete that legacy handoff.
 `.runtime/configuration-complete.json` and `.runtime/ai-configuration.json`
-distinguish saved/restarting, complete and restart-failed. A restart failure never
-rolls back credentials or claims readiness; reopen the app and inspect
-`logs/project-launcher`. Unknown or interrupted owner leases remain available for
-inspection and are not automatically deleted.
+record saved settings and cleanup completion. A failed Agent reload leaves the
+settings saved and the configuration page retryable. Unknown or interrupted
+offline operation leases remain available for inspection.
 
-Configuration cleanup and restart diagnostics are best effort. The persisted completion phase reflects the outcome of the service restart even when the launcher log directory is unavailable.
+Configuration diagnostics are best effort; unavailable launcher logs do not
+invalidate cleanup or a verified service operation.

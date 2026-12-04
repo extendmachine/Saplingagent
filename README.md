@@ -24,7 +24,7 @@
 
 <p align="center"><sub>macOS 13.5+ · Windows 10/11 x64 & ARM64 · GNU/Linux headless x64 & ARM64 · MIT open source · Commercial use permitted</sub></p>
 
-**Saplingagent · Kernel 1.0.2 · Contained kernel layout.** Use the release-branch download or one-line installer below for this source version. See [project setup and local compilation](docs/project-launcher.html).
+**Saplingagent · Kernel 1.0.2 · Contained kernel layout.** This development source restores project-local AI. The published [1.0.1 archive](https://github.com/extendmachine/Saplingagent/releases/tag/v1.0.1) also uses independent project login. See [project setup and local compilation](docs/project-launcher.html).
 
 **Development branch: main.** This branch is the maintainer’s workspace for development and testing. Start shared changes here, validate them, then promote them to release when publication is requested.
 
@@ -49,7 +49,7 @@ The public project introduction, videos and application examples are maintained 
 
 ## Shared local tools
 
-Installation prepares Node and opens setup. Choosing a built-in engine prepares its compatible CLI and required SDK on demand. External MCP access needs no built-in engine. Projects can reuse installed tools and one per-user library. Go is prepared when exporting the native launcher. Initial reuse requires the exact tested release pins; incompatible programs are retained and a supported version is installed alongside them. Each project keeps its own credentials, conversations, data and application dependencies. Configure Shared AI separately to share an account. Use `SAPLING_RUNTIME_MODE=portable bash Saplingagent.sh install` for a project-contained tool store. See [shared tools and repair](docs/shared-runtime.html).
+Installation prepares Node and opens setup. Choosing a built-in engine prepares its compatible CLI and required SDK on demand. External MCP access needs no built-in engine. Projects can reuse installed tools and one per-user library. Go is prepared when exporting the native launcher. Initial reuse requires the exact tested release pins; incompatible programs are retained and a supported version is installed alongside them. Credentials, conversations, data and application dependencies stay separate. Use `SAPLING_RUNTIME_MODE=portable bash Saplingagent.sh install` for a project-contained tool store. See [shared tools and repair](docs/shared-runtime.html).
 
 For multiple projects, shared mode can also reuse verified public npm tarballs for recognized lockfiles. Each project keeps its own writable dependencies and processes, so stopping one project leaves the others running. For a deployed UI, set `"frontendMode": "static"` in `config/runtime.json` and choose **Restart app**. The gateway builds and serves the frontend without keeping a Vite process running. Use the default `development` mode for live edits.
 
@@ -60,7 +60,9 @@ Install on macOS, Windows or headless GNU/Linux from the same Bash entry. At the
 
 Open **Settings → Configure AI** from the main page to launch or reuse the independent setup website. Progress, English/Chinese errors and a copyable local address keep setup usable when the default browser cannot open. Opening setup alone does not stop your application.
 
-For an existing project, this entry opens **AI settings only**: change the account, provider, model or MCP connection, then **Finish & restart**. The first AI change pauses owned services; project name, folder, icon, conversations and compiled launcher stay intact. Terminal fallback: `bash Saplingagent.sh configure --ai-only`. Plain `configure` still opens full project setup.
+For an existing project, open **Configure AI**, update its local account, provider, model or MCP connection, then choose **Finish AI setup**. Only its idle Agent reloads. Its webpage, launcher and other services keep running. A missing or expired login leaves the application and settings available. Terminal fallback: `bash Saplingagent.sh configure --ai-only`. Plain `configure` opens full project setup.
+
+If this project previously used the shared account, sign in or choose a local AI scheme from its own settings. For multiple Codex projects, sign in from each project to avoid copying the same refresh token into independent runtimes.
 
 Startup, Restart backend and Restart app now reselect occupied internal ports, preserve the live public/control addresses and refresh frontend endpoint mappings when necessary. Existing running controllers need one full exit/reopen to load the new code; these changes do not require rebuilding the native launcher.
 
@@ -142,18 +144,6 @@ Project runtime bindings stay in `.runtime/`, installed dependencies in each mod
 
 ### 3. Configure AI and start your first conversation
 
-**Shared AI** lets one OS user set a default once and use it automatically in
-new Saplingagent projects. Use the official ChatGPT sign-in for shared Codex,
-let setup discover the official Grok Build login or a local Claude API key, or
-save a shared API connection. Your selected project scheme takes precedence;
-choose **Use the shared default in this project** to use the machine default
-again. Reopen an already-running project to pick up a changed shared default.
-The manager exits when the last project disconnects and retains the shared
-authorization for the next launch. The complete 1.0.2 source includes the
-matching application Agent runtime. Kernel-only upgrades preserve the existing
-application. Update the application Agent separately to enable Shared AI in a
-customized project. [Account management and recovery](kernel/services/ai-manager/CONTRACT.md)
-
 **Configure AI** opens a separate local web page after installation, before the chat services are started. The page has English/Chinese controls:
 
 - **ChatGPT account:** open the official Codex sign-in page, or use a device code. On completion the account becomes the default scheme. Existing project-local ChatGPT credentials can be selected without signing in again.
@@ -163,9 +153,9 @@ customized project. [Account management and recovery](kernel/services/ai-manager
 - **Fetch models** is optional and performs a catalog GET only. If discovery is unavailable, enter the model ID manually. Use a model with streaming/tool-calling support for application development; saving a scheme does not validate compatibility or quota.
 - Keep multiple schemes and select **Use** to change the default. Choose **Save & build app**, wait for completion and then **Finish setup**. Open the generated native entry; **Stop app** stops owned application services. Closing a browser tab does not stop the service. If browser opening fails, use the loopback URL printed in the terminal.
 
-Project-specific scheme metadata stays in `local-secrets/ai-config/connections.json`, API keys in `local-secrets/api-keys/`, and Codex sign-in credentials in `local-secrets/codex/`. The credential ledger stores file references. The page keeps saved keys private. Leave the key blank to reuse it on the same provider origin. Changing the protocol, host or port requires a new key before fetching models or saving. OpenCode's legacy native provider selector remains available as an explicit recovery command and stores its credentials in `local-secrets/opencode/`.
+Scheme metadata stays in `local-secrets/ai-config/connections.json`, API keys in `local-secrets/api-keys/`, and Codex sign-in credentials in `local-secrets/codex/`. The credential ledger stores file references. The page keeps saved keys private. Leave the key blank to reuse it on the same provider origin. Changing the protocol, host or port requires a new key before fetching models or saving. No global credentials are imported. OpenCode's legacy native provider selector remains available as an explicit recovery command and stores its credentials in `local-secrets/opencode/`.
 
-Startup uses the saved default scheme. **An OpenCode-only or custom Codex API scheme does not require ChatGPT login.** After reconfiguration, restart to load available schemes. In an idle conversation, choose the desired AI/provider/model and Apply: its messages and draft stay in the same conversation, and the next Send hands history to the new AI. Native sessions remain engine-specific. See [AI configuration guide](docs/ai-configuration.html) and [configuration service contract](kernel/services/ai-config/CONTRACT.md).
+Startup uses the saved default scheme. **An OpenCode-only or custom Codex API scheme does not require ChatGPT login.** Finish AI setup to load available schemes. In an idle conversation, choose the desired AI/provider/model and Apply: its messages and draft stay in the same conversation, and the next Send hands history to the new AI. Native sessions remain engine-specific. See [AI configuration guide](docs/ai-configuration.html) and [configuration service contract](kernel/services/ai-config/CONTRACT.md).
 
 **Codex account models:** choose a model in the chat panel and use **Refresh models** to reload the App Server catalog. In an existing idle conversation, click **Apply**; its history, native Codex thread and draft remain. The separate server-confirmed model label shows the most recent reported model, or unknown before a report. An unavailable explicit choice is not silently replaced. Custom Codex API schemes keep their configured model. See [model switching and deployment](docs/conversation-handoff.html).
 
