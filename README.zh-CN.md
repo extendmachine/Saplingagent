@@ -107,16 +107,18 @@ Office 支持基础编辑：Word 格式作用于整段，PowerPoint 以文字修
 
 ## 本机工具复用与共享环境
 
-安装时先准备 Node 并打开设置页。选择内置引擎后，项目会按需准备它的 CLI 和所需 SDK；只使用外部 MCP 时无需安装内置引擎。多个项目可以复用本机工具和同一用户的共享工具库。Go 在导出原生启动器时准备。首版以 release 固定版本作为复用标准，不覆盖用户已有程序。每个项目保留自己的账号、会话、业务数据和应用依赖。需要共用账号时，可单独配置本机共享 AI。需要完整文件夹自包含时运行 `SAPLING_RUNTIME_MODE=portable bash Saplingagent.sh install`。详见[共享工具与修复](docs/shared-runtime.html)。
+安装时先准备 Node 并打开设置页。选择内置引擎后，项目会按需准备它的 CLI 和所需 SDK；只使用外部 MCP 时无需安装内置引擎。多个项目可以复用本机工具和同一用户的共享工具库。Go 在导出原生启动器时准备。首版以 release 固定版本作为复用标准，不覆盖用户已有程序。账号、会话、业务数据和应用依赖继续独立。需要完整文件夹自包含时运行 `SAPLING_RUNTIME_MODE=portable bash Saplingagent.sh install`。详见[共享工具与修复](docs/shared-runtime.html)。
 
 多个项目还可复用已验证的公开 npm 安装包。各项目分别安装可写依赖、管理自己的进程，关闭其中一个项目时其他项目可以继续运行。在设备上长期运行时，可在 `config/runtime.json` 中加入 `"frontendMode": "static"`，再点击**重启应用**。前端构建后由现有网关提供页面，可省去常驻的 Vite 进程。需要边改边看时，使用默认的 `development` 模式。
 
 
-## 内核 1.0.2
+## 内核 1.0.3
 
 同一个 Bash 入口支持 macOS、Windows 和无桌面的 GNU/Linux。安装时可按回车接受检测结果，也可手动选择平台；探测失败时默认 Linux。每台设备仅安装对应系统和 CPU 的运行包。
 
-从主页面选择 **设置 → 配置 AI**，即可打开或复用独立配置网页。支持中英文、准备进度、错误说明和可复制的本地地址；仅打开配置不会停止应用。 这里现在只修改 AI 账号、服务商、模型及 MCP 接入，不要求重新填写项目名称、改名或编译 App。首次保存账号／方案前请先保存工作，所属服务会暂停；完成后选择 **完成并重启**。已有文件、会话、图标和编译结果保留。终端备用入口为 `bash Saplingagent.sh configure --ai-only`；不带此参数仍进入完整项目配置。
+从主页面选择 **设置 → 配置 AI**，即可打开或复用独立配置网页。支持中英文、准备进度、错误说明和可复制的本地地址；仅打开配置不会停止应用。 这里现在只修改 AI 账号、服务商、模型及 MCP 接入，不要求重新填写项目名称、改名或编译 App。先完成或停止当前 AI 对话，再保存账号或方案。点击 **完成 AI 设置** 后只重载本项目的 AI 进程，网页、其他服务和已有会话保留。登录失效时仍可打开应用和配置。终端备用入口为 `bash Saplingagent.sh configure --ai-only`；不带此参数仍进入完整项目配置。
+
+每个项目都可独立选择凭据来源。多个项目可以跟随同一官方文件，设置和进程继续由各项目管理。
 
 首次启动、重启后端和重启应用会重新选择可用的内部端口，保持运行中的页面／控制地址，并在需要时刷新前端连接地址。已有运行进程需完整退出再打开一次，以加载新代码；本次改动无需重新编译原生启动器。
 
@@ -124,7 +126,7 @@ Office 支持基础编辑：Word 格式作用于整段，PowerPoint 以文字修
 
 ## 配置和启动
 
-当前源码版本为 **内核 1.0.2**。下方一行安装命令下载公开 release 分支。在 Linux 上，无桌面 x64 或 ARM64 设备请按 [Linux 终端安装指南](docs/linux-install.html) 操作。以下原生应用步骤适用于 macOS 和 Windows。
+当前源码版本为 **内核 1.0.3**。下方一行安装命令下载公开 release 分支。在 Linux 上，无桌面 x64 或 ARM64 设备请按 [Linux 终端安装指南](docs/linux-install.html) 操作。以下原生应用步骤适用于 macOS 和 Windows。
 
 右侧聊天支持历史会话切换与改名、各会话独立草稿、附件、GFM 表格和数学公式。收起面板后可拖动聊天入口，并记住位置。上下文条显示 Codex 最近报告的 token 数量和上下文容量；没有报告时显示未知。它不是费用统计，也不承诺自动压缩阈值。这些组件属于用户可编辑的应用部分，独立于内核升级。
 
@@ -198,13 +200,7 @@ macOS 和 Windows 安装程序会查找固定版本的 Node **24.21.0**，下载
 
 ### 3. 配置 AI，开始第一次对话
 
-打开 **本机共享 AI**，为当前系统用户设置一次默认账号。新 Saplingagent 项目会自动使用它。
-Codex 使用官方 ChatGPT 授权，Grok Build 登录或已配置的 Claude API 凭据可自动发现，
-也可以保存自定义的共享 API 方案。项目已选定的独立方案优先，选择 **在此项目中使用本机默认 AI**
-即可改回共享。已运行的其他项目重开后会加载新的本机默认。最后一个项目退出时管理服务关闭，
-下次启动仍能加载原有授权。完整 1.0.2 源码包含配套的应用 Agent。仅升级内核会保留原有应用代码，已定制项目需要单独更新应用 Agent 才能使用共享 AI。 [账号管理与恢复](kernel/services/ai-manager/CONTRACT.md)
-
-**配置 AI** 在安装完成后打开独立的本地网页，支持中英文。
+**配置 AI**在安装完成后打开独立的本地网页，不要求先启动聊天服务。页面支持中英文：
 
 | 方式 | 配置内容 |
 | --- | --- |
@@ -220,9 +216,9 @@ Codex 使用官方 ChatGPT 授权，Grok Build 登录或已配置的 Claude API 
 
 点击 **保存并使用 / Save & use**，完成所有修改后选择 **保存并构建应用 / Save & build app**。等待构建完成，再点击 **完成配置 / Finish setup**，随后双击项目内 App。可以保存多个方案并切换默认项；更换服务商时可在空闲对话中选择 AI 并点击“应用”，保留当前历史，也可按需新建对话。**完成配置 / Finish setup** 会交回项目内启动器，等待外部配置进程退出后清理临时目录，单独关闭浏览器标签不会停止服务。浏览器未自动打开时，使用终端打印的本地网址。
 
-项目独立方案的元数据保存在 `local-secrets/ai-config/connections.json`，API key 保存在 `local-secrets/api-keys/`，Codex 登录凭据保存在 `local-secrets/codex/`。凭据总账只保存文件引用。页面不会将已有密钥回填到表单。
+方案元数据保存在 `local-secrets/ai-config/connections.json`，API key 保存在 `local-secrets/api-keys/`，Codex 登录凭据保存在 `local-secrets/codex/`。凭据总账只保存文件引用。页面不会将已有密钥回填到表单。只有明确导入副本时，才会把源文件中的凭据保存到项目。
 
-OpenCode 独立方案和自定义 Codex API 方案无需先登录 ChatGPT。修改默认方案后，点击**重启应用**加载配置。已有对话保留原来的引擎与模型；需要在原对话换用新方案时，在空闲状态选择 AI 并点击**应用（Apply）**，下一次发送才交接历史，也可选择**新建对话**。详见 [AI 配置指南](docs/ai-configuration.html)和[配置服务契约](kernel/services/ai-config/CONTRACT.md)。
+OpenCode 独立方案和自定义 Codex API 方案无需先登录 ChatGPT。修改默认方案后，点击**完成 AI 设置**加载设置。已有对话保留原来的引擎与模型；需要在原对话换用新方案时，在空闲状态选择 AI 并点击**应用（Apply）**，下一次发送才交接历史，也可选择**新建对话**。详见 [AI 配置指南](docs/ai-configuration.html)和[配置服务契约](kernel/services/ai-config/CONTRACT.md)。
 
 **Codex 账号模型：**在聊天区的模型下拉框选择，点击**刷新模型**重新读取 App Server 目录。已有空闲会话选择后点击**应用**，保留历史、Codex 原生会话及未发送草稿。独立的“服务端确认模型”显示最近收到的实际模型报告，未收到时显示未知；明确选择的模型不可用时不会静默替换。自定义 Codex API 方案继续使用配置页填写的模型。详见[模型切换与部署说明](docs/conversation-handoff.html)。
 
@@ -256,20 +252,16 @@ bash Saplingagent.sh logout
 
 主页面右上角的**设置（Settings）**会在新标签页打开当前项目的 `/__saplingagent/runtime`，保留原聊天页与草稿，在那里查看状态、重启或停止应用。主页面不再显示底部内核标识和独立的重启／内核按钮。更新内核时直接打开 `/__saplingagent/kernel`，依次选择**检查内核更新 → 升级内核并重启**（英文界面对应 Check for kernel update → Upgrade kernel & restart）。升级器固定 release 提交并校验清单，显示变更和冲突，再停止当前应用、备份和替换内核、修复内核自己的依赖、完整重启并跳转到实际端口。页面、聊天、MCP、Skills、自定义业务和应用依赖声明保留。独立进度网页在原服务停止后继续工作，失败时可重试或手动恢复；不自动回退。
 
-当前内核版本为 **1.0.2 / schema3**。发布后可在 release 分支和 GitHub Releases 获取本版本。0.9.1 的 schema2 原型不能直接跨边界升级：请下载0.9.2到新目录，保留原目录，再人工迁移自己的应用/数据/配置；不要覆盖真实凭据或重新生成旧目录基线。之后同 schema3 内核可在网页升级。完整说明：[内核管理](docs/kernel-management.html)。
+当前内核版本为 **1.0.3 / schema3**。发布后可在 release 分支和 GitHub Releases 获取本版本。0.9.1 的 schema2 原型不能直接跨边界升级：请下载0.9.2到新目录，保留原目录，再人工迁移自己的应用/数据/配置；不要覆盖真实凭据或重新生成旧目录基线。之后同 schema3 内核可在网页升级。完整说明：[内核管理](docs/kernel-management.html)。
 
 
-## 导入已有的本地凭据
+## 使用已有的 AI 凭据
 
-在 **配置 AI → ChatGPT 账号**选择**使用本机已登录的 Codex（Use local Codex login）**或**上传 auth.json（Upload auth.json）**。本地导入优先读取外部的 `CODEX_HOME/auth.json`。如果未设置 `CODEX_HOME`，或它指向项目自身凭据，则读取 `~/.codex/auth.json`（Windows 对应 `%USERPROFILE%\.codex\auth.json`）。所选登录复制到此应用的 `local-secrets/codex/auth.json` 并启用；已有项目账号需要显式勾选**替换当前账号／方案已有的凭据（Replace existing credentials for this account / scheme）**才会替换。只有系统钥匙串或桌面端登录时，可能没有可导入的文件，此时使用官方登录按钮。不会修改全局登录或配置。
+在 **设置 → 配置 AI** 选择引擎，点击**跟随默认文件**，或选择**使用其他文件**并填写绝对路径。Codex 默认跟随 `~/.codex/auth.json`，Grok Build 跟随 `~/.grok/auth.json`，Claude API 读取 `~/.claude/settings.json` 的 API 密钥。Windows 的 `~` 指当前用户目录。Claude API 文件仅用于所选服务商地址；Claude 个人订阅仍使用单独的 Token 配置。
 
-Claude 使用 **Claude → API 密钥**，填写服务地址与模型，再选择**导入本机 Claude API 凭据（Import local Claude API credentials）**或**上传 API 凭据 JSON（Upload API credential JSON）**。本地导入读取启动终端继承的 `ANTHROPIC_API_KEY`，或 `CLAUDE_CONFIG_DIR` / `~/.claude/settings.json` 中的 API 环境字段。JSON 支持 `apiKey`、`ANTHROPIC_API_KEY`、`env.ANTHROPIC_API_KEY`，可附带 `baseUrl` / `model`；非空表单优先。替换已有方案密钥也需要明确选择。
+各应用独立保存选中的方案和路径，AI 进程与会话也各自独立。凭据来源更新后，后续请求读取新的文件内容。过期时请在官方客户端重新登录。Saplingagent 不会续期或写入来源文件。**导入副本**是单独选项，会保存你明确选择的文件内容，不跟随原文件更新。没有可用的 Codex 登录文件时，可在配置页为当前项目单独登录。
 
-个人本机使用 Claude 套餐时，在 **Claude → 订阅 Token（本人自用）** 选择独立认证方式，在官方 CLI 运行 `claude setup-token`，然后填写 Token 和模型 ID。此方式不填写自定义 API 地址，也不读取模型列表。Token 仅存于项目 `local-secrets/`；编辑同类方案时留空可保留，切换认证方式需要新凭据。保存不验证额度、有效性或免费使用；仍适用 Anthropic 的账号和集成条件，不代表第三方产品已获批准。详见[个人订阅 Token 指南](docs/claude-subscription.html)。
-
-Grok Build 本机导入读取 `~/.grok/auth.json`（Windows 为 `%USERPROFILE%\.grok\auth.json`），也可上传自己的文件。项目只保存访问令牌快照到 `local-secrets/grok/auth.json`。令牌过期后，请在官方 CLI 重新登录，再导入一次。聊天通过官方 CLI 使用当前账号可用的默认模型，额度随账号而定。
-
-导入不读取 Claude 订阅 OAuth 文件、系统钥匙串或可执行凭据助手。文件最大 32KiB，只发送给受保护的本地配置服务。密钥保存在 Git 忽略的项目文件中，不写入状态响应或浏览器存储。导入只验证本地结构与保存，不验证有效期、额度或模型推理；保存并构建应用、完成配置后再打开 App；更换服务商时可在空闲对话中选择 AI 并点击“应用”，保留当前历史，也可按需新建对话。详见 [AI 配置指南](docs/ai-configuration.html)。
+已有应用选择 **完成 AI 设置** 即可应用新方案。仅升级内核时保留的是原应用 Agent，Codex 跟随文件需要兼容的应用 Agent。旧 Agent 仍可使用项目登录或手动上传方式。保存配置不代表已验证模型权限或额度。[AI 配置指南](docs/ai-configuration.html)
 
 <a id="authentication"></a>
 
@@ -452,9 +444,9 @@ Windows 内部借助系统 PowerShell 做检测 / 下载 / 解压，但用户仍
 
 ## 发布版本识别
 
-当前统一称为 **内核版本 1.0.2**，唯一依据为 `kernel/manifest.json`，不再区分产品版本。页面、配置、安装和更新均读取内核版本；数据不可用时如实显示不可用。旧 `config/release.json` 与 `releaseVersion` 字段仅为兼容别名，不作为运行时版本依据。
+当前统一称为 **内核版本 1.0.3**，唯一依据为 `kernel/manifest.json`，不再区分产品版本。页面、配置、安装和更新均读取内核版本；数据不可用时如实显示不可用。旧 `config/release.json` 与 `releaseVersion` 字段仅为兼容别名，不作为运行时版本依据。
 
-源码 ZIP 的 `delivery.json` 记录 `kernelVersion` 和精确的 `sourceCommit`，`releaseVersion` 是同值兼容别名。下载当前 **1.0.2** 修订版，请使用 [最新发布页面](https://github.com/extendmachine/Saplingagent/releases/latest) 中的 macOS、Linux、Windows 源码 ZIP 和 SHA-256 校验文件；一行安装命令下载当前 release 分支。不可移动的标签、发布页面和包内回执必须对应同一份已核对源码，旧标签保持不变。参见[发布检查表](docs/release-checklist.html)。源码包不是已签名的原生安装器；真机和真实模型验收单独记录。
+源码 ZIP 的 `delivery.json` 记录 `kernelVersion` 和精确的 `sourceCommit`，`releaseVersion` 是同值兼容别名。下载当前 **1.0.3** 修订版，请使用 [最新发布页面](https://github.com/extendmachine/Saplingagent/releases/latest) 中的 macOS、Linux、Windows 源码 ZIP 和 SHA-256 校验文件；一行安装命令下载当前 release 分支。不可移动的标签、发布页面和包内回执必须对应同一份已核对源码，旧标签保持不变。参见[发布检查表](docs/release-checklist.html)。源码包不是已签名的原生安装器；真机和真实模型验收单独记录。
 
 ## 旧内核编号的一次性升级
 

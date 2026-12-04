@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {EventEmitter} from 'node:events';
+import http from 'node:http';
+import {EventEmitter,once} from 'node:events';
 import {openConfiguration} from '../bootstrap.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -202,4 +203,54 @@ test('AI-only CLI opens a real capsule without rewriting credential metadata or 
  const child=spawn(f.localNode,[path.join(f.root,'kernel/scripts/launcher/cli.mjs'),'configure','--ai-only','--no-open'],{cwd:f.root,env:{...process.env,SEED_ROOT:f.root,SAPLING_NO_OPEN:'1',SAPLING_LANG_EXPLICIT:'0'},stdio:['ignore','pipe','pipe']});f.track(child);let errors='';child.stderr.on('data',b=>errors+=b);
  await until(()=>child.exitCode!==null);assert.equal(child.exitCode,0,errors);const session=await storedSession(f.root);f.setDirectory(session.directory);assert.equal(session.configurationMode,'ai');
  assert.equal(await fs.readFile(ledger,'utf8'),original);assert.equal(await exists(path.join(f.root,'local-secrets/codex/config.toml')),false);assert.equal(await exists(path.join(f.root,'config/project.json')),false);
+});
+
+test('AI-only capsule saves a local profile, reloads only its Agent, and cleans up while the runtime stays reachable',{skip:process.platform!=='darwin',timeout:45000},async t=>{
+ const f=await fixture(t);
+ const runtimeId='fixture-owner',seen=[];
+ let held=false,configPid;
+ const runtime=http.createServer(async(req,res)=>{
+   res.setHeader('Content-Type','application/json');
+   if(req.url==='/api/runtime/status')return res.end(JSON.stringify({phase:'ready',instanceId:runtimeId,applicationRoot:f.root}));
+   if(req.url==='/app-service')return res.end(JSON.stringify({pid:process.pid,serviceReady:true}));
+   if(req.method!=='POST'||!['/api/runtime/ai-config/prepare','/api/runtime/ai-config/release'].includes(req.url)){
+     seen.push(req.url);res.statusCode=404;return res.end('{}');
+   }
+   let raw='';
+   for await(const buffer of req)raw+=buffer;
+   assert.equal(req.headers.authorization,'Bearer synthetic-runtime-token');
+   assert.deepEqual(JSON.parse(raw),{instanceId:runtimeId,ownerPid:configPid});
+   const prepared=req.url.endsWith('/prepare');
+   held=prepared;
+   seen.push(prepared?'prepare':'release');
+   res.end(JSON.stringify({instanceId:runtimeId,prepared}));
+ });
+ runtime.listen(0,'127.0.0.1');await once(runtime,'listening');
+ t.after(()=>new Promise(resolve=>runtime.close(resolve)));
+ const port=runtime.address().port;
+ const runtimeDir=path.join(f.root,'.runtime'),secrets=path.join(f.root,'local-secrets/runtime');
+ await fs.mkdir(runtimeDir,{recursive:true});await fs.mkdir(secrets,{recursive:true});
+ await fs.writeFile(path.join(secrets,'service-token'),'synthetic-runtime-token');
+ await fs.writeFile(path.join(runtimeDir,'runtime-address.json'),JSON.stringify({root:f.root,pid:process.pid,instanceId:runtimeId,ports:{runtimeManagerPort:port}}));
+ const launched=f.start({aiOnly:true});await until(()=>launched.child.exitCode!==null);assert.equal(launched.child.exitCode,0,launched.errors);
+ const address=await json(path.join(runtimeDir,'management-address.json'));
+ const session=await storedSession(f.root);f.setDirectory(session.directory);configPid=session.pid;
+ const base=`http://127.0.0.1:${address.port}`,service=`http://127.0.0.1:${port}/app-service`;
+ const token=(await fs.readFile(path.join(secrets,'launcher-token'),'utf8')).trim();
+ const post=(route,body)=>fetch(base+'/api/config/'+route,{method:'POST',headers:{Origin:base,'Content-Type':'application/json','X-Sapling-Config':token},body:JSON.stringify(body)});
+ await until(async()=>!(await fetch(base+'/health/project-launcher').then(r=>r.json())).busy);
+ const before=await fetch(service).then(r=>r.json());
+ assert.equal(held,false);assert.deepEqual(seen,[]);
+ const saved=await post('profiles',{engine:'opencode',kind:'api',protocol:'chat',label:'Synthetic',baseUrl:'http://127.0.0.1:1/v1',model:'synthetic',noAuth:true});
+ assert.equal(saved.status,200,await saved.clone().text());
+ assert.equal(held,true);assert.deepEqual(await fetch(service).then(r=>r.json()),before);
+ const closed=await post('close',{});
+ assert.equal(closed.status,200,await closed.clone().text());assert.deepEqual(await closed.json(),{closed:true,handoff:true});
+ const done=await until(async()=>await json(path.join(runtimeDir,'configuration-complete.json')).catch(()=>null));
+ assert.equal(done.restarted,false);assert.equal(done.temporaryFilesRemoved,true);
+ assert.equal(held,false);assert.deepEqual(await fetch(service).then(r=>r.json()),before);
+ assert.deepEqual(seen,['prepare','release']);
+ assert.equal(await exists(session.directory),false);
+ assert.equal(await exists(path.join(f.root,'config/project.json')),false);
+ assert.equal((await json(path.join(f.root,'local-secrets/ai-config/connections.json'))).profiles[0].model,'synthetic');
 });

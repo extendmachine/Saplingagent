@@ -1,15 +1,5 @@
 # 05. Local Sensitive Information Folder Security Specification
 
-## Saplingagent same-user AI credentials
-
-The owner approved one separate, private `local-secrets` directory for shared
-AI credentials managed by Saplingagent for the same OS user. The manager
-stores authorized shared records there and resolves them by provider/account.
-Only the manager renews its own rotating authorization. Project data, service
-tokens and project-specific secrets follow the project storage rules below.
-Keep shared credentials out of browsers, Git, archives, logs and task records.
-Honor provider-specific authorization and use only documented account sources.
-
 ## Target
 
 API key, server login key, SSH key, password, token and other sensitive contents must be stored in the local independent sensitive information folder to ensure that the project code can read these files for use, but these contents will never enter git.
@@ -199,3 +189,12 @@ Users directly provide real credentials for the current project, which is regard
 5. Do not create a new `selfdata.json`; when old files are found, record the migration plan first, and do not directly display or submit the contents.
 6. Although public keys and platform certificates are not the same as private keys, they must record the official source according to `rules/15-official-links-and-source-traceability.md`.
 7. When initializing a new project, check the `local-secrets/notes/project-secrets.json` copied from the whole package and fill it in directly; only rebuild it according to this rule when the file is missing. If there are no credentials to be managed, you can keep an empty list, but you can't delete the Git ignore rule of the directory.
+
+
+## Read-only provider account source (2026-12-04)
+
+A project may keep a reference to an official or explicitly selected local
+provider credential file. The project may read its eligible fields for the
+selected provider. Keep the original file and refresh credentials under the
+provider's ownership. Keep account selections, authorization state and process
+ownership per project. Explicit uploads follow project-local secret storage.

@@ -12,7 +12,4 @@
 
 .language-selector select{font:inherit;max-width:10rem}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.message details{margin-top:.6rem}.message pre{white-space:pre-wrap;overflow-wrap:anywhere}.message strong{display:block}
 
-.shared-ai .scheme-title span{overflow-wrap:anywhere}
-.shared-ai .shared-api{border-top:1px solid #e4e9e0;padding-top:16px;margin-top:20px}
-.shared-ai .shared-api>summary{color:#346449;font-size:14px;font-weight:600}
-.shared-ai .message{margin-top:16px}
+.credential-path{margin:14px 0}.credential-path summary{cursor:pointer;font-size:13px}.credential-path label{margin-top:10px}.credential-path input{width:100%}.credential-import code{overflow-wrap:anywhere}

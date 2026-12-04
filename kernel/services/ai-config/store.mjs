@@ -5,7 +5,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { credentialPath, withAIConnections, readConnections, readCredential, codexCredentialStatus } from '../../contracts/ai-configuration.mjs';
-import { grokAccountId, grokAccountScope, grokAppAvailable, grokCredentialStatus, requireGrokApp } from '../../contracts/grok-auth.mjs';
+import { grokAccountId, grokAccountScope, grokAppAvailable, requireGrokApp } from '../../contracts/grok-auth.mjs';
+import {codexFileSourceAvailable} from '../../contracts/credential-sources.mjs';
 export const failure = (code, message, status = 400) => Object.assign(new Error(message), { code, status });
 const text = (value, field, max = 240) => {
   if (typeof value !== 'string' || !value.trim() || value.length > max || /[\x00-\x1f\x7f]/.test(value)) throw failure('INVALID_CONFIG', `Enter a valid ${field}.`);
@@ -50,17 +51,20 @@ export async function privateDirectory(folder) {
   await fs.chmod(folder,0o700);
 }
 export class ConfigurationStore {
-  constructor(root) { this.root = root; }
+  constructor(root,sourceOptions) { this.root = root; this.sourceOptions=sourceOptions; }
   async state() {
     return withAIConnections(this.root,async (data, secret, accountStatus, grokStatus) => {
-      const publicFields=['id','label','engine','kind','protocol','baseUrl','model','noAuth','contextWindow','maxOutput'];
+      const publicFields=['id','label','engine','kind','protocol','baseUrl','model','noAuth','contextWindow','maxOutput','credentialSource'];
       const profiles=await Promise.all(data.profiles.map(async profile => {
         const metadata=Object.fromEntries(publicFields.filter(key=>profile[key]!==undefined).map(key=>[key,profile[key]]));
         const needsKey=profile.kind==='subscription'||(profile.kind==='api'&&!profile.noAuth);
         return {...metadata,hasKey:needsKey && await secret(profile).then(()=>true,()=>false)};
       }));
-      return {revision:data.revision, activeId:data.activeId, profiles, codex:await accountStatus(), grok:{...await grokStatus(),available:await grokAppAvailable(this.root)}};
-    });
+      const grokAvailable=await grokAppAvailable(this.root);
+      return {revision:data.revision, activeId:data.activeId, profiles, codex:await accountStatus(),
+        grok:{...await grokStatus(),available:grokAvailable},
+        credentialSources:{codex:await codexFileSourceAvailable(this.root),grok:grokAvailable,claude:true}};
+    },undefined,this.sourceOptions);
   }
   async write(work, revision) {
     for (const folder of ['local-secrets','local-secrets/ai-config','local-secrets/api-keys','local-secrets/notes']) await ensureManagedDirectory(this.root,folder);
@@ -76,7 +80,14 @@ export class ConfigurationStore {
       const changes=new Map();
       await work(data,ledger,changes);
       data.revision++;
-      changes.set(ledgerFile,ledger);changes.set(connectionsFile,data);
+      const credentialSources={};
+      const profiles=data.profiles.map(({credentialSource,...profile})=>{
+        if (credentialSource) credentialSources[profile.id]=credentialSource;
+        return profile;
+      });
+      changes.set(ledgerFile,ledger);
+      // Keep the original profile records readable by a restored older kernel.
+      changes.set(connectionsFile,{...data,profiles,...(Object.keys(credentialSources).length?{credentialSources}:{})});
       await publishConfigurationFiles(this.root,changes);
       return this.state();
     } catch (error) { if (error.code && error.status) throw error; throw failure('CONFIG_STORAGE_ERROR','Unable to save configuration. Check the project folder and reload the page to inspect its state.',500); }
@@ -89,6 +100,8 @@ export class ConfigurationStore {
       const previous = data.profiles.find(p=>p.id===input.id);
       if (input.id && !previous && input.id !== 'codex-account') throw failure('NOT_FOUND','Saved scheme no longer exists.',404);
       const profile = validateProfile(input,previous);
+      if (profile.kind==='api' && !profile.noAuth && !input.apiKey?.trim() && previous?.credentialSource)
+        profile.credentialSource=previous.credentialSource;
       if (profile.kind === 'chatgpt' && !changes.has(codexAuthFile) && !(await codexCredentialStatus(this.root)).chatgpt) throw failure('LOGIN_REQUIRED','Sign in with your ChatGPT account first. API-key credentials are a separate method.');
       if (profile.kind === 'subscription') {
         // A blank edit may retain only a valid credential of the same kind.
@@ -101,7 +114,7 @@ export class ConfigurationStore {
         const file = credentialPath(this.root,profile.id);
         if (!profile.noAuth && input.apiKey?.trim()) changes.set('api-keys/'+path.basename(file),{apiKey:input.apiKey.trim()});
         else if (!profile.noAuth) await readCredential(this.root,previous);
-        const entry = { id:`ai-${profile.id}`, category:'api-key',service:profile.engine === 'codex' ? 'agent-runtime/Codex' : profile.engine === 'claude' ? 'agent-runtime/Claude Agent' : 'agent-runtime/OpenCode',environment:'local',purpose:profile.label,credential_file:`../api-keys/ai-${profile.id}.json`,official_reference:'kernel/services/ai-config/REFERENCES.md',status:profile.noAuth ? 'disabled' : 'configured',updated_at:new Date().toISOString() };
+        const entry = { id:`ai-${profile.id}`, category:'api-key',service:profile.engine === 'codex' ? 'agent-runtime/Codex' : profile.engine === 'claude' ? 'agent-runtime/Claude Agent' : 'agent-runtime/OpenCode',environment:'local',purpose:profile.label,credential_file:profile.credentialSource?'../ai-config/connections.json':`../api-keys/ai-${profile.id}.json`,official_reference:'kernel/services/ai-config/REFERENCES.md',status:profile.noAuth ? 'disabled' : 'configured',updated_at:new Date().toISOString() };
         const index=ledger.credentials.findIndex(e=>e.id===entry.id);if(index<0)ledger.credentials.push(entry);else ledger.credentials[index]={...ledger.credentials[index],...entry};
         // Turning off authentication retains the old private key as a disabled
         // reference rather than deleting credentials during scheme editing.
@@ -112,12 +125,38 @@ export class ConfigurationStore {
       const index=data.profiles.findIndex(p=>p.id===profile.id);if(index<0)data.profiles.push(profile);else data.profiles[index]=profile;
       if(input.activate !== false)data.activeId=profile.id;
   }
+  async bindCredentialSource(input,source,metadata) {
+    return this.write(async (data,ledger) => {
+      const engine=input.engine;
+      const id=engine==='codex'?'codex-account':engine==='grok'?grokAccountId:input.profile?.id;
+      const previous=data.profiles.find(profile=>profile.id===id);
+      if (input.profile?.id && (!previous || previous.engine!==engine || previous.kind!=='api'))
+        throw failure('INVALID_CONFIG','Select an existing API profile for this engine.');
+      const profile=engine==='claude'
+        ? validateProfile({...input.profile,id,label:input.profile?.label?.trim()||'Claude API',engine,kind:'api',
+          protocol:'anthropic',baseUrl:input.profile?.baseUrl?.trim()||metadata.baseUrl,model:input.profile?.model?.trim()||metadata.model,
+          noAuth:false,apiKey:metadata.apiKey},previous)
+        : {id,label:engine==='codex'?'ChatGPT account':'Grok account',engine,kind:engine==='codex'?'chatgpt':'grok-account'};
+      if (engine==='claude' && new URL(profile.baseUrl).origin!==new URL(metadata.baseUrl).origin)
+        throw failure('KEY_ORIGIN_CHANGED','The selected file belongs to a different API origin.');
+      profile.credentialSource=source;
+      const index=data.profiles.findIndex(item=>item.id===profile.id);
+      if (index<0) data.profiles.push(profile); else data.profiles[index]=profile;
+      data.activeId=profile.id;
+      const entry={id:engine==='claude'?'ai-'+profile.id:profile.id,category:engine==='claude'?'api-key':'account-login',
+        service:'agent-runtime/'+engine,environment:'local',purpose:'Read-only provider credential source',
+        credential_file:'../ai-config/connections.json',official_reference:'kernel/services/ai-config/REFERENCES.md',
+        status:'configured',updated_at:new Date().toISOString()};
+      const entryIndex=ledger.credentials.findIndex(item=>item.id===entry.id);
+      if (entryIndex<0) ledger.credentials.push(entry); else ledger.credentials[entryIndex]=entry;
+    },input.revision);
+  }
   async importCodex(input, credential) {
     return this.write(async(data,ledger,changes)=> {
       await privateDirectory(path.join(this.root,'local-secrets/codex'));
       const file=path.join(this.root,'local-secrets/codex/auth.json');
       let exists=true;try{await fs.lstat(file);}catch(error){if(error.code==='ENOENT')exists=false;else throw error;}
-      if(exists&&!input.replace)throw failure('CREDENTIAL_EXISTS','This project already has Codex credentials. Select Replace existing credentials to import a different account.',409);
+      if((exists||data.profiles.some(profile=>profile.id==='codex-account'&&profile.credentialSource))&&!input.replace)throw failure('CREDENTIAL_EXISTS','This project already has Codex credentials. Select Replace existing credentials to import a different account.',409);
       changes.set(codexAuthFile,credential);
       await this.saveProfile(data,ledger,changes,{id:'codex-account',engine:'codex',kind:'chatgpt',label:'ChatGPT account',activate:true});
     },input.revision);
@@ -127,7 +166,7 @@ export class ConfigurationStore {
       await ensureManagedDirectory(this.root,'local-secrets/grok');
       const file=path.join(this.root,'local-secrets',grokAuthFile);
       const exists=await fs.lstat(file).then(()=>true,error=>{if(error.code==='ENOENT')return false;throw error;});
-      if(exists&&!input.replace)throw failure('CREDENTIAL_EXISTS','This project already has Grok credentials. Select Replace existing credentials to import a new login.',409);
+      if((exists||data.profiles.some(profile=>profile.id===grokAccountId&&profile.credentialSource))&&!input.replace)throw failure('CREDENTIAL_EXISTS','This project already has Grok credentials. Select Replace existing credentials to import a new login.',409);
       changes.set(grokAuthFile,{[grokAccountScope]:credential});
       const profile={id:grokAccountId,label:'Grok account',engine:'grok',kind:'grok-account'};
       const index=data.profiles.findIndex(value=>value.id===grokAccountId);
@@ -146,24 +185,20 @@ export class ConfigurationStore {
       // Replacement is explicit even when the editor would normally retain a key.
       if(previous){
         let exists=true;try{await fs.lstat(credentialPath(this.root,previous.id));}catch(error){if(error.code==='ENOENT')exists=false;else throw error;}
-        if(exists&&!input.replace)throw failure('CREDENTIAL_EXISTS','This scheme already has a key. Select Replace existing credentials or create a new scheme.',409);
+        if((exists||previous.credentialSource)&&!input.replace)throw failure('CREDENTIAL_EXISTS','This scheme already has a key. Select Replace existing credentials or create a new scheme.',409);
       }
       await this.saveProfile(data,ledger,changes,{...draft,label:draft.label?.trim()||'Claude API',baseUrl:draft.baseUrl?.trim()||credential.baseUrl||'https://api.anthropic.com/v1',model:draft.model?.trim()||credential.model,engine:'claude',kind:'api',protocol:'anthropic',apiKey:credential.apiKey,noAuth:false,activate:true});
     },input.revision);
-  }
-  async useSharedDefault(input) {
-    if (!Number.isSafeInteger(input.revision) || input.revision < 0) throw failure('INVALID_CONFIG','Refresh the saved project scheme before changing its default.');
-    return this.write(data => { data.activeId = null; }, input.revision);
   }
   async activate(input) {
     return this.write(async data=>{
       const profile=data.profiles.find(p=>p.id===input.id);
       if(!profile)throw failure('NOT_FOUND','Scheme not found.',404);
       if(profile.kind==='chatgpt'){
-        if(!(await codexCredentialStatus(this.root)).chatgpt)throw failure('LOGIN_REQUIRED','Sign in with ChatGPT or replace the saved login.');
+        if(!(await withAIConnections(this.root,(_data,_secret,account)=>account(),undefined,this.sourceOptions)).chatgpt)throw failure('LOGIN_REQUIRED','Sign in with ChatGPT or replace the saved login.');
       }else if(profile.kind==='grok-account'){
         await requireGrokApp(this.root);
-        const status=await grokCredentialStatus(this.root);
+        const status=await withAIConnections(this.root,(_data,_secret,_account,grok)=>grok(),undefined,this.sourceOptions);
         if(status.expired)throw failure('GROK_AUTH_EXPIRED','The Grok account access token expired. Sign in to Grok Build and import the renewed login.');
         if(!status.ready)throw failure('GROK_AUTH_NOT_FOUND','Import a valid Grok Build login before selecting this scheme.',404);
       }else await readCredential(this.root,profile).catch(error=>{

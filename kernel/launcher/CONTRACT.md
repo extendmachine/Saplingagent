@@ -27,7 +27,7 @@ permissions, configuration storage or kernel version. Updated native progress
 requires rebuilding an existing exported launcher. No terminal tail or log-file
 viewer is kept open across configuration handoff, folder moves or compilation.
 
-TASK-20261018-001 / Codex. Current kernel 1.0.2; original launcher implementation0.9.3. The management module is kernel-owned; project identity, icons, compiled binaries, toolchains, caches, app source, credentials and customer Git are not update-owned. Full Access is unchanged.
+TASK-20261018-001 / Codex. Current kernel 1.0.3; original launcher implementation0.9.3. The management module is kernel-owned; project identity, icons, compiled binaries, toolchains, caches, app source, credentials and customer Git are not update-owned. Full Access is unchanged.
 
 `config/project.json` stores schemaVersion1, projectId UUID, name, folderName and optional icon reference `config/project-icon.png`. Customer project identity is independent of the single kernel version. Names are Unicode single filesystem components,1–60characters, rejecting controls, separators, Windows reserved characters/device names and trailing dots/spaces. Existing destinations are never replaced. Linked worktrees/maintainer checkouts are not automatically renamed. Complete customer folders including ordinary customer Git can be renamed without resetting history. All processes use absolute current root and the native launcher derives root relative to itself, never a compiled developer path.
 
@@ -43,7 +43,7 @@ The public JS facade is kernel/launcher/public.mjs. New update-owned files must 
 
 ## Unified kernel version (2026-10-19)
 
-There is one current Saplingagent version: kernel 1.0.2. kernel/manifest.json is authoritative. UI, setup, Bash, packages and upgrade targets use that installed value, never a separate product number. config/release.json and JSON releaseVersion/productVersion fields are deprecated compatibility mirrors/aliases, not independent identities; source packaging verifies agreement. Kernel-only maintenance changes the displayed kernel version without touching business configuration. Missing/invalid installed metadata is unavailable in UI, not a claimed baseline. Git revisions remain source identifiers.
+There is one current Saplingagent version: kernel 1.0.3. kernel/manifest.json is authoritative. UI, setup, Bash, packages and upgrade targets use that installed value, never a separate product number. config/release.json and JSON releaseVersion/productVersion fields are deprecated compatibility mirrors/aliases, not independent identities; source packaging verifies agreement. Kernel-only maintenance changes the displayed kernel version without touching business configuration. Missing/invalid installed metadata is unavailable in UI, not a claimed baseline. Git revisions remain source identifiers.
 
 New comparison normalizes only historical labels0.90→0.9.0,0.91→0.9.2,0.92→0.9.3; original manifests/backups stay byte-exact. Shipped old comparators cannot understand0.9.4. Stop the app, download new tooling into an isolated .cache subfolder, then run that tooling's kernel/cli.mjs --root ORIGINAL_APP check/update with the project-local Node. Default is preview; update requires existing explicit risk acknowledgement and refuses conflicts/live targets. Never overwrite/rebaseline local core edits or regenerate a customer manifest to hide them. Source recovery remains explicit.
 
@@ -214,13 +214,12 @@ Native builds hash the catalog and embed it in Go plus the macOS `Contents/Resou
 The runtime's Configure AI action uses the external capsule with
 `configurationMode:'ai'`. `entry.mjs --ai-only` and the explicit
 `Saplingagent.sh configure --ai-only` fallback select this mode; ordinary setup
-remains unchanged. AI-only work does not rename the folder, save identity or
-replace the native launcher. Before credential writes, the verified owned native
-app and runtime stop using their normal lifecycle. After authentication closes,
-returning A cleans the capsule first and then reopens the existing native app, or
-uses ordinary runtime startup when no native app exists. It never compiles as part
-of AI configuration. Completion and startup failure are separately recorded;
-user conversations, source, identity and launcher remain intact. See
+keeps the full build workflow. AI-only work preserves the folder, identity and
+native launcher. Before credential writes, the runtime manager drains and stops
+only the verified project's Agent. After authentication closes, the existing
+manager reloads its Agent and returning A cleans the capsule. The native launcher
+and other services continue running. An offline configuration leaves the project
+stopped. User conversations and source remain intact. See
 `kernel/configuration/CONTRACT.md`.
 
 

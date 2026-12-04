@@ -8,12 +8,12 @@ import {acquireConfigurationWrite} from '../contracts/configuration-write.mjs';
 import {assertKernelOffline} from '../contracts/kernel.mjs';
 import {assertMcpClientsStopped} from '../contracts/mcp-access.mjs';
 import {saveSession,waitForExit,configurationMode} from './session.mjs';
-import {prepareAIChange,prepareAIFinish,nativeRestartArtifact} from './ai-lifecycle.mjs';
+import {prepareAIChange,prepareAIFinish} from './ai-lifecycle.mjs';
 import {moveProject} from './move.mjs';
 
 export class ConfigurationController extends ProjectLauncher {
-  constructor(root,{session,onRelocate=async()=>{},closeNative=closeDockForMaintenance,nativeRestartArtifact:readNativeRestartArtifact=nativeRestartArtifact,...options}={}) {
-    super(root,options);this.session=session;this.onRelocate=onRelocate;this.closeNative=closeNative;this.configurationHost='external';this.configurationMode=configurationMode(session?.configurationMode);this.nativeRestartArtifact=readNativeRestartArtifact;
+  constructor(root,{session,onRelocate=async()=>{},closeNative=closeDockForMaintenance,...options}={}) {
+    super(root,options);this.session=session;this.onRelocate=onRelocate;this.closeNative=closeNative;this.configurationHost='external';this.configurationMode=configurationMode(session?.configurationMode);
   }
   async state(){
     if(this.configurationMode==='ai')return {configurationHost:'external',configurationMode:'ai',root:this.root,device:{platform:process.platform,arch:process.arch},job:this.job,runtime:await this.runtime(),aiConfiguration:{phase:this.aiPhase||'idle'}};

@@ -1,5 +1,11 @@
 # Saplingagent changelog
 
+## 1.0.3 — Independent runtimes and credential file references (2026-12-04)
+
+- Restore independent AI settings, engine processes and sessions for each project.
+- Use the official Codex, Grok Build or Claude API settings file, choose another file, or explicitly upload a project-local snapshot. Referenced files are read on demand. Sign in again with the provider when a login expires.
+- Keep the app and settings available if AI authentication expires. Finish AI-only configuration to reload the idle project Agent while other services keep running.
+
 ## 1.0.2 — Shared AI accounts (2026-12-03)
 
 - Set one Shared AI default for your OS user. New projects can use it automatically, and existing projects can opt in from Configure AI. A project can keep its own AI scheme.

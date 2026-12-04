@@ -112,3 +112,9 @@ No account/network operation is added by local Git status or version labels.
 ## Codex CLI 0.171.0 (2026-11-23)
 
 TASK-20261123-001. [OpenAI release notes](https://github.com/openai/codex/releases/tag/rust-v0.171.0) document the GPT-6.2 catalog, and the [App Server model interface](https://learn.chatgpt.com/docs/app-server#list-models-modellist) documents client and account availability. The [official npm package](https://registry.npmjs.org/@openai/codex/0.171.0) lists the native targets. These sources are public. The local macOS ARM64 tests used the pinned executable, isolated synthetic files and a loopback provider. Actual account access requires user authentication.
+
+## Codex file references (TASK-20261204-002, 2026-12-04)
+
+- [App Server authentication](https://learn.chatgpt.com/docs/app-server#3c-log-in-with-externally-managed-chatgpt-tokens-chatgptauthtokens) documents external ChatGPT token login and the host callback on authorization errors. The flow is experimental. This adapter uses the shape supported by the bundled Codex CLI 0.171.0.
+- [Pinned protocol types](https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/app-server-protocol/src/protocol/v2/account.rs) define login and callback fields. The source marks the feature unstable. The public App Server guide describes the supported host-app scenario.
+- [Codex credential storage](https://learn.chatgpt.com/docs/auth#credential-storage) distinguishes official file and ephemeral storage. File-reference mode reads the selected file and uses ephemeral storage in the app-owned process. An official client or user manages the original sign-in.

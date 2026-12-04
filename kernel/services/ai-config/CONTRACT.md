@@ -1,39 +1,6 @@
 # AI configuration contract v1.1
 
-## Shared AI on this computer (TASK-20261203-013)
-
-The protected setup routes below exist only when the application-owned Agent
-advertises `schemaVersion:1` and `sharedAI:true` in its capabilities file.
-`GET /api/config/state` reports `sharedAIAvailable`. Older application Agents
-can continue to configure project-owned profiles after a kernel-only update.
-
-| Method and path | Body | Response |
-| --- | --- | --- |
-| GET `/api/config/shared-ai` | — | Public account list and machine default |
-| POST `/api/config/shared-ai/discover` | `{}` | Updated public account list |
-| POST `/api/config/shared-ai/api` | `{id?,label,engine,protocol,baseUrl,model,apiKey,contextWindow?,maxOutput?}` | Updated public account list |
-| POST `/api/config/shared-ai/default` | `{id}` | Updated public account list |
-| POST `/api/config/shared-ai/use` | `{revision}` | Project state with no active project-owned scheme |
-| GET `/api/config/shared-ai/login` | — | `{login}` |
-| POST `/api/config/shared-ai/login` | `{id?}` | `{login}` for official ChatGPT plan authorization |
-| POST `/api/config/shared-ai/login/cancel` | `{}` | `{login}` |
-
-Lists contain account ID, label, engine, credential kind, model, status,
-and first-party discovery flags. Only the setup page may
-send a credential; no response includes access, refresh or API tokens. Login
-returns a short-lived authorization link only for the official host; upstream
-errors are replaced with bounded stable codes and sanitized setup guidance.
-These routes use the existing loopback Host, Origin and setup token checks,
-project readiness, local AI-only pause semantics, and the host's own manager
-connection. It closes that connection before handing off to the launcher.
-
-A project-owned active scheme takes priority. Using the shared default clears
-only its active ID, preserves saved profiles and requires the current project
-revision. Projects without an active scheme inherit the machine default.
-A usable shared default can satisfy full setup readiness. Changing the machine
-default does not modify other projects' saved settings.
-
-## Grok Build account import (TASK-20261203-001)
+## Grok Build account snapshot compatibility (TASK-20261203-001)
 
 The existing POST `/api/config/credentials/import` accepts `engine:'grok'`
 with `source:'local'|'upload'`, current `revision`, optional `replace` and
@@ -50,7 +17,7 @@ profile, and a ledger reference in one existing private transaction. The
 original login file is left intact. Only necessary account fields and applicable
 account restrictions are retained. Refresh tokens and unrelated account scopes
 are omitted, so another application or project keeps control of its own refresh
-token. Reimport after expiration, explicitly replacing the earlier copy. This
+token. An uploaded snapshot needs explicit replacement after expiration. Linked files follow the contract below. This
 profile has no API key, custom endpoint or model discovery configuration. It
 uses the native default model through the `auto` binding.
 
@@ -150,14 +117,44 @@ TASK-20261012-001, Codex. The standalone setup service binds 127.0.0.1 at an OS-
 
 All responses no-store. JSON only, bounded body64KiB. Static assets served from explicitly built configuration UI, never arbitrary root files. Errors use {error:{code,message}} without raw upstream data. Disk/schema/lock errors are explicit; malformed files are preserved. Serial writes use an exclusive project-local writer lock, a private transaction for key/ledger/profile publication, and ownership checks before recovering an exited writer. Saving is not quota/network/model/tool validation. Runtime kernel/contracts/ai-configuration.mjs translate private schemes to Codex args/env, OpenCode native provider config or Claude Agent SDK env/options, retaining existing manual configuration and permissions. No dependency upgrades.
 
-## Explicit credential import (2026-10-13 / TASK-20261013-002)
+## Credential file sources (TASK-20261204-001–004)
 
-POST `/api/config/credentials/import`: `{engine:codex|claude|grok,source:local|upload,revision,replace?:boolean,json?:string,profile?:object}`. Same loopback/token/origin protection as other writes. Required revision and exclusive configuration writer lock; refused during owned OAuth or another import (`LOGIN_BUSY`/`IMPORT_BUSY`). Returns sanitized state including login, never source file content or keys. No inference, external authentication check, global write or shell/keychain/helper execution. Grok behavior is defined above.
+POST `/api/config/credentials/import` accepts
+`{engine:"codex"|"claude"|"grok",source:"local"|"path"|"upload",revision,replace?,path?,json?,profile?}`.
+`local` follows the current user's default file: `~/.codex/auth.json`,
+`~/.grok/auth.json`, or `~/.claude/settings.json` for Claude API.
+`path` requires an absolute local JSON file path. `upload` requires JSON text
+explicitly selected by the user and saves a project-local credential snapshot.
+File input is limited to 32 KiB and request bodies to 64 KiB. Claude supports
+API keys only on this endpoint. Its API destination must share the credential's
+origin. Project Codex browser/device sign-in and Claude personal subscription
+setup remain separate.
 
-- Codex local: on explicit click, read an external `CODEX_HOME/auth.json` if supplied, otherwise `user-home/.codex/auth.json`. If `CODEX_HOME` identifies the project’s own credential file, including through a filesystem alias, use the user-home file. If that file is absent or also identifies the project’s file, return `LOCAL_AUTH_NOT_FOUND`. Upload: JSON text from a selected file. Maximum decoded credential document 32KiB, plain object with nonempty token strings `tokens.id_token`, `tokens.access_token`, `tokens.refresh_token`; optional account_id/auth_mode/last_refresh retained, unrelated fields dropped. API-key-only files are rejected; use API configuration instead. Publish to project `local-secrets/codex/auth.json`, register credential reference, select codex-account. Existing destination (including malformed files) requires replace:true; no automatic backup or silent overwrite. Source stays unchanged. File/keychain-only fallback failures are actionable, not reported as successful login.
-- Claude local API: read inherited `ANTHROPIC_API_KEY`, optional ANTHROPIC_BASE_URL/ANTHROPIC_MODEL; otherwise read only `<CLAUDE_CONFIG_DIR or user-home/.claude>/settings.json` and extract env.ANTHROPIC_API_KEY/ANTHROPIC_BASE_URL/ANTHROPIC_MODEL plus top-level model. No `.credentials.json`, keychain, OAuth token or apiKeyHelper execution. Upload: accept `apiKey`, `ANTHROPIC_API_KEY` or `env.ANTHROPIC_API_KEY` with optional baseUrl/model (or equivalent env fields). Reject subscription OAuth documents. profile supplies id/label/baseUrl/model/token limits; explicit nonblank form fields override document hints. Create/select a Claude/Anthropic Messages scheme via existing profile validation, keeping custom provider URL. Existing selected API key requires replace:true. Never put credential values in state/TOML/argv/ledger. API documents may be named auth.json, but Claude Code subscription credential files are not API key documents.
+Successful requests save project-local profile/ledger metadata and return updated
+sanitized state. Reference statuses are exposed as
+`codex.source` or `grok.source` and Claude API profile `credentialSource`
+with `{type:"local"|"path",path?}`. `credentialSources` reports which
+engines can follow a credential file. The Codex application Agent must advertise
+the capability. A kernel-only update preserves the application Agent and the
+project's existing account or upload flow. The Grok tab still requires Grok
+application support. Scheme IDs, revisions, request authentication, setup
+mode and per-project drain behavior remain compatible.
 
-Errors: 400 INVALID_CREDENTIALS/UNSUPPORTED_AUTH/CREDENTIALS_TOO_LARGE/INVALID_CONFIG/KEY_REQUIRED; 404 LOCAL_AUTH_NOT_FOUND/LOCAL_API_NOT_FOUND; 409 CREDENTIAL_EXISTS/CONFIG_CHANGED/CONFIG_BUSY/LOGIN_BUSY/IMPORT_BUSY; 500 LOCAL_AUTH_UNREADABLE/CONFIG_STORAGE_ERROR. Missing local files and unsupported keychain/desktop/subscription auth lead to official Codex login or Claude API setup. Imports publish through the shared credential/ledger/profile transaction. Successful import confirms local storage only; expiry, model access, quota, network and Windows-native acceptance remain separate.
+References open provider files read-only. The application uses current credentials
+on a subsequent request and prompts the user to sign in again after expiration.
+Each project's Agent and engine processes stay independent. In supported versions,
+Codex App Server accepts a supplied access token using its external token sign-in
+protocol. Grok uses a current access token or an ephemeral project-owned
+access-only input for CLI builds that need a file. Neither adapter spends the
+original refresh token or writes to the provider file. Existing saved project
+credentials are preserved until the user explicitly changes the setup. A local
+save does not verify quota or successful inference.
+
+Errors include `INVALID_CREDENTIAL_SOURCE`, `INVALID_CREDENTIALS`,
+`CREDENTIAL_SOURCE_NOT_FOUND`, `CREDENTIAL_SOURCE_UNREADABLE`,
+`CREDENTIALS_TOO_LARGE`, expiry/authentication errors, `KEY_ORIGIN_CHANGED`,
+and the existing stale revision, busy, and storage guards. Secret payloads,
+authorization tokens and keys never appear in state or logs.
 
 ## Claude Agent engine (TASK-20261012-005–009)
 
@@ -271,9 +268,9 @@ the JSON error contract. `text/html;q=0` does not request the fallback page.
 
 AI-only mode never calls the project controller's identity state, `stageSetup`, `invalidateSetup`, build or directory methods. `GET /api/config/project` exposes only mode/root/busy/configurationHost, with no identity initialization. Every authenticated POST under `/api/config/project/`, including save/prepare/finalize/build/rename/open/restart/stop/reveal, is rejected with409 `AI_CONFIGURATION_ONLY`. This is the settings-mode HTTP contract, not a restriction on Agent tools or customer code. Full setup behavior and its saved-settings/export prerequisites remain unchanged.
 
-AI profiles, activation, credential imports, Codex login and MCP writes reserve an exclusive request slot, then await `project.prepareAIChange()` before any possible credential/configuration mutation or authentication process. A failed/busy barrier returns its error and performs no such write. Existing Host/Origin/token, revision, credential replacement, import and login guards remain. API model-list discovery is read-only and does not pause the application, invoke a model prompt or invalidate setup; it is serialized with other AI requests and refuses a pending sign-in. Language changes remain independent of model configuration and do not trigger the pause barrier.
+AI profiles, activation, credential imports, Codex login and MCP writes reserve an exclusive request slot, then await `project.prepareAIChange()` before credential/configuration mutation or authentication. The running project's owned Agent is paused without changing other services. A busy or unavailable Agent control barrier refuses the write. Existing Host/Origin/token, revision, credential replacement, import and login guards remain. Read-only API model-list discovery does not pause a service, invoke a model prompt or invalidate setup. It is serialized with other AI requests and refuses a pending sign-in. Language changes are independent of the pause barrier.
 
-`POST /api/config/close {}` refuses in-flight AI writes/imports, closes only owned authentication (including pending asynchronous completion), awaits `project.prepareAIFinish()`, then the existing external handback. Success remains `{closed:true,handoff:true}` for an external capsule. It does not require an identity/settingsSaved/exportReady/build or an active AI profile. `prepareAIFinish` is idempotent; failed preparation/handback stays retryable and is never reported as a successful restart. Direct service shutdown blocks new requests, drains active AI requests, then closes auth and performs the same finish barrier before handback. Capsule cleanup and conditional application resumption belong to the configuration lifecycle contract, not the HTTP response alone.
+`POST /api/config/close {}` refuses in-flight writes/imports, closes owned authentication (including asynchronous completion), awaits `project.prepareAIFinish()`, then performs the external handback. That barrier reloads the Agent if this session paused it. Successful external close remains `{closed:true,handoff:true}`. It requires neither project identity, build, nor an active AI profile. Failed reload or handback stays retryable with saved settings. Direct service shutdown blocks new requests, drains pending AI writes, then closes auth and uses the same finish barrier. The configuration lifecycle owns capsule cleanup.
 
 AI-mode mutations never reset source, conversations, project identity/icon, compiled App, customer Git or Full Access. Stored profile changes are not proof of remote login entitlement, model access or successful inference.
 
@@ -284,4 +281,4 @@ The configuration page opens with Node and kernel dependencies. Codex account si
 
 Saving a scheme and fetching its model list may reuse a saved API key only for the same URL origin. Changing the scheme, host or effective port requires an explicitly supplied credential or an unauthenticated endpoint. The API returns KEY_ORIGIN_CHANGED when this check fails. A broken project Codex login returns a sanitized repairRequired status; the page can still replace it explicitly. Schemes with unreadable credentials remain editable and are omitted from engine catalogs until repaired. Healthy schemes can still be selected.
 
-Configuration writers stage the credential, reference ledger and connection revision under the shared writer lease. Project readers see the previous committed configuration until all replacements succeed. If a writer stops before publication, the prior image remains readable and its verified pending transaction is restored before the next write. Private recovery data stays in local-secrets/ai-config with owner-only access. External tools continue to use the conventional Codex auth.json. The configuration launcher stops project-owned runtime services before reconfiguration.
+Configuration writers stage the credential, reference ledger and connection revision under the shared writer lease. Project readers see the previous committed configuration until all replacements succeed. If a writer stops before publication, the prior image remains readable and its verified pending transaction is restored before the next write. Private recovery data stays in local-secrets/ai-config with owner-only access. External tools continue to use the conventional Codex auth.json. AI-only configuration stops the project's Agent before it can write new authentication.

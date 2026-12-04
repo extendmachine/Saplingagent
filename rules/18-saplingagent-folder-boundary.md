@@ -4,7 +4,7 @@
 
 1. Work on Saplingagent's code only inside its project folder, including development worktrees beneath it. Do not modify code in sibling repositories, external folders or global installations to implement or fix this product.
 2. Deliver all project-owned application code, frontend/backend modules, MCP, Skills, rules, configuration, dependency declarations, documentation and launcher helpers inside one complete application folder. Do not require another developer checkout, a fixed developer path or an external source symlink. The one launcher depends on these accompanying files.
-3. Dependencies downloaded by the installer, caches, runtime state and project credentials belong to the recipient's own application folder, with the per-user tool and AI-account-manager exceptions in rule11. Project source, settings, project credentials, conversations and application dependencies remain project-local; portable mode also keeps tools local. The source package is not an offline bundle of model weights, macOS system tools or all installed dependencies; declared remote model APIs and official dependency downloads remain external services.
+3. Dependencies downloaded by the installer, caches, runtime state and customer credentials belong to the recipient's own application folder, except for the owner-approved third-party tool/runtime/SDK/download-cache library defined in rule11. Project source, settings, credentials, conversations and application dependencies remain project-local; portable mode also keeps tools local. The source package is not an offline bundle of model weights, macOS system tools or all installed dependencies; declared remote model APIs and official dependency downloads remain external services.
 4. Exclude private credentials, conversations, real logs, installed runtimes/dependencies, caches, Git/worktree metadata and developer acceptance records from default source delivery. Initialize the recipient's own goal and task records. Source packaging checks the committed source and all rules; customer data export is separate.
 
 ## Customer conversation guidance, not a technical permission boundary
@@ -21,3 +21,12 @@ Every final assistant reply must include the eight-field completion-review recei
 A receipt is an account of the work, not a permission gate. If a turn is interrupted or fails before the model can provide a final reply, disclose that limitation when a reply is possible; do not fabricate a completed receipt or silently retry the user's request. The model is instructed to follow the format; there is no answer-rewriting or tool-blocking middleware.
 
 Explicit user instructions have the precedence defined in rules/README.md. Existing exact-version human acceptance, Git synchronization and publication requirements continue to apply.
+
+
+## Read-only provider account source (2026-12-04)
+
+A project may keep a reference to an official or explicitly selected local
+provider credential file. The project may read its eligible fields for the
+selected provider. Keep the original file and refresh credentials under the
+provider's ownership. Keep account selections, authorization state and process
+ownership per project. Explicit uploads follow project-local secret storage.

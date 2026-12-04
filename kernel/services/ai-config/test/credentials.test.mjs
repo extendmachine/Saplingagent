@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { ConfigurationStore } from '../store.mjs';
 import { CredentialImport } from '../credentials.mjs';
 import { createConfigurationServer } from '../server.mjs';
+import { codexSourceAccess } from '../../../contracts/credential-sources.mjs';
 import { readConnections, codexConnection, claudeConnections } from '../../../contracts/ai-configuration.mjs';
 const root=fileURLToPath(new URL('../../../../',import.meta.url));
 const auth={tokens:{id_token:'synthetic-id',access_token:'synthetic-access',refresh_token:'synthetic-refresh',account_id:'synthetic-account'},last_refresh:'2026-10-13T00:00:00Z',unrelated:'do-not-copy'};
@@ -20,37 +21,56 @@ test('Codex upload selects project-private account; no credential in state or le
  const ledger=JSON.parse(await fs.readFile(path.join(target,'local-secrets/notes/project-secrets.json')));assert.doesNotMatch(JSON.stringify(ledger),/synthetic-/);assert.equal(ledger.credentials[0].credential_file,'../codex/auth.json');
  assert.equal((await codexConnection(target,await readConnections(target))).profile.kind,'chatgpt');
 });
-test('explicit local import honors custom/default home and preserves source bytes',async t=>{
- for(const override of [false,true]){const target=await fixture(t),home=path.join(target,'source-home'),directory=override?path.join(home,'custom'):path.join(home,'.codex');await fs.mkdir(directory,{recursive:true});const file=path.join(directory,'auth.json'),content=JSON.stringify(auth);await fs.writeFile(file,content);
- await fs.mkdir(path.join(target,'app'));
- const imports=new CredentialImport(new ConfigurationStore(path.join(target,'app')),{home,env:override?{CODEX_HOME:directory}:{}});
- const state=await imports.run({engine:'codex',source:'local',revision:0,path:'/ignored-untrusted-path'});assert.equal(state.codex.chatgpt,true);assert.equal(await fs.readFile(file,'utf8'),content);}
+async function sourceCap(root) {
+ const directory=path.join(root,'backend/agent-runtime');
+ await fs.mkdir(directory,{recursive:true});
+ await fs.writeFile(path.join(directory,'capabilities.json'),JSON.stringify({schemaVersion:1,credentialSources:['codex']}));
+}
+test('independent projects follow the same official file or a custom path without writing credential copies',async t=>{
+ const target=await fixture(t),home=path.join(target,'home'),official=path.join(home,'.codex/auth.json');
+ await fs.mkdir(path.dirname(official),{recursive:true});
+ await fs.writeFile(official,JSON.stringify(auth));
+ const apps=[path.join(target,'app-a'),path.join(target,'app-b')];
+ for(const [i,app] of apps.entries()){
+   await sourceCap(app);
+   const store=new ConfigurationStore(app,{home}),imports=new CredentialImport(store,{home});
+   const state=await imports.run({engine:'codex',source:i?'path':'local',...(i?{path:official}:{}),revision:0});
+   assert.equal(state.codex.chatgpt,true);
+   assert.doesNotMatch(JSON.stringify(state),/synthetic-(?:refresh|access|account)/);
+   const stored=JSON.parse(await fs.readFile(path.join(app,'local-secrets/ai-config/connections.json')));
+   assert.deepEqual(stored.credentialSources['codex-account'],state.codex.source);
+   assert.equal('credentialSource' in stored.profiles[0],false);
+   await assert.rejects(fs.stat(path.join(app,'local-secrets/codex/auth.json')),{code:'ENOENT'});
+ }
+ const updated={...auth,tokens:{...auth.tokens,access_token:'synthetic-new-access'}};
+ const replacement=official+'.next';
+ await fs.writeFile(replacement,JSON.stringify(updated));await fs.rename(replacement,official);
+ for(const app of apps){
+   const profile=(await readConnections(app)).profiles[0];
+   const {accessToken}=await codexSourceAccess(profile.credentialSource,{home});
+   assert.equal(accessToken,'synthetic-new-access');
+ }
+ assert.deepEqual(JSON.parse(await fs.readFile(official)),updated);
 });
-test('missing/keychain local credentials do not create or claim project auth',async t=>{
- const target=await fixture(t),store=new ConfigurationStore(target),imports=new CredentialImport(store,{home:target,env:{}});
- await assert.rejects(imports.run({engine:'codex',source:'local',revision:0}),e=>e.code==='LOCAL_AUTH_NOT_FOUND'&&/Keychain/.test(e.message));assert.equal((await store.state()).activeId,null);
+test('no account file and a legacy Agent never create shadow copies',async t=>{
+ const target=await fixture(t),store=new ConfigurationStore(target,{home:target}),imports=new CredentialImport(store,{home:target});
+ await assert.rejects(imports.run({engine:'codex',source:'local',revision:0}),{code:'CREDENTIAL_SOURCE_UNSUPPORTED'});
+ await sourceCap(target);
+ await assert.rejects(imports.run({engine:'codex',source:'local',revision:0}),{code:'CREDENTIAL_SOURCE_NOT_FOUND'});
+ assert.equal((await store.state()).activeId,null);
 });
-test('Codex local import refuses project aliases and keeps the current revision when no separate login exists', async t => {
-  const target = await fixture(t);
-  const home = path.join(target, 'user');
-  const fallback = path.join(home, '.codex');
-  const external = path.join(home, 'custom');
-  const store = new ConfigurationStore(target);
-  const authFile = path.join(target, 'local-secrets/codex/auth.json');
-  await new CredentialImport(store).run(upload(auth));
-  const before = await fs.readFile(authFile, 'utf8');
-  await fs.mkdir(external, { recursive: true });
-  await fs.mkdir(fallback);
-  await fs.link(authFile, path.join(external, 'auth.json'));
-  const imports = new CredentialImport(store, { home, env: { CODEX_HOME: external } });
-  const input = { engine: 'codex', source: 'local', revision: 1, replace: true };
-  await assert.rejects(imports.run(input), { code: 'LOCAL_AUTH_NOT_FOUND' });
-  if (process.platform !== 'win32') {
-    await fs.symlink(authFile, path.join(fallback, 'auth.json'));
-    await assert.rejects(imports.run(input), { code: 'LOCAL_AUTH_NOT_FOUND' });
-  }
-  assert.equal((await store.state()).revision, 1);
-  assert.equal(await fs.readFile(authFile, 'utf8'), before);
+test('Codex refuses project-owned aliases while taking a read-only file reference', async t => {
+ const target=await fixture(t);await sourceCap(target);
+ const home=path.join(target,'user'),store=new ConfigurationStore(target,{home});
+ const authFile=path.join(target,'local-secrets/codex/auth.json');
+ await new CredentialImport(store).run(upload(auth));
+ const before=await fs.readFile(authFile,'utf8');
+ const directory=path.join(home,'.codex');await fs.mkdir(directory,{recursive:true});
+ const alias=path.join(directory,'auth.json');await fs.link(authFile,alias);
+ const imports=new CredentialImport(store,{home});
+ await assert.rejects(imports.run({engine:'codex',source:'local',revision:1}),{code:'INVALID_CREDENTIAL_SOURCE'});
+ assert.equal((await store.state()).revision,1);
+ assert.equal(await fs.readFile(authFile,'utf8'),before);
 });
 test('replacement is explicit; stale requests and writer locks preserve credentials',async t=>{
  const target=await fixture(t),store=new ConfigurationStore(target),imports=new CredentialImport(store);await imports.run(upload(auth));const file=path.join(target,'local-secrets/codex/auth.json'),before=await fs.readFile(file,'utf8');
@@ -77,11 +97,24 @@ test('Claude upload saves private API scheme and custom transport; subscription 
  const runtime=(await claudeConnections(target,await readConnections(target)))[0];assert.equal(runtime.apiKey,'synthetic-claude-key');assert.equal(runtime.sdkBaseUrl,'https://gateway.example');
  for(const value of [{claudeAiOauth:{accessToken:'synthetic-oauth'}},{CLAUDE_CODE_OAUTH_TOKEN:'synthetic-oauth'},{apiKey:'synthetic-key',tokens:{access_token:'synthetic-oauth'}}])await assert.rejects(imports.run({engine:'claude',source:'upload',json:JSON.stringify(value),revision:state.revision}),e=>e.code==='UNSUPPORTED_AUTH');
 });
-test('Claude local env and settings imports extract only API fields and never run helpers',async t=>{
- for(const fromEnv of [true,false]){const target=await fixture(t),home=path.join(target,'home'),directory=path.join(home,'custom-claude');await fs.mkdir(directory,{recursive:true});const value={env:{ANTHROPIC_API_KEY:'synthetic-local',ANTHROPIC_BASE_URL:'https://local-provider.example/v1'},model:'synthetic-model',apiKeyHelper:'never-run',hooks:{never:'copy'}};const file=path.join(directory,'settings.json'),before=JSON.stringify(value);await fs.writeFile(file,before);
- await fs.mkdir(path.join(target,'app'));
- const imports=new CredentialImport(new ConfigurationStore(path.join(target,'app')),{home,env:fromEnv?{ANTHROPIC_API_KEY:'synthetic-local',ANTHROPIC_BASE_URL:'https://local-provider.example/v1',ANTHROPIC_MODEL:'synthetic-model'}:{CLAUDE_CONFIG_DIR:directory}});
- const state=await imports.run({engine:'claude',source:'local',revision:0});assert.equal(state.profiles[0].model,'synthetic-model');assert.equal(await fs.readFile(file,'utf8'),before);assert.doesNotMatch(JSON.stringify(state),/never-run|synthetic-local/);}
+test('Claude references settings and applies updated keys within the configured origin',async t=>{
+ const target=await fixture(t),home=path.join(target,'home'),directory=path.join(home,'.claude');
+ await fs.mkdir(directory,{recursive:true});
+ const file=path.join(directory,'settings.json'),app=path.join(target,'app');
+ await fs.mkdir(app);
+ const value={env:{ANTHROPIC_API_KEY:'synthetic-local',ANTHROPIC_BASE_URL:'https://local-provider.example/v1'},model:'synthetic-model',apiKeyHelper:'never-run'};
+ const imports=new CredentialImport(new ConfigurationStore(app,{home}),{home});
+ await fs.writeFile(file,JSON.stringify(value));
+ const state=await imports.run({engine:'claude',source:'path',path:file,revision:0});
+ assert.equal(state.profiles[0].model,'synthetic-model');
+ assert.equal(state.profiles[0].hasKey,true);
+ await assert.rejects(fs.stat(path.join(app,'local-secrets/api-keys/ai-'+state.activeId+'.json')),{code:'ENOENT'});
+ await fs.writeFile(file,JSON.stringify({...value,env:{...value.env,ANTHROPIC_API_KEY:'updated-api'}}));
+ const connections=await readConnections(app);
+ assert.equal((await claudeConnections(app,connections))[0].apiKey,'updated-api');
+ await fs.writeFile(file,JSON.stringify({...value,baseUrl:'https://foreign.example/v1'}));
+ await assert.rejects(claudeConnections(app,connections),{code:'CREDENTIAL_UNAVAILABLE'});
+ assert.doesNotMatch(JSON.stringify(state),/never-run|synthetic-local/);
 });
 test('Claude model validation precedes writes and explicit editor values override JSON hints',async t=>{
  const target=await fixture(t),store=new ConfigurationStore(target),imports=new CredentialImport(store),json=JSON.stringify({ANTHROPIC_API_KEY:'synthetic-key'});
@@ -92,7 +125,7 @@ test('Claude model validation precedes writes and explicit editor values overrid
 });
 test('missing Claude API settings have actionable fallback; invalid local source stays untouched',async t=>{
  const target=await fixture(t),imports=new CredentialImport(new ConfigurationStore(path.join(target,'app')),{home:target,env:{}});
- await assert.rejects(imports.run({engine:'claude',source:'local',revision:0}),e=>e.code==='LOCAL_API_NOT_FOUND');await fs.mkdir(path.join(target,'.claude'));await fs.writeFile(path.join(target,'.claude/settings.json'),'{private-broken');await assert.rejects(imports.run({engine:'claude',source:'local',revision:0}),e=>e.code==='INVALID_CREDENTIALS'&&!e.message.includes('private-broken'));assert.equal(await fs.readFile(path.join(target,'.claude/settings.json'),'utf8'),'{private-broken');
+ await assert.rejects(imports.run({engine:'claude',source:'local',revision:0}),e=>e.code==='CREDENTIAL_SOURCE_NOT_FOUND');await fs.mkdir(path.join(target,'.claude'));await fs.writeFile(path.join(target,'.claude/settings.json'),'{private-broken');await assert.rejects(imports.run({engine:'claude',source:'local',revision:0}),e=>e.code==='INVALID_CREDENTIALS'&&!e.message.includes('private-broken'));assert.equal(await fs.readFile(path.join(target,'.claude/settings.json'),'utf8'),'{private-broken');
 });
 test('configuration HTTP blocks unauthorized imports and OAuth/import races, returns sanitized state',async t=>{
  const target=await fixture(t),assets=path.join(target,'ui');await fs.mkdir(assets);await fs.writeFile(path.join(assets,'index.html'),'<meta name="config-token" content="__SAPLING_CONFIG_TOKEN__">');

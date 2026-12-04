@@ -16,9 +16,12 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
   fs.appendFileSync(process.env.FAKE_GROK_TRACE, JSON.stringify({ pid: process.pid, method, params }) + '\n');
   if (method === 'initialize') {
     if (variant === 'invalid-binary') { process.stdout.write('unrecognized protocol\n'); continue; }
+    let authMethods = [{ id: 'xai.api_key' }, { id: 'cached_token' }];
+    if (variant === 'unsupported') authMethods = [{ id: 'xai.api_key' }];
+    if (variant === 'file-required' && process.env.GROK_AUTH) authMethods = [{ id: 'grok.com' }];
     response(id, {
       protocolVersion: 1,
-      authMethods: variant === 'unsupported' ? [{ id: 'xai.api_key' }] : [{ id: 'xai.api_key' }, { id: 'cached_token' }],
+      authMethods,
       agentCapabilities: { loadSession: true, promptCapabilities: { image: true } },
     });
   } else if (method === 'authenticate') {

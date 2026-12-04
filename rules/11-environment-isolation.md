@@ -102,12 +102,11 @@ The owner approved automatic local-tool reuse plus a per-user shared tool librar
 
 Shared versions coexist and install under cross-project locks. Projects reference them through tool aliases/receipts, without editing machine PATH. Program reuse does not share application processes, accounts or history. Source, business dependencies/virtual environments, configuration, credentials, conversations, logs, runtime ownership and build output remain inside each project. SAPLING_RUNTIME_MODE=portable keeps the tool store inside the project. Missing/moved references must be detected and repaired; native Windows link/copy fallback needs actual device acceptance. This does not add Agent permissions or authorize unrelated external code edits.
 
-## Approved same-user AI management (2026-12-03)
 
-Saplingagent may run one on-demand AI manager for the current OS user and
-store its shared AI account records in the standard per-user Saplingagent
-directory under `local-secrets/`. This is independent of the optional shared
-tool installation. Only the account manager and its runtime are shared.
-Each application keeps its own engine processes, chat and tool context,
-project credentials and business data. A project stop releases only its own
-connection. The manager exits when there is no client or pending account work.
+## Read-only provider account source (2026-12-04)
+
+A project may keep a reference to an official or explicitly selected local
+provider credential file. The project may read its eligible fields for the
+selected provider. Keep the original file and refresh credentials under the
+provider's ownership. Keep account selections, authorization state and process
+ownership per project. Explicit uploads follow project-local secret storage.

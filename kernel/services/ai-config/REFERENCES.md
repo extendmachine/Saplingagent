@@ -1,5 +1,20 @@
 # Official configuration sources
 
+## Provider credential sources (2026-12-04)
+
+- [Codex local authentication](https://learn.chatgpt.com/docs/auth) describes
+  the default file, local storage modes and official sign-in.
+- [Codex App Server](https://learn.chatgpt.com/docs/app-server) documents
+  `chatgptAuthTokens` and the external token protocol. The linked file remains
+  under the official Codex client's control.
+- [Grok Build account storage](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-login/src/storage.rs)
+  and [Grok Build ACP](https://docs.grok.com/build/cli/headless-scripting#acp)
+  document the first-party CLI account, file and local integration.
+- [Claude settings](https://code.claude.com/docs/en/settings) and
+  [Claude Agent SDK authentication](https://code.claude.com/docs/en/agent-sdk/quickstart)
+  describe user settings and API authentication. Linked Claude API files are
+  distinct from subscription OAuth credentials.
+
 ## Grok Build account (checked 2026-12-03 / TASK-20261203-001)
 
 - [Terminal UI and official installation](https://docs.grok.com/build/overview#install)
@@ -67,8 +82,3 @@ Public documentation and npm metadata need no login; real inference/model catalo
 The bundled Node 24 runtime supplies DatabaseSync for the short recovery reservation. No account, extra package or external service is required. [Node.js SQLite API](https://nodejs.org/api/sqlite.html#class-databasesync)
 
 SQLite documents single-writer transactions and how separate file descriptors can invalidate POSIX locks. Only SQLite opens the recovery database. [SQLite transactions](https://www.sqlite.org/lang_transaction.html) and [SQLite file locking](https://www.sqlite.org/howtocorrupt.html#posix_advisory_locks_canceled_by_a_separate_thread_doing_close)
-
-## Shared account setup
-
-- [Sign in with ChatGPT registration](https://developers.openai.com/siwc/token-sharing-open-source/sign-in) and [official App Server integration](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server). The shared setup page opens only the official authorization host.
-- [Grok Build authentication](https://docs.grok.com/build/enterprise#authentication) and [Anthropic authentication and credential use](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use). Shared discovery supports eligible access-only Grok and API credentials, according to the manager contract.

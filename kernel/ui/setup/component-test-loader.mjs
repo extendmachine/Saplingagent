@@ -10,18 +10,11 @@ export async function loadComponentModule(entry,{context,mocks}) {
    const id='mock:'+name;if(modules.has(id))return modules.get(id);
    const value=mocks[name],module=new vm.SyntheticModule(Object.keys(value),function(){for(const [key,item]of Object.entries(value))this.setExport(key,item);},{context,identifier:id});modules.set(id,module);return module;
   }
-  let url=new URL(name,referrer);if(!/\.(?:[cm]?js|tsx?)$/.test(url.pathname))url=new URL(url.href+(['./localization','./SharedAI'].includes(name)?'.tsx':'.ts'));
-  const existing=modules.get(url.href);if(existing)return existing;
-  const loaded=readFile(url,'utf8').then(source=>{
-    const code=/\.mjs$/.test(url.pathname)?source:transformSync(url.pathname,source,{jsx:{runtime:'automatic'}}).code;
-    return new vm.SourceTextModule(code,{context,identifier:url.href});
-  });
-  modules.set(url.href,loaded);
-  return loaded;
+  let url=new URL(name,referrer);if(!/\.(?:[cm]?js|tsx?)$/.test(url.pathname))url=new URL(url.href+(name.endsWith('localization')?'.tsx':'.ts'));
+  if(modules.has(url.href))return modules.get(url.href);
+  const source=await readFile(url,'utf8'),code=/\.mjs$/.test(url.pathname)?source:transformSync(url.pathname,source,{jsx:{runtime:'automatic'}}).code;
+  const module=new vm.SourceTextModule(code,{context,identifier:url.href});modules.set(url.href,module);
+  await module.link((specifier,referencing)=>load(specifier,referencing.identifier));return module;
  }
- const root=await load(entry);
- // Let the VM link the complete graph so a dependency shared by sibling
- // imports is instantiated once and never observed halfway through linking.
- await root.link((specifier,referencing)=>load(specifier,referencing.identifier));
- return root;
+ return load(entry);
 }

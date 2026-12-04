@@ -17,7 +17,7 @@ async function fixture(t,{prepare,finish,beforeClose,mode='ai',importOptions}={}
  const controller={root,configurationMode:mode,configurationHost:'external',busy:false,
   async state(){calls.push('state');if(mode==='ai')throw Error('AI settings must not initialize identity');return {settingsSaved:false};},
   async prepareAIChange(){calls.push('prepare');if(prepare)await prepare();prepared=true;},
-  async prepareAIFinish(){calls.push('finish');if(finish)await finish();return {restartAfterClose:'runtime'};},
+  async prepareAIFinish(){calls.push('finish');if(finish)await finish();return {restartAfterClose:'none'};},
   async invalidateSetup(){throw Error('AI settings must not invalidate launcher setup');},
   async cancel(){calls.push('cancel');},
  };
@@ -57,28 +57,29 @@ test('AI-only imports and repeat Codex sign-in use the prepared account writer w
  assert.equal(f.clients.length,2);assert.equal((await(await f.get('state')).json()).activeId,'codex-account');await f.preserved();
 });
 
-test('AI-only local Codex replacement skips the running project home and imports the user login', async t => {
+test('AI-only Codex reference uses the official file and preserves the project login bytes', async t => {
   const f = await fixture(t, { importOptions: root => ({
     home: path.join(root, 'fixture-user'),
     env: { CODEX_HOME: path.join(root, 'local-secrets/codex') }
   }) });
+  const capability=path.join(f.root,'backend/agent-runtime/capabilities.json');
+  await fs.mkdir(path.dirname(capability),{recursive:true});
+  await fs.writeFile(capability,JSON.stringify({schemaVersion:1,credentialSources:['codex']}));
   const projectAuth = path.join(f.root, 'local-secrets/codex/auth.json');
   const localAuth = path.join(f.root, 'fixture-user/.codex/auth.json');
-  const newLogin = { tokens: { ...credentials.tokens, refresh_token: 'synthetic-new-refresh' } };
+  const newLogin = { tokens: { ...credentials.tokens, account_id:'fixture-account', refresh_token: 'synthetic-new-refresh' } };
   const localBytes = JSON.stringify(newLogin);
   await fs.mkdir(path.dirname(localAuth), { recursive: true });
   await fs.writeFile(localAuth, localBytes);
   const initial = await f.post('credentials/import', { engine: 'codex', source: 'upload', revision: 0, json: JSON.stringify(credentials) });
   assert.equal(initial.status, 200);
   const input = { engine: 'codex', source: 'local', revision: 1 };
-  const denied = await f.post('credentials/import', input);
-  assert.equal(denied.status, 409);
-  assert.equal((await denied.json()).error.code, 'CREDENTIAL_EXISTS');
-  assert.deepEqual(JSON.parse(await fs.readFile(projectAuth)).tokens, credentials.tokens);
-  const saved = await f.post('credentials/import', { ...input, replace: true });
+  const saved = await f.post('credentials/import', input);
   assert.equal(saved.status, 200);
-  assert.equal((await saved.json()).revision, 2);
-  assert.deepEqual(JSON.parse(await fs.readFile(projectAuth)).tokens, newLogin.tokens);
+  const updated=await saved.json();
+  assert.equal(updated.revision,2);
+  assert.deepEqual(updated.codex.source,{type:'local'});
+  assert.deepEqual(JSON.parse(await fs.readFile(projectAuth)).tokens, credentials.tokens);
   assert.equal(await fs.readFile(localAuth, 'utf8'), localBytes);
   await f.preserved();
 });

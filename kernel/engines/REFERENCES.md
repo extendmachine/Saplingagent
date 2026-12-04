@@ -53,6 +53,7 @@ TASK-20261123-001. [OpenAI release notes](https://github.com/openai/codex/releas
 | [Headless and scripting](https://docs.grok.com/build/cli/headless-scripting#acp) | SpaceXAI | ACP stdio, cached authorization, streamed updates and final-frame drain | Public docs | ACP v1 | 2026-12-03 |
 | [Native agent guide](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-pager/docs/user-guide/15-agent-mode.md) | SpaceXAI | Per-process stdio agent, session configuration and MCP | Public docs | Grok Build CLI | 2026-12-03 |
 | [Authentication storage](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-login/src/storage.rs) and [auth type](https://github.com/xai-org/grok-build/blob/main/crates/codegen/xai-grok-login/src/model.rs) | SpaceXAI | Private account cache format, scope and single-use refresh-token coordination | Public code | Grok Build CLI | 2026-12-03 |
+| [Inline GrokAuth and disk fallback](https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-login/src/manager.rs#L341-L358) | SpaceXAI | In-memory `GROK_AUTH` shape and separate native auth path | Public code | source 2bdd1d6 | 2026-12-04 |
 | [ACP session setup](https://agentclientprotocol.com/protocol/v1/session-setup) and [prompt lifecycle](https://agentclientprotocol.com/protocol/v1/prompt-turn) | Agent Client Protocol | Native session continuation, message stream, tool updates and cancellation | Public spec | ACP v1 | 2026-12-03 |
 | [Grok Build plans and usage](https://docs.grok.com/build/agents-window/models-and-pricing) | SpaceXAI | Account usage pools and plan-dependent charges | Public docs, account dashboard requires login | Grok Build | 2026-12-03 |
 
@@ -60,3 +61,10 @@ The local macOS ARM64 binary 1.0.100 accepts the synthetic scoped
 access-only cache and opens a native session through ACP. The test uses an
 isolated home and makes no model requests. Real inference and account
 entitlements require a user test.
+
+
+TASK-20261204-003 checked both authentication paths with synthetic values. The
+installed macOS ARM64 CLI 1.0.100 receives the inline environment but does not
+advertise cached ACP account access without a file. Its per-worker access-only
+file path passed the native startup check. The inline branch passed a compatible
+ACP fixture. Unified 2.x, live account access and model inference were not tested.

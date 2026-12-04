@@ -1,10 +1,11 @@
 # Standalone AI configuration service
 
-TASK-20261203-001 adds a Grok tab to both setup modes. Explicit import reads the
-official Grok Build CLI account file or a selected JSON upload. The service saves
-the project-local access credential and the Grok default scheme together. State
-exposes local readiness and expiry only. Grok Build installation and remote
-account usage stay with the official CLI. See CONTRACT.md and REFERENCES.md.
+AI settings lets projects follow default or explicitly selected provider files
+read-only for Codex, Grok Build and Claude API. Project metadata stores the
+source reference and profile. An explicit JSON upload remains a private
+project-local snapshot. Runtime state, AI processes and account settings remain
+per project. Official provider tools handle sign-in and renewal. See
+CONTRACT.md and REFERENCES.md.
 
 TASK-20261023-008 adds the protected project-language endpoint and a bilingual
 help page. Stored language follows the actual root after relocation, HTML loads
@@ -78,14 +79,4 @@ sources and customer Full Access are unchanged. See CONTRACT.md for failures.
 
 ## Existing-project AI settings (TASK-20261029-013)
 
-The HTTP service accepts a trusted configurationMode of setup or ai; omitted mode remains setup. AI-only mode uses the external capsule controller's owned-runtime pause and finish barriers without reading/initializing project identity. It retains the same profile, credential import, Codex sign-in, personal Claude token, MCP and language services. It does not compile, rename, reset setup or change customer application files. The mode is published in public configuration snapshots and health. See CONTRACT.md for guards and DEPLOY.md for lifecycle.
-
-## Shared account setup
-
-The Shared AI tab manages defaults for all opted-in applications of the
-current operating-system user through the on-demand local account manager.
-The setup host holds its own IPC lease while the page uses the manager,
-checks the application's capability file, and closes its lease before the
-launcher handoff. The protected setup HTTP interface never returns credentials.
-A project-owned active profile still applies until the user explicitly switches
-the project to the shared default. See CONTRACT.md for the endpoint list.
+The HTTP service accepts a trusted configurationMode of setup or ai; omitted mode remains setup. AI-only mode uses the capsule controller's Agent pause and reload barriers. The rest of the project keeps running. It retains the profile, credential import, Codex sign-in, personal Claude token, MCP and language services without changing identity, launcher or application files. The mode is published in configuration snapshots and health. See CONTRACT.md and DEPLOY.md.

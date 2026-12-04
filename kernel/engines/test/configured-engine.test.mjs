@@ -51,44 +51,6 @@ test('saved Claude default starts and exposes its selection without Codex login'
  const catalog=await fetch(url+'/api/engines').then(r=>r.json());assert.deepEqual(catalog.defaultSelection,{engine:'claude',providerId:`sapling-${saved.activeId}`,modelId:profile.model});assert.equal(catalog.engines.find(e=>e.id==='claude').ready,true);assert.doesNotMatch(JSON.stringify(catalog),/synthetic-only-key/);
 });
 
-test('a broken shared account cannot block local Claude or replace a saved optional Codex login', async t => {
-  const root = await fixture(t);
-  const saved = await new ConfigurationStore(root).save({ ...profile, engine: 'claude', protocol: 'anthropic' });
-  await fs.mkdir(path.join(root, 'local-secrets/codex'), { recursive: true });
-  await fs.writeFile(path.join(root, 'local-secrets/codex/auth.json'), JSON.stringify({
-    tokens: { access_token: 'synthetic-old-access', refresh_token: 'synthetic-old-refresh' },
-  }));
-  const sharedCodex = { id: 'other-codex', engine: 'codex', kind: 'chatgpt', status: 'ready', label: 'Shared Codex' };
-  const sharedClaude = { ...profile, id: 'other-claude', engine: 'claude', kind: 'api', status: 'ready' };
-  let attempted = 0;
-  const connectSharedAI = () => ({
-    call(method, options) {
-      if (method === 'list') return { defaultId: sharedCodex.id, accounts: [sharedCodex, sharedClaude] };
-      assert.equal(method, 'resolve');
-      assert.equal(options.engine, 'claude', 'optional Codex must keep its saved project login');
-      attempted++;
-      throw Object.assign(new Error('The shared Claude account was revoked'), { code: 'SHARED_AI_RECONNECT' });
-    },
-    close() {},
-  });
-  class ClaudeWithShared extends FakeClaude {
-    constructor(options) { super(options); this.sharedProfiles = options.sharedProfiles; }
-    async start() {
-      assert.deepEqual(await this.sharedProfiles(), []);
-      return super.start();
-    }
-  }
-  const server = await agentFixture(t, root, { connectSharedAI, AppServerClass: FakeCodex, OpenCodeProviderClass: FakeOpenCode, ClaudeProviderClass: ClaudeWithShared });
-  await server.startAgent();
-  const url = `http://127.0.0.1:${server.address().port}`;
-  const catalog = await fetch(url + '/api/engines?refresh=codex').then(response => response.json());
-  assert.deepEqual(catalog.defaultSelection, { engine: 'claude', providerId: `sapling-${saved.activeId}`, modelId: profile.model });
-  assert.equal(catalog.engines.find(engine => engine.id === 'claude').ready, true);
-  assert.ok(attempted > 0);
-  assert.equal(FakeCodex.last.options.env.CODEX_HOME, path.join(root, 'local-secrets/codex'));
-  assert.equal(FakeCodex.last.options.env.SAPLING_CODEX_PLAN_ACCESS_TOKEN, undefined);
-});
-
 test('external-only MCP makes no provider start or download on health, catalog or default startup',async t=>{
   const root=await fixture(t);
   await fs.mkdir(path.join(root,'config'),{recursive:true});

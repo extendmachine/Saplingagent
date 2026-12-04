@@ -27,7 +27,7 @@ Saplingagent.sh rereads saplingagent.storageMode from this independent folder's 
 
 ## Runtime port discovery (TASK-20261014-004)
 
-Start reads the exact loopback URL announced by its owned dev child, then checks runtime and Agent readiness through that gateway; it never claims an unrelated app on the configured starting port is its child. Browser opening/recovery use the actual port. Diagnostics reads runtime-address metadata and verifies instanceId before using its port; source-update busy checks include selected ports as well as configured starts. No new dependencies or real model request.
+Start reads the exact loopback URL announced by its owned dev child, then checks runtime and frontend health through that gateway. Browser opening and recovery use the actual port. The built-in Agent status is informational: if AI is unavailable, the CLI still opens the healthy application and points to Configure AI. Diagnostics reads runtime-address metadata and verifies instanceId before using its port; source-update busy checks include selected ports as well as configured starts. No new dependencies or real model request.
 
 ## Independent kernel management (2026-10-16)
 
@@ -38,7 +38,7 @@ The root startup holds the shared `.runtime/kernel-operation.lock` until runtime
 
 ## Code-first release identity (2026-10-17)
 
-The Bash menu reads kernel/manifest.json. The source downloader resolves an immutable release commit and records kernelVersion, its releaseVersion compatibility alias and sourceCommit in delivery.json. Source ZIP filenames include both version and short commit. Packaging and kernel/scripts/verify-release.mjs read committed metadata, never uncommitted local values. Follow contracts/release.md: freeze/check code, finalize version, main-first integration, requested release promotion, exact-commit/tag/hash checks, packages and GitHub Release, then downloaded-artifact verification. Use the owner-selected kernel version. Preserve public tags by default; correct mistaken labels only on explicit owner instruction with saved previous targets and publication evidence. Current release identity uses the unified kernel version 1.0.2; customer Git history remains independent.
+The Bash menu reads kernel/manifest.json. The source downloader resolves an immutable release commit and records kernelVersion, its releaseVersion compatibility alias and sourceCommit in delivery.json. Source ZIP filenames include both version and short commit. Packaging and kernel/scripts/verify-release.mjs read committed metadata, never uncommitted local values. Follow contracts/release.md: freeze/check code, finalize version, main-first integration, requested release promotion, exact-commit/tag/hash checks, packages and GitHub Release, then downloaded-artifact verification. Use the owner-selected kernel version. Preserve public tags by default; correct mistaken labels only on explicit owner instruction with saved previous targets and publication evidence. Current release identity uses the unified kernel version 1.0.3; customer Git history remains independent.
 
 ## Current configuration and thin app workflow
 
@@ -48,12 +48,12 @@ Customer launcher management uses the public kernel/launcher/public.mjs facade. 
 
 ## Current kernel version
 
-The Bash menu/downloader now read kernel/manifest.json; kernelVersion in delivery receipts is authoritative and releaseVersion is the same compatibility alias. Build/package/config metadata mirrors are checked against that one version (currently 1.0.2). Previous product/kernel distinction notes above are historical. Old updater transition: docs/kernel-version-migration.html.
+The Bash menu/downloader now read kernel/manifest.json; kernelVersion in delivery receipts is authoritative and releaseVersion is the same compatibility alias. Build/package/config metadata mirrors are checked against that one version (currently 1.0.3). Previous product/kernel distinction notes above are historical. Old updater transition: docs/kernel-version-migration.html.
 
 
 ## Personal Claude subscription startup (2026-10-22)
 
-A saved Claude subscription profile is checked through the shared Claude credential contract before startup. It does not require Codex login and never falls back to it when its own token is missing. Runtime/Agent readiness checks still apply; saving a token is not proof of model quota or inference.
+A saved Claude subscription profile is checked through the project-local Claude credential contract for built-in chat. It does not require Codex login. If the Claude token is missing, the CLI can still start the application so the user can repair the project’s AI configuration. Saving a token verifies neither model quota nor inference.
 
 
 Use `bash Saplingagent.sh configure --ai-only [--no-open]` for AI configuration

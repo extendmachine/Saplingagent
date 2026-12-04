@@ -9,10 +9,11 @@ import { loadProjectServices, assignProjectPorts, serviceCommand, servicePortEnv
 import {prepareProviderTools,runtimeEngines} from '../../tooling/providers.mjs';
 import {buildStaticFrontend, frontendSettings} from './static-frontend.mjs';
 import { readMcpAccess } from '../../contracts/mcp-access.mjs';
-import { agentReady } from '../../engines/providers/contract.mjs';
+import { alive as capsuleAlive, storedSession } from '../../configuration/session.mjs';
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const failure = (code, message, service) => Object.assign(new Error(message), { code, service });
+const aiBusy = () => Object.assign(failure('RUNTIME_BUSY', 'Finish the current AI operation before changing settings or restarting.'), { status: 409 });
 const alive = child => child && child.exitCode === null && child.signalCode === null && !child.spawnFailed;
 const bindConflict = /\bEADDRINUSE\b|listen EACCES|Port \d+ is already in use/i;
 const readinessGraceMs = 200;
@@ -25,8 +26,8 @@ export async function availablePort(port) {
   });
 }
 export class RuntimeManager {
-  constructor({ root, token, definitions, frontDefinition, healthTimeout = 20000, agentTimeout = 120000, stopTimeout = 4000, output = true }) {
-    Object.assign(this, { root, token, definitions, frontDefinition, healthTimeout, agentTimeout, stopTimeout, output });
+  constructor({ root, token, definitions, frontDefinition, healthTimeout = 20000, stopTimeout = 4000, output = true }) {
+    Object.assign(this, { root, token, definitions, frontDefinition, healthTimeout, stopTimeout, output });
     this.instanceId = randomUUID(); this.generation = 0; this.phase = 'starting'; this.children = new Map();
     this.readyChildren = new WeakSet();
     this.intentional = new Set(); this.error = null; this.operation = null; this.closed = false;
@@ -34,8 +35,9 @@ export class RuntimeManager {
     this.controlAbort = new AbortController();
   }
   state() {
-    return { applicationRoot:path.resolve(this.root),instanceId: this.instanceId, generation: this.generation, phase: this.phase, busy: !!this.operation || !!this.maintenance, canRestart: !this.operation && !this.maintenance && !this.closed, jobId: this.jobId || null, scope: this.scope || 'all', error: this.error,
+    return { applicationRoot:path.resolve(this.root),instanceId: this.instanceId, generation: this.generation, phase: this.phase, busy: !!this.operation || !!this.maintenance, canRestart: !this.operation && !this.maintenance && !this.aiHold && !this.closed, jobId: this.jobId || null, scope: this.scope || 'all', error: this.error,
       frontendMode: this.config?.frontendMode || 'development',
+      aiConfiguring: Boolean(this.aiHold),
       aiConnection: this.config?.externalMcpOnly ? 'external-mcp' : 'builtin',
       ports: this.config ? Object.fromEntries(portKeys.map(key => [key, this.config[key]])) : null,
       services: [...this.children].map(([name, child]) => {
@@ -127,7 +129,7 @@ export class RuntimeManager {
     if (!response.ok) throw Object.assign(failure(data.error?.code || 'SERVICE_ERROR', data.error?.code === 'RUNTIME_BUSY' ? 'A task or file operation is still running. Wait or stop it before restarting.' : 'A service could not prepare for restart. Check its local diagnostics.'), { status: response.status });
     return data;
   }
-  async waitHealth(definition, timeout, agent = false) {
+  async waitHealth(definition, timeout) {
     if (definition.project && definition.healthCheck === 'process') {
       await delay(100);
       await this.requireLiveChild(definition.name);
@@ -152,14 +154,14 @@ export class RuntimeManager {
             else { ready = response.ok; await response.body?.cancel(); }
           }
         } else {
-          const data = await this.json(definition.port, agent ? '/api/status' : '/health');
-          ready = agent ? agentReady(data) : data.ready;
+          const data = await this.json(definition.port, '/health');
+          ready = data?.ready === true;
         }
       } catch {}
       if (ready) { await this.confirmReadiness(definition.name); return; }
       await delay(definition.project ? 100 : 150);
     }
-    throw failure('SERVICE_NOT_READY', `${definition.name} did not become ready. Check installation, login and its local diagnostics.`, definition.name);
+    throw failure('SERVICE_NOT_READY', `${definition.name} did not become ready. Check installation and its local diagnostics.`, definition.name);
   }
   async stopChild(name) {
     const child = this.children.get(name); if (!child) return;
@@ -211,18 +213,13 @@ export class RuntimeManager {
   }
   async startBackends(config, plan) {
     this.activeDefinitions = [];
-    const requireAgentAuthentication = !config.externalMcpOnly;
     for (const definition of plan) {
       this.activeDefinitions.push(definition);
       if (definition.port) await availablePort(definition.port);
       this.phase = 'starting'; this.launch(definition, config);
-      if (definition.name === 'agent') this.phase = 'connecting';
-      const authenticatedAgent = definition.name === 'agent' && requireAgentAuthentication;
-      await this.waitHealth(definition, authenticatedAgent ? this.agentTimeout : definition.timeoutMs || this.healthTimeout, authenticatedAgent);
+      // The Agent's HTTP service can serve project requests while its model is offline.
+      await this.waitHealth(definition, definition.timeoutMs || this.healthTimeout);
     }
-    this.phase = 'connecting';
-    const agent = this.activeDefinitions.find(x => x.name === 'agent');
-    if (agent) await this.waitHealth(agent, requireAgentAuthentication ? this.agentTimeout : this.healthTimeout, requireAgentAuthentication);
     for (const definition of this.activeDefinitions) await this.requireLiveChild(definition.name);
     if (this.closed) throw failure('MANAGER_STOPPED', 'Runtime manager is stopping.');
     this.config = config;
@@ -363,6 +360,7 @@ export class RuntimeManager {
   restart({ scope = 'all' } = {}) {
     if (this.closed) throw failure('MANAGER_STOPPED', 'Runtime manager is stopping.');
     if (this.maintenance) throw failure('KERNEL_BUSY', 'Kernel maintenance is active.');
+    if (this.aiHold) throw aiBusy();
     if (this.operation) return this.jobId;
     this.scope = scope;
     return this.startOperation(async () => {
@@ -399,7 +397,75 @@ export class RuntimeManager {
       await this.startServices(config, scope);
     });
   }
+  async prepareAgentForConfiguration(ownerPid) {
+    if (this.aiHold?.ownerPid === ownerPid) return this.aiHold.pending;
+    if (this.closed || this.phase !== 'ready' || this.operation || this.maintenance || this.gatewayWrites || this.aiHold) throw aiBusy();
+    const agent = this.activeDefinitions.find(definition => definition.name === 'agent');
+    if (!agent) throw failure('AI_CONFIG_RELOAD_FAILED', 'The project has no managed Agent to reload.');
+    const hold = { ownerPid, agent };
+    this.aiHold = hold;
+    hold.pending = (async () => {
+      let drainRequested = false;
+      try {
+        const session = await storedSession(this.root);
+        if (session?.configurationMode !== 'ai' || session.pid !== ownerPid || !capsuleAlive(ownerPid))
+          throw Object.assign(failure('CONFIGURATION_OWNERSHIP', 'The AI configuration session no longer owns this project.'), { status: 409 });
+        if (alive(this.children.get('agent'))) {
+          drainRequested = true;
+          await this.json(agent.port, '/internal/runtime/prepare', 'POST');
+          await this.stopChild('agent');
+        }
+        hold.watch = setInterval(() => {
+          let running;
+          try { running = capsuleAlive(ownerPid); } catch { return; }
+          if (running || hold.releasing) return;
+          clearInterval(hold.watch);
+          void this.releaseAgentForConfiguration(ownerPid).catch(error => {
+            if (this.aiHold === hold) this.aiHold = null;
+            void this.log('ai_config_recovery_failed', { code: error.code || 'AI_CONFIG_RELOAD_FAILED' });
+          });
+        }, 500);
+        hold.watch.unref();
+      } catch (error) {
+        if (drainRequested && error.code !== 'RUNTIME_BUSY' && error.status !== 404 && alive(this.children.get('agent')))
+          await this.json(agent.port, '/internal/runtime/release', 'POST').catch(() => {});
+        if (this.aiHold === hold) this.aiHold = null;
+        if (error.status === 404) throw Object.assign(failure('AI_CONFIG_RELOAD_UNSUPPORTED', 'Stop this project before editing its AI settings.'), { status: 409 });
+        throw error;
+      }
+    })();
+    return hold.pending;
+  }
+  async releaseAgentForConfiguration(ownerPid) {
+    const hold = this.aiHold;
+    if (!hold) return;
+    if (hold.ownerPid !== ownerPid) throw aiBusy();
+    await hold.pending;
+    if (this.aiHold !== hold) return;
+    hold.releasing ||= (async () => {
+      try {
+        const mcp = await readMcpAccess(this.root);
+        this.config.externalMcpOnly = mcp.enabled && mcp.externalOnly;
+        await this.stopChild('agent');
+        await availablePort(hold.agent.port);
+        this.launch(hold.agent, this.config);
+        await this.waitHealth(hold.agent, hold.agent.timeoutMs || this.healthTimeout);
+        clearInterval(hold.watch);
+        this.aiHold = null;
+        if (this.error?.code === 'AI_CONFIG_RELOAD_FAILED') this.error = null;
+        await this.log('ai_config_reloaded');
+      } catch (error) {
+        await this.stopChild('agent').catch(() => {});
+        if (this.phase === 'failed' && this.error?.service === 'agent') this.phase = 'ready';
+        this.error = { code: 'AI_CONFIG_RELOAD_FAILED', message: 'AI settings were saved. The Agent could not resume. Check local diagnostics and retry.', service: 'agent' };
+        await this.log('ai_config_reload_failed', { code: error.code || 'AI_CONFIG_RELOAD_FAILED' });
+        throw failure(this.error.code, this.error.message, this.error.service);
+      }
+    })().finally(() => { hold.releasing = null; });
+    return hold.releasing;
+  }
   async prepareMaintenance() {
+    if (this.aiHold) throw aiBusy();
     if (this.closed || this.operation || this.maintenance || this.gatewayWrites) throw Object.assign(failure('KERNEL_BUSY', 'Wait for active work before kernel maintenance.'), {status:409});
     this.maintenance = true;
     const previous = this.phase, prepared = [];
@@ -427,6 +493,11 @@ export class RuntimeManager {
     this.closed = true; this.phase = 'stopping'; this.controlAbort.abort();
     this.closing = (async () => {
       await this.operation;
+      const hold = this.aiHold;
+      await hold?.pending.catch(() => {});
+      clearInterval(hold?.watch);
+      await hold?.releasing?.catch(() => {});
+      this.aiHold = null;
       await this.stopOwnedServices({includeFront:true});
       await this.staticSite?.retire(); this.staticSite = null;
       this.phase = 'stopped'; this.error = null;

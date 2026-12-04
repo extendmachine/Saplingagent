@@ -6,7 +6,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createAgentServer } from '../server.mjs';
-import { openAIManager } from '../../../kernel/services/ai-manager/client.mjs';
 
 const cache = fileURLToPath(new URL('../../../.cache/chat-controls-test/', import.meta.url));
 async function until(check) {
@@ -18,22 +17,35 @@ async function fixture(config = {}, faults = {}) {
   const root = await fs.mkdtemp(path.join(cache, 'progress-')), sessions = new Map();
   let nextSession = 0, nextThread = 0, nextTurn = 0, rpc;
   const patches = [], rpcs = [], workspaceRequests = []; let failWrites = false;
-  const prompts = [], threadSetups = [], resumes = [], starts = [], interrupts = [], replies = [], channels = [];
+  const prompts = [], threadSetups = [], starts = [], interrupts = [], replies = [], channels = [], accountLogins = [], rejects = [];
   let beforeAck, nextPatchGate, nextPreferencesGate, nextThreadGate, cancellableResume;
   const gates = [];
   function gate() { let release; const value = { entered: false, ready: new Promise(resolve => { release = resolve; }), release: () => release() }; gates.push(value); return value; }
+  class FakeGrokProvider {
+    async start() {
+      return {id:'grok',label:'Grok Build',authenticated:true,ready:true,providers:[{id:'sapling-grok-account',models:[{id:'auto'}]}]};
+    }
+    async close() {}
+  }
+  const providerTypes = faults.defaultGrok ? {GrokProviderClass:FakeGrokProvider} : {};
   class FakeAppServer extends EventEmitter {
-    constructor(options) { super(); this.options = options; rpc = this; this.closed = false; rpcs.push(this); }
+    constructor(options) { super(); rpc = this; this.closed = false; this.options = options; rpcs.push(this); }
     async call(method, p = {}) {
       if (method === 'initialize') return {};
-      if (method === 'account/read') return { account: { type: 'chatgpt' } };
+      if (method === 'config/read') return {config:{model_provider:'openai',chatgpt_base_url:'https://chatgpt.com/backend-api/',openai_base_url:'',cli_auth_credentials_store:'ephemeral',...faults.codexEffectiveConfig}};
+      if (method === 'configRequirements/read') return {requirements:null};
+      if (method === 'account/login/start') { accountLogins.push(p); return {type:'chatgptAuthTokens'}; }
+      if (method === 'account/read') {
+        if (faults.authError) throw new Error(faults.authError);
+        return { account: { type: 'chatgpt' } };
+      }
       if (method === 'model/list') return { data: [{ model: 'synthetic-model', isDefault: true, supportedReasoningEfforts: [{ reasoningEffort: 'medium' }], defaultReasoningEffort: 'medium' }] };
       if (method === 'skills/list') return { data: [] };
       if (method === 'mcpServerStatus/list') return { data: [{ name: 'seedagent', tools: faults.mcpUnavailable ? {} : { fake: {} } }] };
       if (['thread/start', 'thread/resume'].includes(method)) threadSetups.push(p);
       if (['thread/start', 'thread/resume'].includes(method) && !p.ephemeral && nextThreadGate) { const hold = nextThreadGate; nextThreadGate = undefined; hold.entered = true; await hold.ready; }
       if (method === 'thread/start') return { thread: { id: `thread-${++nextThread}` }, sandbox: { type: 'dangerFullAccess' }, approvalPolicy: 'never' };
-      if (method === 'thread/resume') { resumes.push(p.threadId); if (cancellableResume) { cancellableResume.entered = true; await cancellableResume.ready; if(cancellableResume.cancelled)throw Object.assign(Error('Conversation resume was cancelled.'),{code:'CODEX_RESUME_CANCELLED'}); } return {}; }
+      if (method === 'thread/resume') { if (cancellableResume) { cancellableResume.entered = true; await cancellableResume.ready; if(cancellableResume.cancelled)throw Object.assign(Error('Conversation resume was cancelled.'),{code:'CODEX_RESUME_CANCELLED'}); } return {}; }
       if (method === 'thread/read' && faults.threadRead) return faults.threadRead(p);
       if (method === 'turn/start') {
         prompts.push(p);
@@ -50,7 +62,7 @@ async function fixture(config = {}, faults = {}) {
     cancelResume(threadId) { if(cancellableResume?.entered){cancellableResume.threadId=threadId;cancellableResume.cancelled=true;cancellableResume.release();} }
     send() {}
     reply(id, result) { replies.push({ id, result }); }
-    reject() {}
+    reject(id, message) { rejects.push({id,message}); }
     close() { if (!this.closed) { this.closed = true; this.emit('disconnect', new Error('Synthetic RPC closed')); } return Promise.resolve(); }
   }
   const workspace = http.createServer(async (req, res) => {
@@ -73,12 +85,30 @@ async function fixture(config = {}, faults = {}) {
   await new Promise(resolve => workspace.listen(0, '127.0.0.1', resolve));
   await fs.mkdir(path.join(root, 'local-secrets/runtime'), { recursive: true }); await fs.mkdir(path.join(root, 'config'));
   await fs.writeFile(path.join(root, 'local-secrets/runtime/service-token'), 'SYNTHETIC_TEST_TOKEN');
+  if (faults.codexSource) {
+    const directory = path.join(root,'local-secrets/ai-config');
+    await fs.mkdir(directory);
+    const profiles = [
+      {id:'codex-account',label:'Codex source',engine:'codex',kind:'chatgpt'},
+    ];
+    if (faults.defaultGrok) profiles.push({id:'grok-account',label:'Grok account',engine:'grok',kind:'grok-account'});
+    await fs.writeFile(path.join(directory,'connections.json'),JSON.stringify({schemaVersion:1,revision:1,activeId:faults.defaultGrok?'grok-account':'codex-account',profiles,credentialSources:{'codex-account':{type:'path',path:faults.codexSource}}}));
+  }
   await fs.writeFile(path.join(root, 'config/runtime.json'), JSON.stringify({ agentPort: 4310, workspacePort: workspace.address().port, builderPort: 4312, frontPort: 5173, reasoningEffort: 'medium', ...config }));
   let server;
-  const options = { root, AppServerClass: FakeAppServer, connectSharedAI: faults.connectSharedAI };
-  try { server = await createAgentServer(options); }
+  try { server = await createAgentServer({ root, AppServerClass: FakeAppServer, ...providerTypes }); }
   catch (error) { await new Promise(resolve => workspace.close(resolve)); await fs.rm(root, { recursive: true, force: true }); throw error; }
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); await server.startAgent();
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    if (faults.authError || faults.codexExpectedError) await assert.rejects(server.startAgent(), {code:faults.codexExpectedError || 'AUTH_REQUIRED'});
+    else await server.startAgent();
+  } catch (error) {
+    await server.shutdown();
+    workspace.closeAllConnections();
+    await new Promise(resolve => workspace.close(resolve));
+    await fs.rm(root,{recursive:true,force:true});
+    throw error;
+  }
   const base = `http://127.0.0.1:${server.address().port}`;
   const request = (route, data, method = data === undefined ? 'GET' : 'POST') => fetch(base + route, { method, headers: { Authorization: 'Bearer SYNTHETIC_TEST_TOKEN', 'Content-Type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data) });
   async function stream(route, data) {
@@ -98,7 +128,7 @@ async function fixture(config = {}, faults = {}) {
     await until(() => events.some(e => e.type === 'snapshot')); return channel;
   }
   return {
-    server, root, base, prompts, patches, workspaceRequests, threadSetups, resumes, starts, interrupts, replies, sessions, rpcs, faults,
+    server, root, base, prompts, patches, workspaceRequests, threadSetups, starts, interrupts, replies, sessions, rpcs, faults, accountLogins, rejects,
     set failWrites(value) { failWrites = value; },
     get rpc() { return rpc; }, set beforeAck(value) { beforeAck = value; },
     delayNextSave() { return nextPatchGate = gate(); },
@@ -108,7 +138,7 @@ async function fixture(config = {}, faults = {}) {
     async restartAgent() {
       const port = server.address().port;
       await server.shutdown();
-      server = await createAgentServer(options);
+      server = await createAgentServer({ root, AppServerClass: FakeAppServer, ...providerTypes });
       await new Promise(resolve => server.listen(port, '127.0.0.1', resolve));
       await server.startAgent();
     },
@@ -124,111 +154,6 @@ const usage = (usedTokens = 42575, contextWindow = 258400) => ({
   last: { totalTokens: usedTokens }, total: { totalTokens: 9000000 }, modelContextWindow: contextWindow,
 });
 const report = (f, turn, value) => f.notify(turn, 'thread/tokenUsage/updated', { tokenUsage: value });
-
-test('two projects use the shared Codex account independently and rebind saved threads after renewal', async t => {
-  const account = { id: 'chatgpt-test', engine: 'codex', kind: 'chatgpt', label: 'Shared test', status: 'ready' };
-  let activeLeases = 0, token = 'first-synthetic-access', credentialReads = 0;
-  const connectSharedAI = () => {
-    activeLeases++;
-    return {
-      call(method, args) {
-        if (method === 'list') return { accounts: [account], defaultId: account.id };
-        assert.equal(method, 'resolve');
-        assert.deepEqual(args, { id: account.id, engine: 'codex' });
-        credentialReads++;
-        return { account: { ...account, accessToken: token } };
-      },
-      close() { activeLeases--; },
-    };
-  };
-  const a = await fixture({}, { connectSharedAI });
-  let aClosed = false;
-  t.after(() => aClosed ? undefined : a.cleanup());
-  const b = await fixture({}, { connectSharedAI });
-  t.after(() => b.cleanup());
-  assert.equal(activeLeases, 2);
-  for (const project of [a, b]) {
-    const env = project.rpc.options.env;
-    assert.equal(env.SAPLING_CODEX_PLAN_ACCESS_TOKEN, token);
-    assert.equal(env.CODEX_HOME, path.join(project.root, 'local-secrets/codex'));
-    assert.equal(env.SEEDAGENT_PROJECT_ROOT, project.root);
-    assert.doesNotMatch(JSON.stringify(project.rpc.options.args), /synthetic-access/);
-    assert.match(project.rpc.options.args.join(' '), /api\.openai\.com\/v1/);
-    assert.doesNotMatch(JSON.stringify(await (await project.request('/api/status')).json()), /synthetic-access/);
-  }
-  const [firstA, firstB] = await Promise.all([a.chat('shared-a'), b.chat('shared-b')]);
-  await Promise.all([a.complete(a.starts[0]), b.complete(b.starts[0])]);
-  token = 'renewed-synthetic-access';
-  const [nextA, nextB] = await Promise.all([a.chat('renewed-a', firstA.sessionId), b.chat('renewed-b', firstB.sessionId)]);
-  for (const project of [a, b]) {
-    assert.equal(project.rpcs.length, 2);
-    assert.equal(project.rpcs[0].closed, true);
-    assert.equal(project.rpc.options.env.SAPLING_CODEX_PLAN_ACCESS_TOKEN, token);
-    assert.deepEqual(project.resumes, [project.starts[0].threadId]);
-    await assert.rejects(fs.access(path.join(project.root, 'local-secrets/codex/auth.json')), { code: 'ENOENT' });
-  }
-  assert.equal(credentialReads, 6);
-  await a.complete(a.starts[1]);
-  await until(() => nextA.ended);
-  await a.cleanup();
-  aClosed = true;
-  assert.equal(activeLeases, 1);
-  await b.complete(b.starts[1]);
-  await until(() => nextB.ended);
-  assert.equal((await b.session(firstB.sessionId)).requests.at(-1).status, 'completed');
-});
-
-test('a fresh Agent uses the machine default from the real manager, including after the last lease exits', async t => {
-  await fs.mkdir(cache, { recursive: true });
-  const home = await fs.mkdtemp(path.join(cache, 'account-store-'));
-  t.after(() => fs.rm(home, { recursive: true, force: true }));
-  const sourceHome = path.join(home, 'synthetic-home');
-  const ports = [];
-  const connectSharedAI = async () => {
-    const client = await openAIManager({ home, sourceHome, env: {} });
-    ports.push(client.pid);
-    return client;
-  };
-  const setup = await connectSharedAI();
-  t.after(() => setup.close());
-  await setup.call('saveApi', {
-    engine: 'codex', protocol: 'responses', label: 'Shared test endpoint',
-    baseUrl: 'http://127.0.0.1:1/v1', model: 'synthetic-model', apiKey: 'only-a-synthetic-key',
-  });
-  const [a, b] = await Promise.all([fixture({}, { connectSharedAI }), fixture({}, { connectSharedAI })]);
-  const cleaned = new Set();
-  async function dispose(project) {
-    if (cleaned.has(project)) return;
-    cleaned.add(project);
-    await project.cleanup();
-  }
-  t.after(() => Promise.all([dispose(a), dispose(b)]));
-  setup.close();
-  assert.equal(new Set(ports).size, 1);
-  const [, chat] = await Promise.all([a.chat('first-shared-project'), b.chat('second-shared-project')]);
-  await dispose(a);
-  assert.equal(b.rpc.closed, false);
-  await b.complete(b.starts[0]);
-  await until(() => chat.ended);
-  await dispose(b);
-  const owner = path.join(home, 'ai-manager', 'running');
-  for (let attempt = 0; attempt < 150; attempt++) {
-    if (!await fs.stat(owner).catch(() => null)) break;
-    await new Promise(resolve => setTimeout(resolve, 30));
-  }
-  await assert.rejects(fs.stat(owner), { code: 'ENOENT' });
-  const next = await fixture({}, { connectSharedAI });
-  try {
-    assert.notEqual(ports.at(-1), ports[0]);
-    assert.equal(next.rpc.options.env.SAPLING_CODEX_API_KEY, 'only-a-synthetic-key');
-    assert.equal((await (await next.request('/api/status')).json()).model, 'synthetic-model');
-  } finally { await dispose(next); }
-  for (let attempt = 0; attempt < 150; attempt++) {
-    if (!await fs.stat(owner).catch(() => null)) break;
-    await new Promise(resolve => setTimeout(resolve, 30));
-  }
-  await assert.rejects(fs.stat(owner), { code: 'ENOENT' });
-});
 
 test('current Codex usage streams, persists, can decrease, and is distinct from cumulative billing', async t => {
   const f = await fixture(); t.after(() => f.cleanup());
@@ -568,5 +493,99 @@ test('fresh sends and first-request replay after restart have no history-list or
     assert.equal(group.includes('GET /sessions'), false);
     assert.equal(group.includes('GET /sessions/' + peer.sessionId), false);
     assert.ok(group.includes('POST /sessions'));
+  }
+});
+
+test('expired Codex credentials leave the actual Agent HTTP service available', async t => {
+  const f = await fixture({}, {authError:'401 invalid_refresh_token'});
+  t.after(f.cleanup);
+  const health = await f.request('/health'), status = await f.request('/api/status');
+  assert.deepEqual(await health.json(), {ready:true,service:'agent-runtime',agentReady:false});
+  assert.equal(status.status,200);
+  const issue = await status.json();
+  assert.equal(issue.authenticated,false);
+  assert.equal(issue.errorCode,'AUTH_REQUIRED');
+  assert.match(issue.error,/AI settings/);
+  const chat = await f.request('/api/chat',{text:'fixture',engine:'codex'});
+  assert.equal(chat.status,503);
+  assert.equal((await chat.json()).error.code,'AUTH_REQUIRED');
+});
+
+test('two applications read a changing official Codex file without copying or exchanging refresh tokens', async t => {
+  await fs.mkdir(cache,{recursive:true});
+  const sourceFolder = await fs.mkdtemp(path.join(cache,'official-codex-'));
+  t.after(() => fs.rm(sourceFolder,{recursive:true,force:true}));
+  const file = path.join(sourceFolder,'auth.json');
+  async function replace(generation, user = 'synthetic-user', expired = false) {
+    const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const access = [encode({alg:'RS256',typ:'JWT'}),encode({
+      exp: Math.floor(Date.now()/1000)+(expired ? -60 : 3600), sub:user, jti:generation,
+      'https://api.openai.com/auth':{chatgpt_account_id:'synthetic-workspace',chatgpt_user_id:user,chatgpt_plan_type:'plus'},
+      'https://api.openai.com/profile':{email:'synthetic@example.invalid'},
+    }), 'synthetic-signature'].join('.');
+    const document = JSON.stringify({auth_mode:'chatgpt',tokens:{
+      account_id:'synthetic-workspace',access_token:access,id_token:access,refresh_token:'synthetic-official-refresh',
+    }});
+    const temp = path.join(sourceFolder,'auth.next');
+    await fs.writeFile(temp,document,{mode:0o600});
+    await fs.rename(temp,file);
+    return {access,document};
+  }
+  const initial = await replace('initial');
+  const blocked = await fixture({}, {codexSource:file,codexEffectiveConfig:{chatgpt_base_url:'https://other.invalid'},codexExpectedError:'AI_PROVIDER_CONFIGURATION'});
+  t.after(() => blocked.cleanup());
+  assert.deepEqual(blocked.accountLogins,[]);
+  const first = await fixture({}, {codexSource:file}); t.after(() => first.cleanup());
+  const second = await fixture({}, {codexSource:file,defaultGrok:true}); t.after(() => second.cleanup());
+  assert.equal(second.accountLogins.length,0);
+  const alternate = await second.request('/api/engines/prepare',{engine:'codex'});
+  assert.equal(alternate.status,200);
+  const engines = await alternate.json();
+  assert.equal(engines.defaultEngine,'grok');
+  assert.equal(engines.engines.find(engine=>engine.id==='codex').ready,true);
+  for (const project of [first,second]) {
+    assert.deepEqual(project.accountLogins,[{type:'chatgptAuthTokens',accessToken:initial.access,chatgptAccountId:'synthetic-workspace',chatgptPlanType:'plus'}]);
+    assert.equal(project.rpc.options.env.CODEX_HOME,path.join(project.root,'local-secrets/codex'));
+    assert.ok(project.rpc.options.args.includes('cli_auth_credentials_store="ephemeral"'));
+    await assert.rejects(fs.access(path.join(project.root,'local-secrets/codex/auth.json')),{code:'ENOENT'});
+  }
+  assert.notEqual(first.rpc.options.env.CODEX_HOME,second.rpc.options.env.CODEX_HOME);
+  const firstChat = await first.chat('first');
+  const update = await replace('replacement');
+  const refresh = (project,id) => project.rpc.emit('request',{id,method:'account/chatgptAuthTokens/refresh',params:{reason:'unauthorized',previousAccountId:'synthetic-workspace'}});
+  refresh(first,101);
+  await until(() => first.replies.some(value => value.id === 101));
+  assert.deepEqual(first.replies.find(value => value.id === 101).result,{accessToken:update.access,chatgptAccountId:'synthetic-workspace',chatgptPlanType:'plus'});
+  const secondChat = await second.chat('second');
+  assert.equal(second.accountLogins.at(-1).accessToken,update.access);
+  assert.equal(first.rpcs.length,1);
+  assert.equal(second.rpcs.length,1);
+  assert.equal(await fs.readFile(file,'utf8'),update.document);
+
+  refresh(first,102);
+  await until(() => first.rejects.some(value => value.id === 102));
+  const down = await (await first.request('/api/status')).json();
+  assert.equal(down.errorCode,'AUTH_REQUIRED');
+  assert.doesNotMatch(JSON.stringify(down),/synthetic-workspace|synthetic-official-refresh|synthetic@example/);
+  await first.complete(first.starts[0]); await until(() => firstChat.ended);
+  await second.complete(second.starts[0]); await until(() => secondChat.ended);
+
+  await replace('wrong-user','different-user');
+  const wrongUser = await first.request('/api/chat',{requestId:'wrong-user',text:'Synthetic'});
+  assert.equal(wrongUser.status,503);
+  assert.equal((await wrongUser.json()).error.code,'AUTH_REQUIRED');
+  await replace('expired','synthetic-user',true);
+  const expired = await first.request('/api/chat',{requestId:'expired',text:'Synthetic'});
+  assert.equal(expired.status,503);
+
+  const restored = await replace('restored');
+  await until(async () => (await (await first.request('/api/status')).json()).ready);
+  const continuation = await first.chat('continuation',firstChat.sessionId);
+  assert.equal(first.accountLogins.at(-1).accessToken,restored.access);
+  assert.equal(first.starts[1].threadId,first.starts[0].threadId);
+  await first.complete(first.starts[1]); await until(() => continuation.ended);
+  assert.equal(await fs.readFile(file,'utf8'),restored.document);
+  for (const project of [first,second]) {
+    await assert.rejects(fs.access(path.join(project.root,'local-secrets/codex/auth.json')),{code:'ENOENT'});
   }
 });

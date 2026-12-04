@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import http from 'node:http';
 import {fileURLToPath} from 'node:url';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
@@ -10,7 +11,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {ConfigurationController} from '../controller.mjs';
 import {saveSession,readSession} from '../session.mjs';
 import {finishConfiguration} from '../handoff.mjs';
-import {resumeAIConfiguration,nativeRestartArtifact} from '../ai-lifecycle.mjs';
+import {resumeAIConfiguration} from '../ai-lifecycle.mjs';
 const repo=fileURLToPath(new URL('../../../',import.meta.url));
 const exists=file=>fs.access(file).then(()=>true,()=>false);
 const read=file=>fs.readFile(file,'utf8').then(JSON.parse);
@@ -21,37 +22,91 @@ async function fixture(t,{identity=true}={}){
  const projectId=identity?randomUUID():null;
  if(identity){await fs.mkdir(path.join(root,'config'));await fs.writeFile(path.join(root,'config/project.json'),JSON.stringify({schemaVersion:1,projectId,name:'Application',folderName:'Application',icon:null}));}
  const session={id:randomUUID(),nonce:'a'.repeat(64),pid:process.pid,root,directory,projectId,configurationMode:'ai',bootstrapPids:[]};await saveSession(session);
- const manager=new ConfigurationController(root,{session,nativeRestartArtifact:async()=>null,closeNative:async()=>{},compiler:async()=>assert.fail('AI configuration must never compile')});
+ const manager=new ConfigurationController(root,{session,closeNative:async()=>assert.fail('AI configuration must never close the native app'),compiler:async()=>assert.fail('AI configuration must never compile')});
+ manager.stop=async()=>assert.fail('AI configuration must never stop the project');
  return {base,root,directory,session,manager};
 }
-test('AI write preparation stops once, owns a lease and finishes without identity or launcher changes',async t=>{
- const {root,manager}=await fixture(t),events=[];
+async function runtimeFixture(t,root,{prepareStatus=200,releaseStatus=()=>200}={}){
+ const file=path.join(root,'local-secrets/runtime/service-token');
+ await fs.mkdir(path.dirname(file),{recursive:true});
+ await fs.writeFile(file,'test-control-token', {mode:0o600});
+ const instanceId=randomUUID(),events=[];
+ const server=http.createServer(async(req,res)=>{
+  res.setHeader('Content-Type','application/json');
+  if(req.url==='/api/runtime/status')return res.end(JSON.stringify({phase:'ready',instanceId,applicationRoot:root}));
+  let body='';
+  for await(const chunk of req)body+=chunk;
+  const action=req.url.split('/').at(-1);
+  assert.equal(req.method,'POST');
+  assert.deepEqual(JSON.parse(body),{instanceId,ownerPid:process.pid});
+  assert.equal(req.headers.authorization,'Bearer test-control-token');
+  assert.ok(['prepare','release'].includes(action));
+  events.push(action);
+  res.statusCode=action==='prepare'?prepareStatus:releaseStatus();
+  res.end(JSON.stringify(res.statusCode===200?{instanceId,prepared:action==='prepare'}:{error:{code:res.statusCode===409?'RUNTIME_BUSY':'FIXTURE_RELOAD_FAILED'}}));
+ });
+ server.listen(0,'127.0.0.1');await once(server,'listening');
+ t.after(()=>new Promise(resolve=>server.close(resolve)));
+ await fs.writeFile(path.join(root,'.runtime/runtime-address.json'),JSON.stringify({root,pid:process.pid,instanceId,ports:{runtimeManagerPort:server.address().port}}));
+ return events;
+}
+test('AI configuration pauses and reloads one Agent without stopping the app or changing identity',async t=>{
+ const {root,manager}=await fixture(t);
+ const events=await runtimeFixture(t,root);
  await fs.writeFile(path.join(root,'business.txt'),'application');await fs.mkdir(path.join(root,'local-secrets/codex/sessions'),{recursive:true});await fs.writeFile(path.join(root,'local-secrets/codex/sessions/history'),'retained');
  await fs.mkdir(path.join(root,'Application.app'));await fs.writeFile(path.join(root,'Application.app/sentinel'),'native');
  const originals=await Promise.all(['config/project.json','business.txt','local-secrets/codex/sessions/history','Application.app/sentinel'].map(async f=>[f,await fs.readFile(path.join(root,f))]));
- manager.runtime=async()=>({phase:events.includes('stop')?'stopped':'ready'});
- manager.closeNative=async()=>{events.push('native');};manager.stop=async()=>{events.push('stop');};
- await Promise.all([manager.prepareAIChange(),manager.prepareAIChange()]);assert.deepEqual(events,['native','stop','native']);
- assert.equal(await exists(path.join(root,'.runtime/kernel-operation.lock')),true);assert.equal(manager.aiPrepared,true);assert.equal(manager.session.restartAfterClose,'runtime');
+ await Promise.all([manager.prepareAIChange(),manager.prepareAIChange()]);
+ await manager.prepareAIChange();
+ assert.deepEqual(events,['prepare']);
+ assert.equal(await exists(path.join(root,'.runtime/kernel-operation.lock')),false);
+ assert.equal((await manager.verifiedRuntime()).phase,'ready');
  await assert.rejects(manager.stageSetup({name:'Changed'}),{code:'AI_CONFIGURATION_ONLY'});await assert.rejects(manager.build(),{code:'AI_CONFIGURATION_ONLY'});
- assert.deepEqual(await manager.prepareAIFinish(),{restartAfterClose:'runtime'});assert.equal(await exists(path.join(root,'.runtime/kernel-operation.lock')),false);
- assert.deepEqual(await manager.prepareAIFinish(),{restartAfterClose:'runtime'});await assert.rejects(manager.prepareAIChange(),{code:'CONFIGURATION_CLOSING'});
+ assert.deepEqual(await manager.prepareAIFinish(),{restartAfterClose:'none'});
+ assert.deepEqual(await manager.prepareAIFinish(),{restartAfterClose:'none'});await assert.rejects(manager.prepareAIChange(),{code:'CONFIGURATION_CLOSING'});
+ assert.deepEqual(events,['prepare','release']);
+ assert.equal((await manager.verifiedRuntime()).phase,'ready');
  for(const [f,b]of originals)assert.deepEqual(await fs.readFile(path.join(root,f)),b);
  assert.equal(await exists(path.join(root,'.runtime/setup-finalization.json')),false);
 });
 test('AI state and read-only close do not create project identity, stop services or request restart',async t=>{
- const {root,manager}=await fixture(t,{identity:false});manager.stop=async()=>assert.fail('Read-only visit must not stop');manager.closeNative=async()=>assert.fail('Read-only visit must not close app');
+ const {root,manager}=await fixture(t,{identity:false});const events=await runtimeFixture(t,root);
  assert.equal((await manager.state()).configurationMode,'ai');assert.deepEqual(await manager.prepareAIFinish(),{restartAfterClose:'none'});
+ assert.deepEqual(events,[]);
  assert.equal(await exists(path.join(root,'config/project.json')),false);assert.equal(await exists(path.join(root,'.runtime/kernel-operation.lock')),false);
 });
-test('AI changes made while initially stopped preserve the headless foreground startup workflow',async t=>{
- const {manager}=await fixture(t);await manager.prepareAIChange();assert.equal(manager.session.restartAfterClose,process.platform==='linux'?'none':'runtime');await manager.prepareAIFinish();
+test('offline AI changes own the kernel lease and keep the project stopped',async t=>{
+ const {root,manager}=await fixture(t);
+ const lock=path.join(root,'.runtime/kernel-operation.lock');
+ await manager.prepareAIChange();assert.ok(await exists(lock));
+ assert.deepEqual(await manager.prepareAIFinish(),{restartAfterClose:'none'});
+ assert.equal(await exists(lock),false);
 });
-test('busy shutdown refuses credential preparation and preserves a foreign operation receipt',async t=>{
- const {root,manager}=await fixture(t);manager.stop=async()=>{throw Object.assign(Error('Task active'),{code:'RUNTIME_BUSY'});};
- await assert.rejects(manager.prepareAIChange(),{code:'RUNTIME_BUSY'});assert.equal(manager.aiPrepared,undefined);assert.equal(await exists(path.join(root,'.runtime/kernel-operation.lock')),false);
- const lock=path.join(root,'.runtime/kernel-operation.lock');await fs.writeFile(lock,'foreign');manager.stop=async()=>{};
+test('busy or older runtime refuses the edit and can still finish without restarting',async t=>{
+ for (const [prepareStatus,code] of [[409,'RUNTIME_BUSY'],[404,'AI_RUNTIME_CONFIGURATION_UNAVAILABLE']]){
+   const {root,manager}=await fixture(t);
+   const events=await runtimeFixture(t,root,{prepareStatus});
+   await assert.rejects(manager.prepareAIChange(),{code});
+   assert.equal(manager.aiPrepared,false);
+   assert.deepEqual(await manager.prepareAIFinish(),{restartAfterClose:'none'});
+   assert.deepEqual(events,['prepare']);
+ }
+});
+test('offline configuration preserves a foreign operation receipt',async t=>{
+ const {root,manager}=await fixture(t);
+ const lock=path.join(root,'.runtime/kernel-operation.lock');await fs.writeFile(lock,'foreign');
  await assert.rejects(manager.prepareAIChange(),{code:'KERNEL_BUSY'});assert.equal(await fs.readFile(lock,'utf8'),'foreign');await manager.prepareAIFinish();assert.equal(await fs.readFile(lock,'utf8'),'foreign');
+});
+test('an Agent reload error leaves Finish retryable using the same owner',async t=>{
+ const {root,manager}=await fixture(t);
+ let status=503;
+ const events=await runtimeFixture(t,root,{releaseStatus:()=>status});
+ await manager.prepareAIChange();
+ await assert.rejects(manager.prepareAIFinish(),{code:'AI_RUNTIME_CONFIGURATION_FAILED'});
+ assert.equal((await read(path.join(root,'.runtime/ai-configuration.json'))).phase,'saved');
+ status=200;
+ assert.deepEqual(await manager.prepareAIFinish(),{restartAfterClose:'none'});
+ assert.deepEqual(events,['prepare','release','release']);
 });
 test('AI finish only refreshes an already valid ready receipt and preserves its other evidence',async t=>{
  const {root,manager}=await fixture(t),file=path.join(root,'.runtime/setup-finalization.json');
@@ -90,9 +145,9 @@ test('resume starts a plain runtime when no native app existed and does not comp
  const result=await resumeAIConfiguration(root,{...session,restartAfterClose:'runtime'},{open:async url=>opened.push(url),launcher:{startConfiguredProject:async({onRuntime})=>{starts++;const state={phase:'ready',url:'http://127.0.0.1:61234/'};await onRuntime(state);return state;}}});
  assert.equal(starts,1);assert.equal(result.restarted,true);assert.equal(opened.length,1);
 });
-test('native restart reuses a validated existing app even when it is initially stopped',{skip:process.platform!=='darwin'},async t=>{
+test('legacy native restart intent reuses a validated existing app',{skip:process.platform!=='darwin'},async t=>{
  const {root,session}=await fixture(t);await fs.mkdir(path.join(root,'Application.app'));await fs.writeFile(path.join(root,'.runtime/launcher.json'),JSON.stringify({projectId:session.projectId,artifact:'Application.app'}));
- assert.equal(await nativeRestartArtifact(root),'Application.app');const opened=[];
+ const opened=[];
  const result=await resumeAIConfiguration(root,{...session,restartAfterClose:'native',restartArtifact:'Application.app'},{open:async file=>opened.push(file),launcher:{runtime:async()=>({phase:'ready',url:'http://127.0.0.1:61235/'})}});
  assert.equal(result.restarted,true);assert.deepEqual(opened,[path.join(root,'Application.app')]);
  await assert.rejects(resumeAIConfiguration(root,{...session,restartAfterClose:'native',restartArtifact:'../Other.app'}),{code:'CONFIGURATION_RESTART_FAILED'});

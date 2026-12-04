@@ -47,12 +47,12 @@ Open the main page's top-right Settings, then Configure AI. The runtime gateway
 starts a short-lived bootstrap and opens/reuses an AI-only page in the default
 browser. Repeated clicks share one job. The page contains account/API/MCP
 configuration, without project-name, folder, icon or app-build steps. Opening or
-reading it leaves services running. The first AI write/login pauses this project's
-owned processes before credentials can change. Finish closes the login process,
-cleans the external capsule and restarts the existing app without recompiling it.
-Save current work before editing credentials; busy shutdown is reported rather
-than interrupting an active AI task. Existing conversations and application source
-are retained. A read-only visit can simply be closed through Finish with no restart.
+reading it leaves services running. The first write or login temporarily stops
+only this project's AI service, after its active conversations have finished.
+The frontend, launcher and other services keep running. Choose **Finish AI setup**
+to close the login process, reload the AI service and clean up the external
+capsule. If the project was already stopped, it stays stopped. A read-only visit
+can be finished without touching any running service.
 
 If the browser cannot open, paste the verified loopback URL into a new address
 bar. The explicit terminal fallback is:
@@ -66,11 +66,12 @@ bash Saplingagent.sh configure --ai-only --no-open
 Plain `configure`, the installation menu and initial setup retain the full project
 workflow. An already open page in the other mode must be finished or closed first;
 its unsaved work is not silently discarded. Do not bypass Host/Origin checks or
-use a fixed port. After Finish, inspect `.runtime/ai-configuration.json` and
-`.runtime/configuration-complete.json` if restart did not succeed. Saved AI
-configuration and failed application startup are separate results. Logs remain
-under `logs/project-launcher`. A code update requires one cold launch of an
-existing runtime controller; no native recompilation is required. Kernel version is 1.0.2.
+use a fixed port. If Finish reports an AI service error, check Project status,
+then retry from the configuration page. The saved settings remain in the project.
+Cleanup receipts are in `.runtime/ai-configuration.json` and
+`.runtime/configuration-complete.json`. Logs remain under `logs/project-launcher`.
+A code update requires one cold launch of an existing runtime controller.
+Kernel version is 1.0.3.
 
 Direct development startup also supports Configure AI. The runtime bridge
 canonicalizes the project directory before launch and discovery, so the default

@@ -1,5 +1,5 @@
 {
   "schemaVersion": 1,
   "accountEngines": ["grok"],
-  "sharedAI": true
+  "credentialSources": ["codex"]
 }

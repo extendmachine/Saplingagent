@@ -4,9 +4,8 @@ import { spawn } from 'node:child_process';
 import net from 'node:net';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { engineDependency } from '../../contracts/engine-dependencies.mjs';
-import { redactCredentialError, sharedCredentialError } from '../shared-ai.mjs';
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const sdkData = async (request, message) => {
@@ -58,50 +57,27 @@ function ownedAddress(child, signal) {
 }
 
 export class OpenCodeProvider {
-  constructor({ root, port, mcpEnv, instructions, onEvent, onDisconnect, sharedProviders }) {
+  constructor({ root, port, mcpEnv, instructions, onEvent, onDisconnect }) {
     this.root = root;
     this.port = port;
     this.mcpEnv = mcpEnv;
     this.instructions = instructions;
     this.onEvent = onEvent;
     this.onDisconnect = onDisconnect;
-    this.sharedProviders = sharedProviders;
     this.password = randomUUID();
     this.runs = new Map();
-    this.submitting = 0;
-    this.sharedKeys = [];
     this.ready = false;
   }
 
-  async start({ checkShared = false } = {}) {
+  async start() {
     if (this.starting) return this.starting;
-    if (this.ready && (!checkShared || !this.sharedProviders)) return this.catalog();
+    if (this.ready) return this.catalog();
     this.startAbort = new AbortController();
-    this.starting = this.#prepare(this.startAbort.signal)
-      .catch(error => { throw redactCredentialError(error, this.sharedKeys); })
-      .finally(() => { this.starting = null; });
+    this.starting = this.#start(this.startAbort.signal).finally(() => { this.starting = null; });
     return this.starting;
   }
 
-  async #prepare(signal) {
-    const shared = this.sharedProviders ? await this.sharedProviders() : {};
-    const fingerprint = createHash('sha256').update(JSON.stringify(shared)).digest('hex');
-    signal.throwIfAborted();
-    if (this.ready) {
-      if (this.sharedFingerprint === fingerprint) return this.catalog();
-      if (this.submitting || this.runs.size) throw Object.assign(new Error('A shared OpenCode connection changed. Retry after the current OpenCode turns finish.'), { code: 'SHARED_AI_BUSY' });
-    }
-    const provider = { ...await openCodeConnections(this.root, await readConnections(this.root)), ...shared };
-    signal.throwIfAborted();
-    const keys = Object.values(shared).map(item => item.options.apiKey);
-    this.sharedKeys = [...new Set([...this.sharedKeys, ...keys])];
-    const catalog = await this.#start(signal, provider);
-    this.sharedFingerprint = fingerprint;
-    this.sharedKeys = keys;
-    return catalog;
-  }
-
-  async #start(signal, provider) {
+  async #start(signal) {
     await this.#stopOwned();
     signal.throwIfAborted();
     const {createOpencodeClient}=await engineDependency(this.root,'@opencode-ai/sdk');
@@ -112,7 +88,7 @@ export class OpenCodeProvider {
     const binary = openCodeBinary(this.root);
     await fs.access(binary);
     const config = {
-      provider,
+      provider: await openCodeConnections(this.root,await readConnections(this.root)),
       autoupdate: false,
       share: 'disabled',
       permission: { '*': 'allow', external_directory: 'allow', doom_loop: 'allow' },
@@ -194,24 +170,7 @@ export class OpenCodeProvider {
       if (!run.finished) this.onEvent(run, { type: 'done', status: 'interrupted' });
       return;
     }
-    const checkShared = Boolean(this.sharedProviders && run.session.providerId?.startsWith('sapling-shared-'));
-    if (!this.ready || checkShared) {
-      const catalog = await this.start({ checkShared });
-      if (checkShared && !catalog.providers.some(provider => provider.id === run.session.providerId)) throw sharedCredentialError();
-    }
-    if (run.cancelRequested || run.finished) {
-      if (!run.finished) this.onEvent(run, { type: 'done', status: 'interrupted' });
-      return;
-    }
-    this.submitting++;
-    try {
-      return await this.#submit(run, text, context, images);
-    } catch (error) {
-      throw redactCredentialError(error, this.sharedKeys);
-    } finally { this.submitting--; }
-  }
-
-  async #submit(run, text, context, images) {
+    if (!this.ready) await this.start();
     let id = run.session.threadId;
     if (!id) {
       const created = await sdkData(this.client.session.create({ body: { title: run.session.title } }), 'Unable to create an OpenCode session');
@@ -265,7 +224,7 @@ export class OpenCodeProvider {
         failures += 1;
         if (failures >= 3) {
           this.ready = false;
-          this.onDisconnect?.(redactCredentialError(error, this.sharedKeys));
+          this.onDisconnect?.(error);
           return;
         }
       }
@@ -297,7 +256,7 @@ export class OpenCodeProvider {
       state.messages.set(info.id, belongs);
       if (info.id === state.messageID || belongs) state.started = true;
       if (belongs && info.error) {
-        terminal(run.cancelRequested ? { type: 'done', status: 'interrupted' } : { type: 'error', error: redactCredentialError(new Error(errorText(info.error)), this.sharedKeys) });
+        terminal(run.cancelRequested ? { type: 'done', status: 'interrupted' } : { type: 'error', error: new Error(errorText(info.error)) });
         return;
       }
       const pending = state.pending.get(info.id);
@@ -315,7 +274,7 @@ export class OpenCodeProvider {
       } else if (state.messages.get(part.messageID)) this.#part(state, part);
     } else if (payload.type === 'session.error') {
       if (properties.messageID && properties.messageID !== state.messageID && !state.messages.get(properties.messageID)) return;
-      terminal(run.cancelRequested ? { type: 'done', status: 'interrupted' } : { type: 'error', error: redactCredentialError(new Error(errorText(properties.error)), this.sharedKeys) });
+      terminal(run.cancelRequested ? { type: 'done', status: 'interrupted' } : { type: 'error', error: new Error(errorText(properties.error)) });
     } else if (payload.type === 'session.idle') {
       // A reconnect may miss message.updated. Resolve uncertain parts from native storage.
       for (const messageID of state.pending.keys()) {

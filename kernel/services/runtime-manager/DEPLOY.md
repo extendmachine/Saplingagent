@@ -15,11 +15,11 @@ restart to load the new runtime controller; native activation changes require th
 launcher rebuild documented by that service. Windows folder dispatch has automated
 argv tests; native Windows desktop acceptance remains separate.
 
-Launch via `Saplingagent.sh start` after project installation/login, or project-local Node `scripts/dev.mjs` for development. First adoption requires stopping the previous launcher and starting the new one once. The manager itself has no install step. Keep the launch window open.
+Launch via `Saplingagent.sh start` after project installation, or project-local Node `scripts/dev.mjs` for development. First adoption requires stopping the previous launcher and starting the new one once. The manager itself has no install step. Keep the launch window open. If this project's built-in AI is unavailable, the application can still start and open Settings → Configure AI.
 
 Configured loopback listeners: public gateway frontPort5173, internal Vite vitePort5174, control runtimeManagerPort4314, Agent4310, workspace4311, builder4312, optional PDF4313. These are starting values: unified startup selects the next available distinct loopback port for each listener; foreign owners are never killed. Follow the actual URL printed by the launcher. PDF is unnecessary on main and only launched when its selected source exists. New branch/project dependencies must be installed first by the installer or the AI adding the feature; restarting does not run package installation implicitly. The gateway keeps the same browser origin during frontend/backend restart, streams SSE, and forwards Vite WebSocket upgrades.
 
-Select a branch or historical version, then Restart app. Restart backend retains Vite when its endpoint mappings are unchanged; otherwise it refreshes Vite within the same restart. Recovery URL: `/__saplingagent/runtime`; it remains available if frontend/Agent startup fails or an older UI lacks controls. Repair the selected source, dependency installation, configuration or login then retry. Restart app reloads project/frontend/backend source, registrations and internal port settings without closing the launcher. The persistent manager/bootstrap is loaded at launch; installing a different controller version requires that version’s initial launch.
+Select a branch or historical version, then Restart app. Restart backend retains Vite when its endpoint mappings are unchanged; otherwise it refreshes Vite within the same restart. Recovery URL: `/__saplingagent/runtime`. It remains available if the frontend or an application service fails to start, or an older UI lacks controls. Repair the selected source, dependency installation or service configuration, then retry. Restart app reloads project/frontend/backend source, registrations and internal port settings without closing the launcher. The persistent manager/bootstrap is loaded at launch; installing a different controller version requires that version’s initial launch.
 
 TASK-20261021-001 fixes a gateway count that could remain busy after the browser
 disconnected from a streamed mutation. The gateway now drains that response until
@@ -74,7 +74,7 @@ link or disable setup Host/Origin checks. Errors/slow startup point to
 logs/project-launcher; bash Saplingagent.sh configure --ai-only opens this same
 AI-only flow. Plain configure remains full project setup.
 This JavaScript controller change requires one cold launch for existing running
-instances; it does not require rebuilding the native app. Current kernel 1.0.2.
+instances; it does not require rebuilding the native app. Current kernel 1.0.3.
 
 ## Run several static frontends
 
