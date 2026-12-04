@@ -26,17 +26,6 @@ No CORS, Host loop restriction, reject unknown Origin/cross-site, browser POST n
 
 The continuous inability to write the disk may lead to the end of the disk; dirty snapshots are limited to recovery within the same process, and restarting according to the disk status will leave the inProgress mark interrupted. Thread actually rolls out to the project CODEX_HOME, and the local message body to workspace; MCP does not set up a directory whitelist; the log/reply does not show real secrets according to the project rules, and the read tool will not automatically scan the credentials.
 
-On normal launch the built-in Agent attaches to the [per-user AI
-manager](../../kernel/services/ai-manager/CONTRACT.md). When this project has
-no explicit active scheme it uses the shared default discovered at startup.
-Each project holds its own lease, engine processes, workspace and MCP.
-The Agent resolves shared credentials without writing them to the project.
-Shared Codex authorization is refreshed centrally. Each project's Agent
-reconnects its own App Server when the access token changes and resumes
-threads with the same provider. An already-running turn is allowed to finish
-before replacing its engine. Selecting a different engine or account may
-require a new thread and the existing explicit conversation handoff.
-
 The running MCP calls Agent's internal POST /internal/register-task before the actual change, and Bearer authenticates and binds the current App Server MCP item fingerprint. Before modification, project_context({modification:true}) tries to return taskId; read-only without registration; continue after the callback failure warning. The new tool workspace_write_file/delete_file/run_command can also be recorded. All thread/start/resume use danger-full-access and never, and the old dialogue receives the latest permission instructions every round to avoid the old rejection boundary from continuing to take effect.
 
 ## Historical versions and custom labels (2026-10-11)
@@ -252,3 +241,12 @@ POST /api/engines/prepare accepts a JSON object containing engine (codex, claude
 ## Grok Build account
 
 A saved Grok Build account binds `{engine:'grok',providerId:'sapling-grok-account',modelId:'auto'}`. The app uses the installed CLI's ACP account default. `auto` is a binding, not an observed model ID. Preparing the engine checks compatible local CLI and cached login without sending a prompt. MCP belongs to the native turn session. Saved conversations retain their native `threadId`; explicit cross-engine changes retain the visible history and use the existing handoff. Stop preserves the active slot until termination is confirmed and leaves other runs intact. Grok requires the main application Agent, Workspace and chat source along with the kernel; the app-owned capability marker at `backend/agent-runtime/capabilities.json` advertises that support to Setup, including after kernel-only updates.
+
+
+## AI account readiness
+
+The HTTP service is healthy once it can serve project requests. A missing or
+expired Codex login leaves the Agent process available and is reported as
+`AUTH_REQUIRED` in `/api/status`, the Codex engine catalog and chat errors.
+The runtime manager can drain and replace an idle Agent on the same port to
+read updated project-local settings. The workspace owns conversation data.
