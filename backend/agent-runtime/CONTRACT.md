@@ -250,3 +250,22 @@ expired Codex login leaves the Agent process available and is reported as
 `AUTH_REQUIRED` in `/api/status`, the Codex engine catalog and chat errors.
 The runtime manager can drain and replace an idle Agent on the same port to
 read updated project-local settings. The workspace owns conversation data.
+
+## Codex file references (TASK-20261204-002)
+
+A Codex ChatGPT scheme can explicitly choose the official file or a custom
+reference. Every application starts its own App Server and uses its own
+`CODEX_HOME`, native sessions, process ownership and MCP. The App Server uses
+experimental external ChatGPT tokens in ephemeral mode for these references.
+The built-in OpenAI provider and official ChatGPT backend are verified before
+any credential is supplied. Only the access token, workspace account ID and
+optional plan are supplied via its private stdio protocol. It uses no file credentials in its private state
+for this mode. Explicit project login and import retain their existing behavior.
+
+The Agent rereads the selected document before each new turn and during its
+status polling while a connection is open. An active turn can supply an
+already-updated token from the same identity in response to a native refresh
+request. A missing, expired, unchanged rejected or different-identity token
+requires sign-in or reselecting the credential source. There is no OAuth
+exchange, prompt resend by Saplingagent, account file copy, or original-file
+write. Identity and token fields are never returned through the application API.
