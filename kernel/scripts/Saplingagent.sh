@@ -73,6 +73,7 @@ select_bootstrap() {
 if [ "$#" -gt 0 ]; then
   case "$1" in
     -h|--help) usage; exit 0 ;;
+    android) shift; exec "$BASH" "$SAPLING_ROOT/kernel/scripts/android/bootstrap.sh" "$@" ;;
     install|login|configure|opencode|start|doctor|logout|kernel) select_bootstrap "$1" || exit $?; exec /bin/bash "$SAPLING_BOOTSTRAP" "$@" ;;
     *) usage >&2; exit 2 ;;
   esac

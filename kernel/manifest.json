@@ -332,8 +332,8 @@
     },
     {
       "path": "kernel/CONTRACT.md",
-      "sha256": "5be0ca2bbc76da60763062257fa6e409d522b0511e32d55e4cf84eea725c8dde",
-      "bytes": 19746,
+      "sha256": "c1101a66e41dc6fb41722126001f82a4938d50c2ca6c8088f930ea4b3993b1e7",
+      "bytes": 20448,
       "executable": false
     },
     {
@@ -422,8 +422,8 @@
     },
     {
       "path": "kernel/DEPLOY.md",
-      "sha256": "0e574156a99df293cad9526d946d553ea8da2a13ae81b98893e36c9cd290b1a4",
-      "bytes": 17911,
+      "sha256": "b0c2c4087b130ae793dee1086ac7180007222d6cada987ae338bde13f65eff09",
+      "bytes": 18367,
       "executable": false
     },
     {
@@ -944,8 +944,8 @@
     },
     {
       "path": "kernel/localization/installer-messages.sh",
-      "sha256": "b71b46e556d574ca2a7eac52d9f0ab801e69361936197d2a19fcc18a725e2495",
-      "bytes": 10851,
+      "sha256": "216e0fbf1ab76f6a63fc6ee8520e21a138992b08bceea2db3c529c920abd61cd",
+      "bytes": 12442,
       "executable": false
     },
     {
@@ -1019,6 +1019,12 @@
       "sha256": "c0d9dc437c3b244e717e62a2aef3576841610f217b653195d580665ef8ca0b38",
       "bytes": 1214,
       "executable": false
+    },
+    {
+      "path": "kernel/scripts/android/bootstrap.sh",
+      "sha256": "0f19761aee96e5400794fc4d0f88bad3595dcde54feced290c69ff29818338d6",
+      "bytes": 2671,
+      "executable": true
     },
     {
       "path": "kernel/scripts/dev.mjs",
@@ -1111,6 +1117,12 @@
       "executable": false
     },
     {
+      "path": "kernel/scripts/package-android.mjs",
+      "sha256": "8df6fbae9046d487cbfbf4f69f9d06584e3a95ba0258ba97789cb56e9cc70c91",
+      "bytes": 418,
+      "executable": false
+    },
+    {
       "path": "kernel/scripts/package-linux.mjs",
       "sha256": "a88fa125740d9f6b79cdef782fc81dc044a430d17984052d7b8ebd0509d1ed7e",
       "bytes": 374,
@@ -1118,8 +1130,8 @@
     },
     {
       "path": "kernel/scripts/package-macos.mjs",
-      "sha256": "a8cec737fac2616910f3442a92b8edc6d73e06d99f8959519ccecfdf3b092707",
-      "bytes": 12211,
+      "sha256": "d8c1a4c678a8322fbe5fe5e3e5726ffdbd07aa035381b1151091d630ba9d89a8",
+      "bytes": 12446,
       "executable": false
     },
     {
@@ -1136,14 +1148,14 @@
     },
     {
       "path": "kernel/scripts/README.md",
-      "sha256": "61728ea8674b2748243a1a47090f3d3ba2acf49792c3b720bf2c484c34a61cd7",
-      "bytes": 10543,
+      "sha256": "97a538618449aaf52ab4b0385183eab46c5e1f61ccbd57e9d45731108cf91e48",
+      "bytes": 11029,
       "executable": false
     },
     {
       "path": "kernel/scripts/REFERENCES.md",
-      "sha256": "b2476d63cf5308846ee4bdf53e0711df76de2ae7645b7bd2888e4439a34806d6",
-      "bytes": 1755,
+      "sha256": "347daf62bc463a7e28199fc840d9e1326d660a3830d1721d066e153c41ce3f0b",
+      "bytes": 2495,
       "executable": false
     },
     {
@@ -1154,8 +1166,8 @@
     },
     {
       "path": "kernel/scripts/Saplingagent.sh",
-      "sha256": "4213e9b30629b0bd5ac87c35af18e46b1dc4d8b71dfde8f67495a2c8cdcbfe3b",
-      "bytes": 7318,
+      "sha256": "2f82da43463c01d6835e4f0e84d76b3682214ce00bc463507abbcef12cb21864",
+      "bytes": 7411,
       "executable": true
     },
     {
@@ -1232,8 +1244,8 @@
     },
     {
       "path": "kernel/scripts/test/shell-routing.test.mjs",
-      "sha256": "4f7d3a0a3b0d88c403eb6fb21cd74689bdcd15b572a83212894e9852f0f09827",
-      "bytes": 10959,
+      "sha256": "fd348b052a77d37b91d220a4b70145c17b6f057d2f4fdebce6178680ebb670fa",
+      "bytes": 13103,
       "executable": false
     },
     {
@@ -1922,8 +1934,8 @@
     },
     {
       "path": "Saplingagent.sh",
-      "sha256": "3ce87493071a9627c70bdaeb933eb0cbfcf8d0a36b511e50acb477adf269f033",
-      "bytes": 194,
+      "sha256": "0b794da67ee764066a2beceaf5941d53415d35190d7bd332894d0cfea06def62",
+      "bytes": 192,
       "executable": true
     },
     {

@@ -12,6 +12,7 @@ const targets = {
   macOS: { config: 'macos', label: 'macOS 13.5+', architectures: ['arm64', 'x64'] },
   Windows: { config: 'windows', label: 'Windows 10/11 x64 and ARM64', architectures: ['x64', 'arm64'] },
   Linux: { config: 'linux', label: 'GNU/Linux glibc x64 and ARM64', architectures: ['x64', 'arm64'] },
+  Android: { config: 'linux', label: 'Android ARM64 (Termux + PRoot Debian)', architectures: ['arm64'] },
 };
 
 export function distributable(file) {
@@ -32,7 +33,7 @@ export async function packageSource({ ref = 'release', outputDir = path.join(roo
   const target = targets[platform];
   if (!['darwin', 'linux', 'win32'].includes(process.platform)) throw new Error('Source ZIP packaging requires macOS, Linux or Windows.');
   // The Windows .NET ZIP writer cannot preserve executable bits for Linux.
-  if (platform === 'Linux' && process.platform === 'win32') throw new Error('Build Linux source ZIPs on macOS or Linux to preserve executable permissions.');
+  if (target.config === 'linux' && process.platform === 'win32') throw new Error(`Build ${platform} source ZIPs on macOS or Linux to preserve executable permissions.`);
   const git = args => execFileSync('git', args, { cwd: sourceRoot, maxBuffer: 64 * 1024 * 1024 });
   const commit = git(['rev-parse', '--verify', `${ref}^{commit}`]).toString().trim();
   const declaredKernel = validateKernelManifest(JSON.parse(git(['show', `${commit}:kernel/manifest.json`])));
@@ -53,7 +54,8 @@ export async function packageSource({ ref = 'release', outputDir = path.join(roo
   const [major,minor,patch]=release.version.split('.').map(Number);
   if(major>0||minor>9||minor===9&&patch>=3)required.push('kernel/configuration/host.mjs','kernel/configuration/bundle.mjs','kernel/configuration/controller.mjs','kernel/configuration/bootstrap.mjs','kernel/configuration/handoff.mjs','kernel/configuration/session.mjs','kernel/configuration/move.mjs','kernel/launcher/dependencies.mjs','kernel/launcher/public.mjs','kernel/launcher/entry.mjs','kernel/launcher/manager.mjs','kernel/launcher/build.mjs','kernel/launcher/io.mjs','kernel/launcher/toolchain.json','kernel/launcher/native/main.go','kernel/launcher/native/spawn_darwin.go','kernel/launcher/native/spawn_windows.go','kernel/launcher/windows-icon.ps1','kernel/ui/setup/ProjectSetup.tsx','docs/project-launcher.html');
   if (platform === 'Windows') required.push('kernel/scripts/windows/bootstrap.sh','kernel/scripts/windows/bootstrap.ps1', 'kernel/config/windows.json', 'docs/windows-install.html', 'docs/windows-install.zh.html');
-  if (platform === 'Linux') required.push('kernel/scripts/platform.sh', 'kernel/scripts/linux/bootstrap.sh', 'kernel/scripts/linux/node-download.sh', 'kernel/scripts/linux/node.mjs', 'kernel/config/linux.json', 'docs/linux-install.html');
+  if (target.config === 'linux') required.push('kernel/scripts/platform.sh', 'kernel/scripts/linux/bootstrap.sh', 'kernel/scripts/linux/node-download.sh', 'kernel/scripts/linux/node.mjs', 'kernel/config/linux.json', 'docs/linux-install.html');
+  if (platform === 'Android') required.push('kernel/scripts/android/bootstrap.sh', 'docs/android-install.html');
   for (const file of required) if (!files.some(entry => entry.path === file)) throw new Error(`Delivery version is missing ${file}`);
   const ruleFiles = entries.filter(entry => entry.path.startsWith('rules/'));
   if (ruleFiles.some(entry => !files.some(file => file.path === entry.path))) throw new Error('Incomplete rules; distribution refused.');

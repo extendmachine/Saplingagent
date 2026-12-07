@@ -2,6 +2,16 @@
 
 > English translation of committed project records. Historical task statuses below retain their original time and scope. Live development ownership/progress are authoritative in the original project's .worktrees/coordination when present. This candidate does not assert human acceptance or branch synchronization.
 
+## Android on-device preview — TASK-20261207-001 and TASK-20261207-002
+
+- 2026-12-07, Codex. Local candidate branch `feat/kernel-android-termux` based on official `v1.0.3` (`ea168af3`).
+- Added ARM64 Termux install, start, configure and diagnostics through Debian 12, a source ZIP packager, and English/Simplified Chinese installation instructions.
+- Added browser request cancellation compatibility for WebViews that lack `AbortSignal.any`.
+- Android 14 ARM64 emulator, Termux 0.118.3, Debian 12 and WebView 113: loopback setup and app opened, local Codex 0.171.0 ran a command to add a button through the mock Responses provider, the same button and session survived full restart, and the WebView sent a follow-up after switching apps.
+- Host checks: 105 frontend tests and frontend build passed. Launcher/menu/package checks passed, with the two Linux-only bootstrap cases skipped on macOS.
+- Physical Android device testing and real Codex device-code login/inference remain pending. The local candidate stays on its feature branch.
+- Handover: [Android installation guide](docs/android-install.html), [kernel launcher](kernel/scripts/README.md), and [frontend contract](front/CONTRACT.md).
+
 ## RUN-19e0a395 bottom version and refresh reminder
 
 2026-10-10 / Codex / Local main. The current `branch · version number` display has been added at the bottom of the page; the `version`/`fingerprint` field has been added to the Agent Git status, and the page is checked every 5 seconds and when it is restored to visibility. When there is a new submission or file modification after the page is loaded, "Discover new version, refresh update" is displayed at the bottom, and the user clicks and reloads; do not automatically refresh, do not create branches, do not operate release/testcode or remote. Agent 41 and front-end 20 tests passed, TypeScript/Vite construction passed; keep the existing build prompts greater than 500kB. After the local service is restarted, the 5173 and Git interface will be checked, and the final visual and button interaction will be manually experienced by the user.

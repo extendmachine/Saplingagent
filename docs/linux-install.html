@@ -4,6 +4,7 @@
 <title>Saplingagent on GNU/Linux</title>
 <main>
 <h1>Run Saplingagent on GNU/Linux</h1>
+<p>For ARM64 Android with Termux and Debian, follow the <a href="android-install.html">Android setup guide / Android 安装指南</a>.</p>
 <p>The headless launcher supports glibc x64 and ARM64. Install Bash, GNU coreutils, util-linux (flock), curl, tar and gzip. Setup reuses an official Node.js distribution with bundled npm matching <code>kernel/config/linux.json</code>. If none is available it downloads the matching Linux archive, checks its official SHA-256 and installs it once per user. Debian 12 is the reference environment. macOS and Windows offer native desktop launchers.</p>
 <ol>
 <li>Download the Linux source ZIP from the <a href="https://github.com/extendmachine/Saplingagent/releases/tag/v1.0.3">kernel 1.0.3 release</a> and extract it into a new folder. Give it your project name before setup. The current user needs write access to the folder and its parent for the temporary configuration page.</li>

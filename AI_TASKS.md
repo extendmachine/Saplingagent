@@ -59,6 +59,22 @@ Handover location: service tasks in its ai-tasks; project-level tasks in this do
 
 ## Project-level task record
 
+### TASK-20261207-001 — Android 本机运行
+
+- 执行 AI / 协调与权威索引：Codex，当前独立检出根目录的本文件。
+- 功能与授权：按用户要求从 v1.0.3 拉取源码并在当前文件夹实现 Android 第一阶段，使用 ARM64 Termux + PRoot Debian 验证本机项目、网页、后端和 Codex。
+- 分支与工作目录：`feat/kernel-android-termux`，`/Users/xty/Desktop/projctworks/25.3手机版本`。基线 `ea168af3`。
+- 范围：内核 Android 启动入口、设备条件检查、测试、安装文档与本地候选包。原仓库、既有凭据、其他平台实现细节和上游发布不在范围内。
+- 状态：2026-12-07 实现和模拟器自测通过，待物理设备与真实账号验收。候选提交以当前功能分支及包中 delivery.json 为准。
+- 交接：本记录及内核 Android 合同和部署说明。
+
+### TASK-20261207-002 — Android WebView request compatibility
+
+- Execute AI / authority: Codex, current checkout's root AI_TASKS.md.
+- Function and scope: frontend browser cancellation compatibility and focused regression coverage following Android 14 emulator WebView 113 evidence. The session, status, title and page-context requests use the existing routes.
+- Branch / working directory: `feat/kernel-android-termux`, `/Users/xty/Desktop/projctworks/25.3手机版本`. Assigned 2026-12-07. No off-device changes.
+- Status: implemented; frontend tests, build and Android WebView history/follow-up passed. Candidate revision is recorded by the branch and Android package. Handover: this record and the frontend contract.
+
 ### TASK-20261009-014
 
 - Execute AI: Codex/root, 2026-10-09; Project-level Git save tasks, no microservice business changes.

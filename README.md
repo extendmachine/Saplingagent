@@ -72,6 +72,8 @@ The default page is conversation-only. The complete source retains an optional G
 
 For a headless GNU/Linux x64 or ARM64 device, use the [Linux terminal setup guide](docs/linux-install.html) from the complete release source. The public one-line installer below tracks the release branch. The desktop launcher instructions in this section apply to macOS and Windows.
 
+For the Android 1.0.3 preview, use the complete mobile source folder and the [Android setup guide](docs/android-install.html). Termux runs the frontend, backends and Codex on the phone, with the project stored in its private home.
+
 The right-hand chat supports saved-conversation switching and renaming, per-conversation drafts, attachments, GFM tables and math formulas. Collapse the panel and drag its small chat opener to a convenient position. The context gauge shows the latest token count and window reported by Codex; unavailable readings stay unknown. It is not a billing meter or a promise of automatic context compaction. These controls belong to the editable application, independently of kernel updates.
 
 Run `bash Saplingagent.sh`. The script installs the minimal local kernel and opens configuration in a temporary process outside the project. Save the project name, folder, icon and AI connection, then choose **Save & build app**. Wait for completion and choose **Finish setup**. The returning launcher removes the external configuration files after that process exits.

@@ -153,3 +153,14 @@ The public `kernel/localization/` contract provides keyed English/Simplified Chi
 ## Current shared tool runtime (2026-11-03)
 
 TASK-20261103-001 supersedes historical project-local-tool-only statements for third-party Node/npm, Codex/Claude/OpenCode programs, engine SDKs, Go and their download cache. Installation detects compatible local programs, otherwise uses a per-user versioned shared library. Native launch, repair and full app/backend restart resolve the same bindings. Project credentials/sessions/config/data/logs/build output remain local. Portable mode is available. See kernel/tooling/CONTRACT.md (from the project root), rule11 and docs/shared-runtime.html. Shared tools were introduced in kernel 1.0.0. Native Windows acceptance is tracked separately.
+## Android preview
+
+The Termux host entry is `bash Saplingagent.sh android {install|start|configure|doctor}`.
+It uses ARM64 Debian 12 via PRoot-Distro and forwards to the existing headless
+Linux CLI with portable tools. Its only application bind is the current
+project, which must reside in private Termux home storage. The canonical host
+path determines a stable, distinct guest path. The frontend, configuration
+service and backends keep their existing loopback binding and service interfaces.
+Setup stays in the same PRoot session until its independent configuration process
+and handoff have exited. Existing project data, configuration, logs and account
+files are written through the project bind.

@@ -62,6 +62,16 @@ The user's current explicit instructions take priority within the project. This 
 - Keep main, adobe-replica and release as the named branches. Main is the owner’s development/testing branch; release is the public default, introduction and customer source branch. Shared changes land and are checked on main first, then proceed to a requested release promotion. An explicit main-only request leaves release untouched. Demo videos, presentation examples and showcase images live only on release; main links to that introduction and retains shared branding and necessary technical illustrations. Preserve release presentation when promoting code. The direct-main authorization remains effective after appropriate self-checks (rule04); report human acceptance separately. This maintainer policy does not transfer to recipient projects.
 - User-facing installation, configuration, chat, errors and help support English and Simplified Chinese with consistent keyed language resources and a project-local preference. Existing conversations, identifiers and technical details remain unchanged. Project-owned source and accompanying documentation use MIT: commercial use, modification and distribution are permitted with the copyright/license notice and upstream repository URL retained. Third-party rights remain separate.
 
+## Android on-device preview (1.0.3)
+
+The Android ARM64 preview runs the existing web application and project-owned
+Node services on the phone through Termux and PRoot Debian. Project files and
+Codex processes stay on the device. Acceptance starts with adding a button by
+chat, checking the page after a full restart, and continuing the same session
+after switching apps. An Android emulator with a test provider verifies this
+local workflow. Physical-device behavior and real account/model access are
+separate acceptance checks. See [Android setup](docs/android-install.html).
+
 ## Customer-local setup and launcher (0.9.3)
 
 The explicit owner workflow is script → local minimal kernel → copy a self-contained configuration capsule from kernel to a private temporary sibling folder → configuration B while original entry A exits → save identity/icon/AI settings, stop owned project processes, rename the full folder and compile the tiny native launcher → B hands back to A at the actual project root, exits, then A deletes its verified external capsule → user opens the app. The app checks and installs missing or changed local dependencies before starting the application. Normal app launches do not recreate the configuration capsule.

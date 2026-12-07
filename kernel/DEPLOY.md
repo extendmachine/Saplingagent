@@ -2,6 +2,13 @@
 
 Current manifest version 1.0.3, compatibility appApi1. Maintain this version separately from customer Git versions; keep the original baseline0.90. Stop this app before apply/restore. The launcher exposes kernel management regardless of Git storage mode. Check/preview are read-only; update requires compatibility-risk acknowledgement, creates an owned-source backup and refuses locally changed kernel files. Business extensions outside the manifest,config/runtime/services,credentials,conversations and Git metadata are preserved.
 
+The Android ARM64 preview runs this kernel in Termux with PRoot-Distro and
+Debian 12. Keep the project under private Termux home storage. In Termux use
+`bash Saplingagent.sh android install`, finish AI setup at the printed loopback
+address, then use `bash Saplingagent.sh android start`. The terminal session
+owns the runtime. The [Android guide](../docs/android-install.html) lists the
+commands and separates Android process recovery from model sign-in.
+
 After source apply, run bash Saplingagent.sh install --repair to load changed dependency declarations, then start normally and verify actual functionality. An update can break modified apps, imports,dependencies or integrations despite manifest compatibility. No universal compatibility guarantee and no data migration. Startup readiness and model/account behavior are separate checks.
 
 Restore a listed backup explicitly through kernel restore <id>. If the new launcher is broken, run the project Node executable followed by .runtime/kernel/recover.mjs <id>. The helper is copied from the previously running updater before source writes. It refuses unrelated source edits; inspect/reconcile those deliberately. After restore, repair dependencies and restart. Backups include only owned source/modes and metadata; they are not a backup of conversations or external databases. Nothing auto-rolls back, erases user data, rewrites Git or deletes old backups. Interrupted writes retain a journal and report their backup ID for recovery.

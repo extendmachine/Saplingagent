@@ -74,6 +74,8 @@
 
 当前源码版本为 **内核 1.0.3**。下方一行安装命令下载公开 release 分支。在 Linux 上，无桌面 x64 或 ARM64 设备请按 [Linux 终端安装指南](docs/linux-install.html) 操作。以下原生应用步骤适用于 macOS 和 Windows。
 
+Android 1.0.3 预览版从完整的手机版源码目录启动。Termux 在手机本机运行网页、后端和 Codex，项目保存在 Termux 私有目录。参见 [Android 安装与验收指南](docs/android-install.html#zh)。
+
 1. 运行 `bash Saplingagent.sh`，检测设备、安装最小管理内核后直接打开配置网页。
 2. 在网页修改项目名称、目标文件夹名称和图标，先点击“保存项目设置”；这一步只保存，不移动目录。再完成 AI 账号或接口配置并保存。
 3. 每次打开配置时，项目内短进程 A 会准备完整的配置包（前后端和独立 Node）、复制到项目旁可见的同级临时目录（../sapling-config-*），启动外部 B 后退出。网页保存到项目内，凭据不复制到临时包。
