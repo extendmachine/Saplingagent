@@ -1,4 +1,5 @@
 import { useLanguage } from '../localization/LanguageProvider';
+import { anyAbortSignal } from '../abort-signal.ts';
 import { message, resolveText, type UiText } from '../localization/messages';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppendMessage } from '@assistant-ui/react';
@@ -364,7 +365,7 @@ export function useSeedRuntime() {
             const recovery = new AbortController();
             stream.current = recovery;
             setIsLoading(false);
-            await recover(AbortSignal.any([bootstrap.signal, recovery.signal]), expectedEpoch);
+            await recover(anyAbortSignal([bootstrap.signal, recovery.signal]), expectedEpoch);
             if (!bootstrap.signal.aborted && epoch.current === expectedEpoch) id = session.current;
           }
         }

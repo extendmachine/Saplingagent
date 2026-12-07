@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
+import { anyAbortSignal } from '../../abort-signal.ts';
 import { capturePage, pageUrl, type CaptureRequest } from './capture';
 export function PageContextBridge() {
   const pageId = useRef(crypto.randomUUID());
   useEffect(() => {
     const controller = new AbortController();
     const request = async (route: string, body?: unknown, timeout = 18000) => {
-      const response = await fetch('/api/page/' + route, { method: body === undefined ? 'GET' : 'POST', ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(timeout)]) });
+      const response = await fetch('/api/page/' + route, { method: body === undefined ? 'GET' : 'POST', ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), signal: anyAbortSignal([controller.signal, AbortSignal.timeout(timeout)]) });
       if (!response.ok) throw new Error('Page bridge unavailable.'); return response.json();
     };
     const heartbeat = () => request('heartbeat', { pageId: pageId.current, url: pageUrl(), title: document.title.slice(0,500), visible: !document.hidden }).catch(() => {});

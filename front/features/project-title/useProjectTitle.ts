@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { anyAbortSignal } from '../../abort-signal.ts';
 
 // Older runtimes expose only applicationRoot; never substitute the native app name.
 export function projectFolderTitle(value: unknown): string | null {
@@ -17,7 +18,7 @@ export function useProjectTitle(fallback: string) {
       current?.abort();
       const request = new AbortController();
       current = request;
-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(5000)]);
+      const signal = anyAbortSignal([request.signal, AbortSignal.timeout(5000)]);
       try {
         const response = await fetch('/api/runtime/status', { cache: 'no-store', signal });
         if (!response.ok) return;

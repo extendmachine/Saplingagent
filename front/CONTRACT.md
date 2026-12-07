@@ -1,5 +1,9 @@
 # Front single-page chat contract
 
+Browser requests combine navigation, timeout and recovery cancellation through
+`abort-signal.ts`. It preserves abort reasons in WebViews that lack native
+`AbortSignal.any`, including the Android 14 stock emulator WebView.
+
 ## Codex account model choice (TASK-20261029-006)
 
 GET /api/engines adds Codex models [{id,label}], defaultModelId,
