@@ -2,6 +2,15 @@
 
 > English translation of committed project records. Historical task statuses below retain their original time and scope. Live development ownership/progress are authoritative in the original project's .worktrees/coordination when present. This candidate does not assert human acceptance or branch synchronization.
 
+## Android launcher APK — TASK-20261207-003
+
+- Codex, 2026-12-07, local branch `feat/kernel-android-termux` from `80c52b8`.
+- Built and locally signed the Saplingagent APK with launchable activity, icon, project identity check, loopback WebView and per-app Termux startup.
+- Android 15 OnePlus: installed the APK, loaded the existing frontend in WebView, completed a real Grok turn, switched away and back, then stopped the idle backend and verified cold startup from the APK with prior conversation history retained.
+- Ran the foreground/background diagnosis on the phone. Termux startup resumed when brought to the foreground. A Termux-only battery optimization exemption allowed the APK cold startup to finish without opening Termux. Termux maintains its wake lock during the launcher-owned runtime.
+- Verified the APK signature, archive alignment and checksum. All 27 launcher/menu tests passed. The build key stays in ignored project-local storage.
+- Handover: [Android launcher build and setup](kernel/android-app/README.md). User's full conversation-driven page edit remains a separate manual check.
+
 ## Android on-device preview — TASK-20261207-001 and TASK-20261207-002
 
 - 2026-12-07, Codex. Local candidate branch `feat/kernel-android-termux` based on official `v1.0.3` (`ea168af3`).

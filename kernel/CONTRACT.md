@@ -164,3 +164,9 @@ service and backends keep their existing loopback binding and service interfaces
 Setup stays in the same PRoot session until its independent configuration process
 and handoff have exited. Existing project data, configuration, logs and account
 files are written through the project bind.
+
+The signed Android launcher under `kernel/android-app/` displays the existing
+project gateway in WebView. It verifies the configured folder through
+`GET /api/runtime/status` and uses the Termux per-app command permission to
+start only that project. Navigation to external sites opens the system
+browser. Runtime and model credentials remain in the Termux project.

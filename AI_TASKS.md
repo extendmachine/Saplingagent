@@ -75,6 +75,13 @@ Handover location: service tasks in its ai-tasks; project-level tasks in this do
 - Branch / working directory: `feat/kernel-android-termux`, `/Users/xty/Desktop/projctworks/25.3手机版本`. Assigned 2026-12-07. No off-device changes.
 - Status: implemented; frontend tests, build and Android WebView history/follow-up passed. Candidate revision is recorded by the branch and Android package. Handover: this record and the frontend contract.
 
+### TASK-20261207-003 — Android launcher APK and phone acceptance
+
+- Execute AI / authority: Codex, current checkout's root AI_TASKS.md.
+- Authorization and scope: implement, sign locally and install a Saplingagent APK with a desktop icon and access to the existing phone project. Diagnose the phone failure and verify the launcher with the installed Grok configuration.
+- Working directory and branch: `/Users/xty/Desktop/projctworks/25.3手机版本`, `feat/kernel-android-termux`, starting from `80c52b8`. Scope includes Android launcher source, APK build, device setup, diagnostics and documentation. Existing user credentials and conversations remain private.
+- Status: implemented, signed and installed on the OnePlus device. Native WebView, Grok reply, foreground return and post-stop cold launch passed. Source stays on this local candidate branch. Handover: [Android launcher build and setup](kernel/android-app/README.md).
+
 ### TASK-20261009-014
 
 - Execute AI: Codex/root, 2026-10-09; Project-level Git save tasks, no microservice business changes.

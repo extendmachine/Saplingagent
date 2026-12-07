@@ -27,3 +27,6 @@ The owner explicitly replaced the previous noncommercial policy. Dependencies, i
 | Termux PRoot-Distro | https://github.com/termux/proot-distro | Install Debian 12 and use the isolated bind and process-lifetime options | None for public Debian images |
 | Codex authentication | https://learn.chatgpt.com/docs/auth | Enable device-code sign-in when needed and use the existing Codex login | The user's own ChatGPT account |
 | Android Emulator | https://developer.android.com/studio/run/emulator | Validate on an Android ARM64 emulator | None |
+| Termux RUN_COMMAND | https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent | Start the phone project from its launcher using a per-app permission | Termux command permission |
+| Android WebView | https://developer.android.com/develop/ui/views/layout/webapps/webview | Display the local Saplingagent gateway in the APK | None |
+| Android app signing | https://developer.android.com/studio/publish/app-signing | Sign the locally installed launcher | Locally managed signing key |

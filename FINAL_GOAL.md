@@ -70,7 +70,9 @@ Codex processes stay on the device. Acceptance starts with adding a button by
 chat, checking the page after a full restart, and continuing the same session
 after switching apps. An Android emulator with a test provider verifies this
 local workflow. Physical-device behavior and real account/model access are
-separate acceptance checks. See [Android setup](docs/android-install.html).
+separate acceptance checks. The optional locally signed Android launcher adds
+a Saplingagent app icon, starts the installed Termux project, and displays its
+loopback frontend in an Android WebView. See [Android setup](docs/android-install.html).
 
 ## Customer-local setup and launcher (0.9.3)
 

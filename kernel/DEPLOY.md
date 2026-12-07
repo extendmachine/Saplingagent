@@ -8,6 +8,9 @@ Debian 12. Keep the project under private Termux home storage. In Termux use
 address, then use `bash Saplingagent.sh android start`. The terminal session
 owns the runtime. The [Android guide](../docs/android-install.html) lists the
 commands and separates Android process recovery from model sign-in.
+The optional locally signed APK in `kernel/android-app/` adds a home launcher
+entry and a WebView for the installed phone project. See its README for
+the local signing key and Termux per-app startup permission.
 
 After source apply, run bash Saplingagent.sh install --repair to load changed dependency declarations, then start normally and verify actual functionality. An update can break modified apps, imports,dependencies or integrations despite manifest compatibility. No universal compatibility guarantee and no data migration. Startup readiness and model/account behavior are separate checks.
 

@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Saplingagent</string>
+    <string name="connecting">正在连接本机项目…</string>
+    <string name="starting">正在 Termux 中启动本机项目…</string>
+    <string name="unavailable">本机项目启动时间较长。可以查看 Termux 会话或重试。</string>
+    <string name="permission_needed">允许 Saplingagent 在 Termux 中启动本机项目。</string>
+    <string name="termux_missing">请先安装 Termux，并在手机上完成 Saplingagent 项目配置。</string>
+    <string name="termux_error">无法启动 Termux 会话。请打开 Termux 检查配置。</string>
+    <string name="start">启动项目</string>
+    <string name="open_termux">打开 Termux</string>
+</resources>
