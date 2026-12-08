@@ -70,10 +70,10 @@ mkdir -p "$stage/gen" "$stage/classes" "$stage/dex"
 env JAVA_HOME="$jdk" "$tools/aapt2" compile --dir "$stage/res" -o "$stage/res.zip"
 env JAVA_HOME="$jdk" "$tools/aapt2" link -I "$platform" \
   --manifest "$native/AndroidManifest.xml" --java "$stage/gen" \
-  --min-sdk-version 26 --target-sdk-version 34 --version-code 1 --version-name "$version" \
+  --min-sdk-version 26 --target-sdk-version 34 --version-code 3 --version-name "$version" \
   -o "$stage/resources.apk" "$stage/res.zip"
 "$jdk/bin/javac" --release 8 -classpath "$platform" -d "$stage/classes" \
-  "$stage/gen/org/saplingagent/android/R.java" "$native/src/org/saplingagent/android/MainActivity.java"
+  "$stage/gen/org/saplingagent/android/R.java" "$native"/src/org/saplingagent/android/*.java
 "$jdk/bin/jar" cf "$stage/classes.jar" -C "$stage/classes" .
 env JAVA_HOME="$jdk" "$tools/d8" --min-api 26 --lib "$platform" \
   --output "$stage/dex" "$stage/classes.jar"

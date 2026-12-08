@@ -11,6 +11,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.system.ErrnoException;
+import android.system.OsConstants;
 import android.view.Gravity;
 import android.view.View;
 import android.webkit.ValueCallback;
@@ -33,8 +35,12 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+
+import static org.saplingagent.android.RuntimeRecovery.Action;
+import static org.saplingagent.android.RuntimeRecovery.Health;
 
 public final class MainActivity extends Activity {
     private static final String TERMUX = "com.termux";
@@ -49,17 +55,19 @@ public final class MainActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService network = Executors.newSingleThreadExecutor();
+    private final RuntimeRecovery recovery = new RuntimeRecovery();
     private WebView web;
     private LinearLayout connectionScreen;
     private TextView status;
+    private TextView reconnecting;
     private Button start;
     private ValueCallback<Uri[]> picker;
     private boolean visible;
     private boolean probing;
-    private boolean autoStart;
     private boolean pageFailed;
     private long waitingSince;
     private int loadedPort;
+    private String loadedInstance;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -78,6 +86,15 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new ProjectWebClient());
         web.setWebChromeClient(new FileChooser());
         frame.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        reconnecting = new TextView(this);
+        reconnecting.setText(R.string.reconnecting);
+        reconnecting.setTextColor(Color.rgb(21, 62, 45));
+        reconnecting.setBackgroundColor(Color.rgb(238, 246, 225));
+        reconnecting.setPadding(dp(12), dp(8), dp(12), dp(8));
+        reconnecting.setGravity(Gravity.CENTER);
+        reconnecting.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        reconnecting.setVisibility(View.GONE);
+        frame.addView(reconnecting, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
         connectionScreen = makeConnectionScreen();
         frame.addView(connectionScreen, new FrameLayout.LayoutParams(-1, -1));
         setContentView(frame);
@@ -107,6 +124,7 @@ public final class MainActivity extends Activity {
         screen.addView(status);
         start = new Button(this);
         start.setText(R.string.start);
+        start.setEnabled(false);
         start.setBackgroundTintList(ColorStateList.valueOf(Color.rgb(216, 241, 152)));
         start.setOnClickListener(view -> startProject(true));
         screen.addView(start, new LinearLayout.LayoutParams(-2, -2));
@@ -120,7 +138,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         visible = true;
-        autoStart = waitingSince == 0;
+        recovery.resumed();
         web.onResume();
         handler.removeCallbacks(poll);
         handler.post(poll);
@@ -161,43 +179,78 @@ public final class MainActivity extends Activity {
     }
 
     private void updateRuntime(RuntimeAddress found) {
-        if (found != null && found.ready) {
-            waitingSince = 0;
-            autoStart = false;
-            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        boolean hasPage = loadedPort != 0 && !pageFailed;
+        Action action = recovery.observe(found.health, hasPage);
+        if (action == Action.SHOW_PAGE) {
+            finishWaiting();
+            reconnecting.setVisibility(View.GONE);
             connectionScreen.setVisibility(View.GONE);
-            if (loadedPort != found.port || pageFailed) {
+            if (loadedPort != found.port || !found.instance.equals(loadedInstance) || pageFailed) {
                 loadedPort = found.port;
+                loadedInstance = found.instance;
                 pageFailed = false;
                 web.loadUrl("http://127.0.0.1:" + loadedPort + "/");
             }
             return;
         }
-        pageFailed = true;
-        connectionScreen.setVisibility(View.VISIBLE);
-        if (waitingSince != 0 && SystemClock.elapsedRealtime() - waitingSince >= START_TIMEOUT_MS) {
-            waitingSince = 0;
-            autoStart = false;
-            start.setEnabled(true);
-            status.setText(R.string.unavailable);
-            getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        } else if (waitingSince == 0 && found != null) {
-            status.setText(R.string.connecting);
-        } else if (waitingSince == 0 && autoStart) {
-            autoStart = false;
-            startProject(false);
+        if (action == Action.FAILED) {
+            finishWaiting();
+            showStatus(R.string.start_failed, false);
+            return;
+        }
+        if (waitingSince != 0) {
+            if (SystemClock.elapsedRealtime() - waitingSince < START_TIMEOUT_MS) return;
+            finishWaiting();
+            showStatus(R.string.unavailable, found.health == Health.ABSENT);
+            return;
+        }
+        switch (action) {
+            case KEEP_PAGE:
+                break;
+            case START:
+                showStatus(R.string.connecting, true);
+                startProject(false);
+                break;
+            case STOPPED:
+                showStatus(R.string.stopped, true);
+                break;
+            case RECONNECTING:
+            case CONNECTING:
+                if (hasPage) {
+                    connectionScreen.setVisibility(View.GONE);
+                    reconnecting.setVisibility(View.VISIBLE);
+                } else {
+                    showStatus(action == Action.CONNECTING ? R.string.connecting : R.string.reconnecting, false);
+                }
+                break;
+            default:
+                break;
         }
     }
 
+    private void finishWaiting() {
+        waitingSince = 0;
+        getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    private void showStatus(int message, boolean canStart) {
+        reconnecting.setVisibility(View.GONE);
+        connectionScreen.setVisibility(View.VISIBLE);
+        status.setText(message);
+        start.setEnabled(canStart);
+    }
+
     private static RuntimeAddress findRuntime(String folder, int previous) {
-        RuntimeAddress current = previous == 0 ? null : probe(folder, previous);
-        if (current != null) return current;
+        RuntimeAddress current = previous == 0 ? RuntimeAddress.absent() : probe(folder, previous);
+        if (current.isProject()) return current;
+        boolean uncertain = current.health == Health.UNCERTAIN;
         for (int port = FIRST_PORT; port < FIRST_PORT + PORT_COUNT; port++) {
             if (port == previous) continue;
             RuntimeAddress found = probe(folder, port);
-            if (found != null) return found;
+            if (found.isProject()) return found;
+            uncertain |= found.health == Health.UNCERTAIN;
         }
-        return null;
+        return uncertain ? RuntimeAddress.uncertain() : RuntimeAddress.absent();
     }
 
     private static RuntimeAddress probe(String folder, int port) {
@@ -205,28 +258,49 @@ public final class MainActivity extends Activity {
         try {
             connection = (HttpURLConnection) new URL(
                 "http://127.0.0.1:" + port + "/api/runtime/status").openConnection(java.net.Proxy.NO_PROXY);
-            connection.setConnectTimeout(300);
-            connection.setReadTimeout(450);
+            connection.setConnectTimeout(500);
+            connection.setReadTimeout(1_500);
             connection.setInstanceFollowRedirects(false);
-            if (connection.getResponseCode() != 200) return null;
+            int responseCode = connection.getResponseCode();
+            if (responseCode != 200) {
+                return responseCode >= 500 ? RuntimeAddress.uncertain() : RuntimeAddress.absent();
+            }
             try (InputStream stream = connection.getInputStream()) {
                 ByteArrayOutputStream body = new ByteArrayOutputStream();
                 byte[] buffer = new byte[4096];
                 int size;
                 while ((size = stream.read(buffer)) != -1) {
-                    if (body.size() + size > 131_072) return null;
+                    if (body.size() + size > 131_072) return RuntimeAddress.uncertain();
                     body.write(buffer, 0, size);
                 }
                 JSONObject reply = new JSONObject(new String(body.toByteArray(), StandardCharsets.UTF_8));
                 if (!folder.equals(reply.optString("projectFolderName"))
-                    || reply.optString("instanceId").isEmpty()) return null;
-                return new RuntimeAddress(port, "ready".equals(reply.optString("phase")));
+                    || reply.optString("instanceId").isEmpty()) return RuntimeAddress.absent();
+                String phase = reply.optString("phase");
+                Health health = "ready".equals(phase) ? Health.READY
+                    : "failed".equals(phase) ? Health.FAILED : Health.STARTING;
+                return new RuntimeAddress(port, reply.optString("instanceId"), health);
             }
-        } catch (IOException | org.json.JSONException ignored) {
-            return null;
+        } catch (IOException failure) {
+            return refusedConnection(failure) ? RuntimeAddress.absent() : RuntimeAddress.uncertain();
+        } catch (org.json.JSONException ignored) {
+            return RuntimeAddress.uncertain();
         } finally {
             if (connection != null) connection.disconnect();
         }
+    }
+
+    private static boolean refusedConnection(IOException failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof ErrnoException && ((ErrnoException) cause).errno == OsConstants.ECONNREFUSED) {
+                return true;
+            }
+            if (cause instanceof java.net.ConnectException && cause.getMessage() != null) {
+                String detail = cause.getMessage().toLowerCase(Locale.ROOT);
+                if (detail.contains("econnrefused") || detail.contains("connection refused")) return true;
+            }
+        }
+        return false;
     }
 
     private void startProject(boolean interactive) {
@@ -247,7 +321,7 @@ public final class MainActivity extends Activity {
         intent.putExtra(COMMAND + "_BACKGROUND", true);
         intent.putExtra(COMMAND + "_ARGUMENTS", new String[] {
             "-c",
-            "if termux-wake-lock; then trap termux-wake-unlock EXIT; fi; bash \"$1\" android start",
+            "termux-wake-lock || true; exec bash \"$1\" android start",
             "saplingagent", project + "/Saplingagent.sh",
         });
         try {
@@ -256,8 +330,7 @@ public final class MainActivity extends Activity {
                 return;
             }
             waitingSince = SystemClock.elapsedRealtime();
-            status.setText(R.string.starting);
-            start.setEnabled(false);
+            showStatus(R.string.starting, false);
             getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } catch (SecurityException | IllegalStateException failure) {
             status.setText(R.string.termux_error);
@@ -308,8 +381,7 @@ public final class MainActivity extends Activity {
         @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame() && visible) {
                 pageFailed = true;
-                status.setText(R.string.connecting);
-                connectionScreen.setVisibility(View.VISIBLE);
+                showStatus(R.string.reconnecting, false);
             }
         }
     }
@@ -330,7 +402,15 @@ public final class MainActivity extends Activity {
 
     private static final class RuntimeAddress {
         final int port;
-        final boolean ready;
-        RuntimeAddress(int port, boolean ready) { this.port = port; this.ready = ready; }
+        final String instance;
+        final Health health;
+        RuntimeAddress(int port, String instance, Health health) {
+            this.port = port;
+            this.instance = instance;
+            this.health = health;
+        }
+        boolean isProject() { return port != 0; }
+        static RuntimeAddress absent() { return new RuntimeAddress(0, "", Health.ABSENT); }
+        static RuntimeAddress uncertain() { return new RuntimeAddress(0, "", Health.UNCERTAIN); }
     }
 }

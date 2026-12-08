@@ -82,6 +82,13 @@ Handover location: service tasks in its ai-tasks; project-level tasks in this do
 - Working directory and branch: `/Users/xty/Desktop/projctworks/25.3手机版本`, `feat/kernel-android-termux`, starting from `80c52b8`. Scope includes Android launcher source, APK build, device setup, diagnostics and documentation. Existing user credentials and conversations remain private.
 - Status: implemented, signed and installed on the OnePlus device. Native WebView, Grok reply, foreground return and post-stop cold launch passed. Source stays on this local candidate branch. Handover: [Android launcher build and setup](kernel/android-app/README.md).
 
+### TASK-20261207-004 — Android reconnect and startup status
+
+- Execute AI / authority: Codex, current checkout's root AI_TASKS.md.
+- Scope: diagnose the intermittent Android startup screen, distinguish a delayed loopback response from a stopped project, and locally build and install the updated launcher on the connected phone.
+- Branch and baseline: `feat/kernel-android-termux` from `648d434`, current independent checkout. Scope is the Android launcher, its policy test, and related documentation.
+- Status: built, signed and installed as Android version code 3. JVM policy tests, Android slow-response/reconnect fixture, and OnePlus foreground return passed. Handover: kernel/android-app/README.md.
+
 ### TASK-20261009-014
 
 - Execute AI: Codex/root, 2026-10-09; Project-level Git save tasks, no microservice business changes.

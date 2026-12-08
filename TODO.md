@@ -2,6 +2,13 @@
 
 > English translation of committed project records. Historical task statuses below retain their original time and scope. Live development ownership/progress are authoritative in the original project's .worktrees/coordination when present. This candidate does not assert human acceptance or branch synchronization.
 
+## Android reconnect and startup status — TASK-20261207-004
+
+- Codex, 2026-12-07. A slow loopback response was treated like a stopped project. The old launcher could also release a shared Termux wake lock when a launch attempt exited.
+- The launcher now separates slower or uncertain responses from confirmed absence, preserves the existing WebView while reconnecting, and keeps Termux's shared wake lock during and after a launcher attempt. User-initiated release is still available from Termux.
+- JVM recovery policy cases passed. The Android 14 fixture kept the chat view through 800 ms responses and repeated 2.6 second timeouts, then cleared the reconnection notice without reloading the page.
+- Reacquired the existing Termux wake lock on the OnePlus phone, updated the signed application to version code 3, and verified the Grok chat page before and after returning to the app. Extended screen-off recovery remains a device-specific check.
+
 ## Android launcher APK — TASK-20261207-003
 
 - Codex, 2026-12-07, local branch `feat/kernel-android-termux` from `80c52b8`.

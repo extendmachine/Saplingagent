@@ -29,9 +29,11 @@ project, set `allow-external-apps = true` in `~/.termux/termux.properties` in
 Termux, run `termux-reload-settings`, and grant the Saplingagent app the Termux
 command permission when prompted. Termux grants this permission per app.
 
-When the launcher starts the backend, it asks Termux to hold a wake lock for
-that backend's lifetime. It only issues the scoped startup command for the
-configured project folder. The app checks the project identity in the existing
+When the launcher starts the backend, it asks Termux to hold its service wake
+lock. The wake lock is shared by Termux sessions, so a launcher attempt does
+not release it when the attempt ends. You can release it from Termux when
+finished. The launcher only issues the startup command for the configured
+project folder. The app checks the project identity in the existing
 loopback runtime status, then connects to its local gateway. Account credentials
 stay in the installed project. See the
 [Termux command documentation](https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent)
@@ -41,3 +43,9 @@ On devices that pause Termux when the launcher is foreground, allow Termux to
 run in the background in the phone's app battery settings. The Saplingagent
 app uses the existing project gateway at the default port 5173 or a nearby
 port selected by that gateway.
+
+The launcher keeps the chat page open during short loopback timeouts. A
+longer delay shows a reconnection message and preserves the page. A cold
+launch asks Termux to start only after two checks confirm that the project
+has no listener. An already opened app offers an explicit restart when the
+backend has stopped.

@@ -2,6 +2,9 @@
     <string name="app_name">Saplingagent</string>
     <string name="connecting">Connecting to the project on this phone…</string>
     <string name="starting">Starting the local project in Termux…</string>
+    <string name="reconnecting">Waiting for the local project to respond…</string>
+    <string name="stopped">The local project is stopped.</string>
+    <string name="start_failed">The local project could not start. Check Termux for details.</string>
     <string name="unavailable">The local project is taking longer to start. Check the Termux session or try again.</string>
     <string name="permission_needed">Allow Saplingagent to launch its project in Termux.</string>
     <string name="termux_missing">Install Termux and set up the Saplingagent project on this phone first.</string>
