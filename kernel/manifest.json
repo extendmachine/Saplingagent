@@ -175,15 +175,21 @@
       "executable": false
     },
     {
+      "path": "kernel/android-app/build-standalone.sh",
+      "sha256": "1e4d5a9cbfd14e2e550ef1a8a3b06ff6d25e04bacfc72eeb6e610bdddc8268ef",
+      "bytes": 3565,
+      "executable": false
+    },
+    {
       "path": "kernel/android-app/build.sh",
-      "sha256": "161b5b9b119c166d545a51b99cda39b77c5c5a4ccb28ea0d4a226fe15837adb9",
-      "bytes": 3786,
+      "sha256": "48f0aa867a1bb755d0eced1ef04021ad03bf9a2289f22ea320d97d7e93f08f0a",
+      "bytes": 4669,
       "executable": false
     },
     {
       "path": "kernel/android-app/README.md",
-      "sha256": "d7c91f329644b53a7af81985647ef45efcf3dd8230e705d8e8e660b286ef96b7",
-      "bytes": 2649,
+      "sha256": "e2a0355e1d5eeeb83d6677124ba5d9327c8a506a3d52adb58dc75cbfd8de4e24",
+      "bytes": 3835,
       "executable": false
     },
     {
@@ -194,14 +200,14 @@
     },
     {
       "path": "kernel/android-app/res/values-zh/strings.xml",
-      "sha256": "0b5441866772aed1d7c146a88a9717bf47cc13ca5b18b7b27a300035925849e4",
-      "bytes": 995,
+      "sha256": "7df219939f23fc751b86e5623519c0ce7759d069e4cf59408b843393e3b03f1c",
+      "bytes": 1443,
       "executable": false
     },
     {
       "path": "kernel/android-app/res/values/strings.xml",
-      "sha256": "07630145d766baefaa3261ef176ff467ea5a8add64cdc511783cad83a4d7f226",
-      "bytes": 1029,
+      "sha256": "27e2185718585a007df910931b0f2cd04a03fe5b3bff4a75bfe7027fe10308d0",
+      "bytes": 1501,
       "executable": false
     },
     {
@@ -212,14 +218,44 @@
     },
     {
       "path": "kernel/android-app/src/org/saplingagent/android/MainActivity.java",
-      "sha256": "f612a7f3e4ad63b9375ef9b099f1e2479bce02d478c803aaf5c3bb3e8c6c29d0",
-      "bytes": 17629,
+      "sha256": "df692a87235257f273cbc7f36df6cbd4983782e13277540df507679d34ce3b8a",
+      "bytes": 20179,
       "executable": false
     },
     {
       "path": "kernel/android-app/src/org/saplingagent/android/RuntimeRecovery.java",
       "sha256": "e78ade0fc3a5b978423d6f4a4dfda350fb0af903e0dcc009ef9f307b743e8cc9",
       "bytes": 1269,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/src/org/saplingagent/android/StandaloneRuntime.java",
+      "sha256": "df435b191cdab2a33e4a23569c9bc27b3ab60bf9f5f3693c48c8547143cfa313",
+      "bytes": 5905,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/src/org/saplingagent/android/StandaloneService.java",
+      "sha256": "ede39e75b79c58e32f0e68154270824fe5f105594c70630ef9489bd3a9eaa09b",
+      "bytes": 4116,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/standalone/AndroidManifest.xml",
+      "sha256": "181e58b0ea60f8d3c502442f4e92dfc987946ad968c4a7074beeabd026cd82ed",
+      "bytes": 1602,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/standalone/REFERENCES.md",
+      "sha256": "94f30b2b077c6663dad37d510fb7b99971334b2354c5589a27d921a6b25877b3",
+      "bytes": 1773,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/standalone/start.sh",
+      "sha256": "625564fd4f58ce200cf0c9f3914f26b729bcd533314b8f58c14b345e4a2f98c1",
+      "bytes": 1107,
       "executable": false
     },
     {
@@ -392,8 +428,8 @@
     },
     {
       "path": "kernel/CONTRACT.md",
-      "sha256": "e19902462f1195c62ab6b960f182f26a6ce5b98660e571f1e26d61d7d8139d71",
-      "bytes": 20813,
+      "sha256": "b278337b9a6b7c2ea849d0aed1cdfa484f6cd7115d847aee0a32ebe016376006",
+      "bytes": 21288,
       "executable": false
     },
     {
@@ -482,8 +518,8 @@
     },
     {
       "path": "kernel/DEPLOY.md",
-      "sha256": "4e225958f74f701d7d57d95d76cd7a3fdc8a36fb14c9a77caee6176ed095b2e5",
-      "bytes": 18578,
+      "sha256": "59f0aa5d16a774fbbfc0e3c775939787a7d5c318e04f2dd315c7105d03e7be49",
+      "bytes": 19009,
       "executable": false
     },
     {

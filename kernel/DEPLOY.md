@@ -8,6 +8,13 @@ Debian 12. Keep the project under private Termux home storage. In Termux use
 address, then use `bash Saplingagent.sh android start`. The terminal session
 owns the runtime. The [Android guide](../docs/android-install.html) lists the
 commands and separates Android process recovery from model sign-in.
+
+The standalone ARM64 Android build is locally signed with
+`bash kernel/android-app/build-standalone.sh HEAD`. It bundles the rootless
+Debian/Node environment and a clean committed project snapshot in an APK with
+its own application ID. It downloads locked dependencies and Grok Build on first
+launch and stores all configured accounts in the installed project. See the
+[standalone build and signing guide](android-app/README.md).
 The optional locally signed APK in `kernel/android-app/` adds a home launcher
 entry and a WebView for the installed phone project. See its README for
 the local signing key and Termux per-app startup permission.

@@ -11,4 +11,10 @@
     <string name="termux_error">Could not start the Termux session. Open Termux to check setup.</string>
     <string name="start">Start project</string>
     <string name="open_termux">Open Termux</string>
+    <string name="standalone_name">Saplingagent (Local)</string>
+    <string name="local_starting">Starting the project on this phone…</string>
+    <string name="local_preparing">Preparing the local runtime for the first launch…</string>
+    <string name="local_failed">The local runtime could not start. Try starting the project again.</string>
+    <string name="local_running">Local project service</string>
+    <string name="local_stop">Stop local project</string>
 </resources>

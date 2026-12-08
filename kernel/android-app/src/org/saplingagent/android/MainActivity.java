@@ -35,6 +35,8 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.io.File;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -68,9 +70,11 @@ public final class MainActivity extends Activity {
     private long waitingSince;
     private int loadedPort;
     private String loadedInstance;
+    private boolean standalone;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        standalone = getResources().getBoolean(R.bool.standalone);
         getWindow().setStatusBarColor(Color.rgb(247, 249, 245));
         getWindow().setNavigationBarColor(Color.rgb(247, 249, 245));
         getWindow().getDecorView().setSystemUiVisibility(
@@ -110,7 +114,7 @@ public final class MainActivity extends Activity {
         icon.setImageResource(R.drawable.ic_sapling);
         screen.addView(icon, new LinearLayout.LayoutParams(dp(68), dp(68)));
         TextView title = new TextView(this);
-        title.setText(R.string.app_name);
+        title.setText(standalone ? R.string.standalone_name : R.string.app_name);
         title.setTextSize(26);
         title.setTextColor(Color.rgb(21, 62, 45));
         title.setGravity(Gravity.CENTER);
@@ -128,10 +132,12 @@ public final class MainActivity extends Activity {
         start.setBackgroundTintList(ColorStateList.valueOf(Color.rgb(216, 241, 152)));
         start.setOnClickListener(view -> startProject(true));
         screen.addView(start, new LinearLayout.LayoutParams(-2, -2));
-        Button termux = new Button(this);
-        termux.setText(R.string.open_termux);
-        termux.setOnClickListener(view -> openTermux());
-        screen.addView(termux, new LinearLayout.LayoutParams(-2, -2));
+        if (!standalone) {
+            Button termux = new Button(this);
+            termux.setText(R.string.open_termux);
+            termux.setOnClickListener(view -> openTermux());
+            screen.addView(termux, new LinearLayout.LayoutParams(-2, -2));
+        }
         return screen;
     }
 
@@ -168,7 +174,7 @@ public final class MainActivity extends Activity {
         String expected = getString(R.string.project_folder);
         int previous = loadedPort;
         network.execute(() -> {
-            RuntimeAddress found = findRuntime(expected, previous);
+            RuntimeAddress found = standalone ? findOwnedRuntime(expected) : findRuntime(expected, previous);
             handler.post(() -> {
                 probing = false;
                 if (!visible) return;
@@ -195,8 +201,20 @@ public final class MainActivity extends Activity {
         }
         if (action == Action.FAILED) {
             finishWaiting();
-            showStatus(R.string.start_failed, false);
+            showStatus(standalone ? R.string.local_failed : R.string.start_failed, standalone);
             return;
+        }
+        if (standalone && waitingSince != 0) {
+            switch (StandaloneService.phase) {
+                case PREPARING: showStatus(R.string.local_preparing, false); return;
+                case RUNNING: showStatus(R.string.local_starting, false); return;
+                case FAILED:
+                case STOPPED:
+                    finishWaiting();
+                    showStatus(R.string.local_failed, true);
+                    return;
+                default: break;
+            }
         }
         if (waitingSince != 0) {
             if (SystemClock.elapsedRealtime() - waitingSince < START_TIMEOUT_MS) return;
@@ -238,6 +256,27 @@ public final class MainActivity extends Activity {
         connectionScreen.setVisibility(View.VISIBLE);
         status.setText(message);
         start.setEnabled(canStart);
+    }
+
+    private RuntimeAddress findOwnedRuntime(String folder) {
+        File receipt = new File(getFilesDir(), folder + "/.runtime/runtime-address.json");
+        try {
+            if (!receipt.isFile() || receipt.length() > 16_384) return RuntimeAddress.absent();
+            JSONObject address = new JSONObject(new String(Files.readAllBytes(receipt.toPath()), StandardCharsets.UTF_8));
+            JSONObject ports = address.getJSONObject("ports");
+            int port = ports.getInt("frontPort");
+            if (port < 1024 || port > 65535) return RuntimeAddress.absent();
+            RuntimeAddress found = probe(folder, port);
+            if (found.isProject()) {
+                return found.instance.equals(address.getString("instanceId")) ? found : RuntimeAddress.absent();
+            }
+            // A forced stop can leave a receipt behind. Only a running service
+            // can own that gateway when the saved listener no longer answers.
+            return StandaloneService.phase == StandaloneService.Phase.RUNNING ? found : RuntimeAddress.absent();
+        } catch (IOException | org.json.JSONException failure) {
+            return StandaloneService.phase == StandaloneService.Phase.RUNNING
+                ? RuntimeAddress.uncertain() : RuntimeAddress.absent();
+        }
     }
 
     private static RuntimeAddress findRuntime(String folder, int previous) {
@@ -305,6 +344,16 @@ public final class MainActivity extends Activity {
 
     private void startProject(boolean interactive) {
         if (waitingSince != 0) return;
+        if (standalone) {
+            try {
+                startForegroundService(new Intent(this, StandaloneService.class));
+                waitingSince = SystemClock.elapsedRealtime();
+                showStatus(R.string.local_starting, false);
+            } catch (IllegalStateException | SecurityException failure) {
+                showStatus(R.string.local_failed, true);
+            }
+            return;
+        }
         if (getPackageManager().getLaunchIntentForPackage(TERMUX) == null) {
             status.setText(R.string.termux_missing);
             return;

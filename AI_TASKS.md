@@ -89,6 +89,13 @@ Handover location: service tasks in its ai-tasks; project-level tasks in this do
 - Branch and baseline: `feat/kernel-android-termux` from `648d434`, current independent checkout. Scope is the Android launcher, its policy test, and related documentation.
 - Status: built, signed and installed as Android version code 3. JVM policy tests, Android slow-response/reconnect fixture, and OnePlus foreground return passed. Handover: kernel/android-app/README.md.
 
+### TASK-20261207-005 — Standalone Android APK
+
+- Execution AI / authority: Codex, current checkout's root AI_TASKS.md.
+- Authorization and scope: build and test a signed Saplingagent APK that hosts its own ARM64 Debian runtime and local project without a separate Termux app. Scope covers the Android launcher, build and runtime packaging, related contracts and documentation, and local device acceptance.
+- Branch / checkout: `feat/kernel-android-termux`, current checkout, starting from `2ea7366`. Keep existing Termux project data and the upstream repositories intact.
+- Status: APK built and the local runtime, official Grok setup and an actual Grok tool write passed on an ARM64 Android 15 emulator without Termux. OnePlus installation is awaiting its system PIN confirmation. Handover: [standalone APK](kernel/android-app/README.md).
+
 ### TASK-20261009-014
 
 - Execute AI: Codex/root, 2026-10-09; Project-level Git save tasks, no microservice business changes.

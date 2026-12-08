@@ -9,6 +9,23 @@ if [[ ! "$folder" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$ ]]; then
   exit 2
 fi
 output="${2:-$root/dist/Saplingagent-Android.apk}"
+payload="${SAPLING_ANDROID_STANDALONE_PAYLOAD:-}"
+manifest="$native/AndroidManifest.xml"
+version_code=3
+standalone=false
+link_options=()
+if [[ -n "$payload" ]]; then
+  payload="$(cd "$payload" && pwd -P)"
+  manifest="$native/standalone/AndroidManifest.xml"
+  version_code=2
+  standalone=true
+  link_options+=(--rename-manifest-package org.saplingagent.android.standalone)
+  for item in assets/debian.tar.gz assets/project.tar.gz assets/start.sh \
+    lib/arm64-v8a/libproot.so lib/arm64-v8a/libproot_loader.so \
+    lib/arm64-v8a/libtalloc.so lib/arm64-v8a/libandroid-shmem.so; do
+    [[ -s "$payload/$item" ]] || { printf 'Missing Android payload: %s\n' "$item" >&2; exit 1; }
+  done
+fi
 sdk="${SAPLING_ANDROID_SDK:-${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Android/sdk}}}"
 jdk="${SAPLING_ANDROID_JDK:-${JAVA_HOME:-}}"
 studio_jdk='/Applications/Android Studio.app/Contents/jbr/Contents/Home'
@@ -64,13 +81,14 @@ if [[ ! -f "$password" ]]; then
 fi
 
 cp -R "$native/res" "$stage/res"
-printf '<resources><string name="project_folder" translatable="false">%s</string></resources>\n' \
-  "$folder" > "$stage/res/values/project.xml"
+printf '<resources><string name="project_folder" translatable="false">%s</string><bool name="standalone">%s</bool></resources>\n' \
+  "$folder" "$standalone" > "$stage/res/values/project.xml"
 mkdir -p "$stage/gen" "$stage/classes" "$stage/dex"
 env JAVA_HOME="$jdk" "$tools/aapt2" compile --dir "$stage/res" -o "$stage/res.zip"
 env JAVA_HOME="$jdk" "$tools/aapt2" link -I "$platform" \
-  --manifest "$native/AndroidManifest.xml" --java "$stage/gen" \
-  --min-sdk-version 26 --target-sdk-version 34 --version-code 3 --version-name "$version" \
+  --manifest "$manifest" --java "$stage/gen" \
+  ${link_options[@]+"${link_options[@]}"} \
+  --min-sdk-version 26 --target-sdk-version 34 --version-code "$version_code" --version-name "$version" \
   -o "$stage/resources.apk" "$stage/res.zip"
 "$jdk/bin/javac" --release 8 -classpath "$platform" -d "$stage/classes" \
   "$stage/gen/org/saplingagent/android/R.java" "$native"/src/org/saplingagent/android/*.java
@@ -81,6 +99,9 @@ env JAVA_HOME="$jdk" "$tools/d8" --min-api 26 --lib "$platform" \
   cd "$stage/dex"
   zip -q -0 "$stage/resources.apk" classes.dex
 )
+if [[ "$standalone" == true ]]; then
+  (cd "$payload" && zip -q -0 -r "$stage/resources.apk" assets lib)
+fi
 "$tools/zipalign" -f 4 "$stage/resources.apk" "$stage/aligned.apk"
 env JAVA_HOME="$jdk" "$tools/apksigner" sign --ks "$keystore" \
   --ks-key-alias saplingagent --ks-pass "file:$password" --v4-signing-enabled false \

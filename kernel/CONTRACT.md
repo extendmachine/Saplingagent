@@ -170,3 +170,10 @@ project gateway in WebView. It verifies the configured folder through
 `GET /api/runtime/status` and uses the Termux per-app command permission to
 start only that project. Navigation to external sites opens the system
 browser. Runtime and model credentials remain in the Termux project.
+
+The standalone ARM64 APK packages the PRoot host and loader as Android native
+executables and initializes Debian/Node and a clean project in its own app data.
+A non-exported Android foreground service starts the existing Linux CLI. The
+WebView checks the gateway's loopback status against the instance ID and port
+from that app-private project's runtime-address receipt. This APK uses a separate
+Android application ID and does not read or import the Termux project's data.

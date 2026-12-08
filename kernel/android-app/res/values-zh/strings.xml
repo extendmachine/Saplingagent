@@ -11,4 +11,10 @@
     <string name="termux_error">无法启动 Termux 会话。请打开 Termux 检查配置。</string>
     <string name="start">启动项目</string>
     <string name="open_termux">打开 Termux</string>
+    <string name="standalone_name">Saplingagent（本机）</string>
+    <string name="local_starting">正在启动手机上的项目…</string>
+    <string name="local_preparing">正在准备首次启动所需的本机环境…</string>
+    <string name="local_failed">本机运行环境启动失败，可以重试。</string>
+    <string name="local_running">本机项目服务</string>
+    <string name="local_stop">停止本机项目</string>
 </resources>

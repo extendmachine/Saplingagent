@@ -1,11 +1,35 @@
 # Saplingagent Android launcher
 
-This APK links to an already installed Saplingagent project in private Termux
-storage. It starts the project on request through Termux and displays the
-existing local web application in an Android WebView. The project's JavaScript
-services, model engine and account state still run in PRoot Debian.
+The standalone ARM64 APK hosts Debian 12, Node.js and the project in its own
+Android app storage. The Termux launcher is also available for an existing
+Termux project. Both display the local gateway in Android WebView.
 
-## Build and sign
+## Standalone APK
+
+Build a locally signed APK from a committed source revision with an ARM64
+Linux Docker runner, `bsdtar`, Node, JDK 17+, Android SDK 35 and Build-Tools 36.0.0.
+
+```bash
+bash kernel/android-app/build-standalone.sh HEAD
+adb install -r dist/Saplingagent-Android-Standalone.apk
+```
+
+Open **Saplingagent (Local)**. The first launch unpacks the project and
+Linux runtime, downloads the locked project dependencies and installs the
+pinned Grok Build CLI from the official service. Use Settings → Configure AI
+to connect an account. The APK carries no user account or history. It can be
+installed alongside the Termux launcher and starts a separate app-private
+project. Reinstall with the same signing key to keep that project. Uninstalling
+the app deletes its Android app storage. Model usage needs internet access.
+
+The Android foreground service owns the Linux process and keeps running when
+the WebView is backgrounded. Device battery policy can still suspend or stop
+the service. Opening the app reconnects to the existing gateway or starts the
+saved project. Logs are app-private under `files/logs/android-runtime/`.
+The packaged PRoot executables and Debian image are documented in
+[runtime sources](standalone/REFERENCES.md).
+
+## Termux launcher build and signing
 
 Use a JDK 17 or later, Android SDK Platform 35, Build-Tools 36.0.0 and Node.
 From the project root, pass the exact name of the installed project folder.
