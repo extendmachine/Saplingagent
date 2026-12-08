@@ -102,7 +102,7 @@ Handover location: service tasks in its ai-tasks; project-level tasks in this do
 - Scope: require an app-owned client secret for loopback browser requests when the standalone APK provides one (runtime-manager gateway/control, agent-runtime, ai-config and kernel maintenance pages); derive the APK versionCode from the kernel version; hold the Android wake lock while AI runs and show an in-page keep-screen-on reminder. Files: kernel/contracts, kernel/services/runtime-manager, kernel/services/ai-config, kernel/worker.mjs, kernel/launcher/manager.mjs, backend/agent-runtime, front/, kernel/android-app, related contracts/docs and kernel/manifest.json.
 - Out of scope: Termux launcher access model, desktop behaviour without the secret, notification permission (explanation only), APK project upgrade (owner: one kernel per standalone install), main/release synchronization.
 - Branch / checkout: `feat/kernel-android-termux`, current checkout, starting from `44aabe6`.
-- Status: implemented and self-checked on the host (see TODO.md). Phone installation and on-device acceptance pending. Handover: [Android launcher README](kernel/android-app/README.md).
+- Status: implemented and self-checked on the host; APK built and installed on the OnePlus over the existing app (data kept), startup and screen-off wake-lock check passed. AI-run wake lock and fresh-install access check pending; Grok token expired (see TODO.md). Handover: [Android launcher README](kernel/android-app/README.md).
 
 ### TASK-20261009-014
 
