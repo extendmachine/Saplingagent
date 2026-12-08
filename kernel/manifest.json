@@ -188,8 +188,8 @@
     },
     {
       "path": "kernel/android-app/README.md",
-      "sha256": "98c1afd3f515eeeb0fc9afccf50d46098596cef2dd99b46180b67011a9b3c9ac",
-      "bytes": 5094,
+      "sha256": "a91fae1148b6680d776e71c9ef95354d3667fd067e4d51090020a85cdf475433",
+      "bytes": 5445,
       "executable": false
     },
     {
@@ -224,8 +224,8 @@
     },
     {
       "path": "kernel/android-app/src/org/saplingagent/android/MainActivity.java",
-      "sha256": "eaf62a3fde8605de5ad97d6387146825d850bdf53036dba7412af26afe3220b7",
-      "bytes": 21732,
+      "sha256": "5d698259aa0da371afd46c25c367c12ea727a1a65b6e0b33daf57da849ae2bb6",
+      "bytes": 23165,
       "executable": false
     },
     {
@@ -440,8 +440,8 @@
     },
     {
       "path": "kernel/CONTRACT.md",
-      "sha256": "b76962e521e94fa83bd5b0b3627200d6c6c391e65732b3828804a8cc54b01312",
-      "bytes": 22254,
+      "sha256": "b57a4754fcc3f90e684af37c4c44ff1aeb838f9a493e06d8a7377d4af81e2d91",
+      "bytes": 22627,
       "executable": false
     },
     {
@@ -1088,14 +1088,14 @@
     },
     {
       "path": "kernel/localization/runtime-messages.mjs",
-      "sha256": "29f6af8d1f0fbf1ccabdc51535bb550a8e55254750181976be3ad065541a10cc",
-      "bytes": 24025,
+      "sha256": "5eb1ffbbe8143420b976ae31cf87e6a3be970cef7413d3e114773211d5a2255e",
+      "bytes": 24176,
       "executable": false
     },
     {
       "path": "kernel/localization/setup-messages.mjs",
-      "sha256": "d33b3d1258f64601a3ed7eba0b58a301677784836dc5ee09359389acdb113e99",
-      "bytes": 52439,
+      "sha256": "a9d265f8427678ad46857258e1eeb23e6a15c08192e9ea643623ad8e9d78f328",
+      "bytes": 52544,
       "executable": false
     },
     {
@@ -1418,8 +1418,8 @@
     },
     {
       "path": "kernel/services/ai-config/CONTRACT.md",
-      "sha256": "55550609c9667a670373e4d77d59d94dd5a4ac23b8ae810c378210488f3703fe",
-      "bytes": 29645,
+      "sha256": "42b78a2043b0e81cac5da027752994eed9f286e8840567afe80f5158a8faf88c",
+      "bytes": 30104,
       "executable": false
     },
     {
@@ -1604,8 +1604,8 @@
     },
     {
       "path": "kernel/services/runtime-manager/CONTRACT.md",
-      "sha256": "ef6ad1f664aeaaf9d0415905480c32e88f87a4d62c5fc760a6ef0d9b55f8efd1",
-      "bytes": 26190,
+      "sha256": "8e998c7ca6ed67eaea1be2ee35d27b719e85b1b3649d3cc4b3a5b7b2f5bab7ea",
+      "bytes": 26638,
       "executable": false
     },
     {
@@ -1676,8 +1676,8 @@
     },
     {
       "path": "kernel/services/runtime-manager/status-page.mjs",
-      "sha256": "b878cf5b8b120e24f2a577af1ef581e9747f88b860bcbabdcdbafed3a86e4f69",
-      "bytes": 16387,
+      "sha256": "8947b0131931de1c222e3be335c16079a58ae6e967c414cbf780d9ca5b76c878",
+      "bytes": 16987,
       "executable": false
     },
     {
@@ -1724,8 +1724,8 @@
     },
     {
       "path": "kernel/services/runtime-manager/test/status.test.mjs",
-      "sha256": "de6a62135ea21fb8085a138b7d137660db23f33ed281df36aab4989eeebdde3d",
-      "bytes": 13738,
+      "sha256": "1b0485b5570b5286f1662e5da67cdd55c306df71908492cb5ef8fa7bcf8d6b1f",
+      "bytes": 14286,
       "executable": false
     },
     {
@@ -1964,8 +1964,8 @@
     },
     {
       "path": "kernel/ui/setup/main.tsx",
-      "sha256": "06caa25160714e375026aa0be2f54b60c21a59fb2490c94d2ee4d2a65c24d7fc",
-      "bytes": 32818,
+      "sha256": "33e6f5163986c0b41d49fade2436e48a9341ad8f639dfc9dcf5d89438a01bffc",
+      "bytes": 33193,
       "executable": false
     },
     {
@@ -2018,14 +2018,14 @@
     },
     {
       "path": "kernel/ui/setup/setup-flow.test.mjs",
-      "sha256": "738935ce2dd99829d1e28ac16a29bfabbc6293b45056d507acc5103451762d43",
-      "bytes": 4338,
+      "sha256": "2a23c3975a3b7e28375a5978c6ff0057edc2cde1636f3680c42d118a5a66ecbb",
+      "bytes": 5086,
       "executable": false
     },
     {
       "path": "kernel/ui/setup/setup-flow.ts",
-      "sha256": "605f9ca283d78e4c3c84790dc131cfd9136d32b70d099a54354ce7ce96740614",
-      "bytes": 2305,
+      "sha256": "6bc4589c68f8cf23b86898f6a085e9ed1a96123e5a8f8e1f95ac9e8a84cd76fc",
+      "bytes": 3025,
       "executable": false
     },
     {

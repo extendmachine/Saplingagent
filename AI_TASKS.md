@@ -257,3 +257,11 @@ TASK-20261010-013 through 018 / Codex/root / sequential detached candidate .work
 ## TASK-20261011-009 through 014 — Version-compatible restart candidate
 
 2026-10-11, Codex/root, detached .worktrees/branch-restart based on user-saved main07928eb. Runtime manager/gateway, Agent drain, frontend restart/draft/reconnect, workspace/builder drain, launcher/config/human docs implemented and self-checked with isolated tests and browser fixtures. No real inference/data/auth migration. Pending exact-version human test, main synchronization/push and first-adoption local launcher restart. Final test count and frozen SHA are recorded after freeze in .worktrees/coordination/{TODO,AI_TASKS}.md; main merge none. Other branch tips and independent canvas work preserved.
+
+### TASK-20261208-002 — Open AI settings and sign-in automatically on Android
+
+- Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-08.
+- Scope: when the runtime cannot open a browser, the status page opens the AI configuration page itself; AI-only setup returns to the app page that opened it; the Android WebView handles `window.open`/`target=_blank` (local pages in the app, sign-in sites in the system browser). Files: kernel/services/runtime-manager/status-page.mjs, kernel/localization, kernel/ui/setup, kernel/android-app, related contracts/docs and kernel/manifest.json.
+- Out of scope: a new Grok in-app sign-in (Grok Build still uses its CLI or account-file import), main/release synchronization.
+- Branch / checkout: `feat/kernel-android-termux`, current checkout, starting from `4fb7891`.
+- Status: implemented and host-checked; phone verification pending (see TODO.md).
