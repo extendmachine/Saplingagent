@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Message;
 import android.os.SystemClock;
 import android.system.ErrnoException;
 import android.system.OsConstants;
@@ -90,6 +91,10 @@ public final class MainActivity extends Activity {
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        // Settings, AI setup and provider sign-in use target=_blank/window.open. Route each
+        // through onCreateWindow: local pages load here, sign-in sites open the system browser.
+        web.getSettings().setSupportMultipleWindows(true);
+        web.getSettings().setJavaScriptCanOpenWindowsAutomatically(true);
         if (standalone) {
             try {
                 clientCookie = "sapling_client=" + StandaloneRuntime.clientSecret(this);
@@ -440,16 +445,10 @@ public final class MainActivity extends Activity {
 
     private final class ProjectWebClient extends WebViewClient {
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-            Uri address = request.getUrl();
             if (!request.isForMainFrame()) return false;
-            // Standalone pages on other local ports (AI settings, kernel maintenance) stay in this
-            // WebView: an external browser lacks the app cookie the project requires.
-            if ("http".equals(address.getScheme()) && "127.0.0.1".equals(address.getHost())
-                && (address.getPort() == loadedPort || standalone)) return false;
-            if ("https".equals(address.getScheme()) || "http".equals(address.getScheme())) {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, address)); }
-                catch (ActivityNotFoundException ignored) { }
-            }
+            Uri address = request.getUrl();
+            if (inApp(address)) return false;
+            openOutside(address);
             return true;
         }
 
@@ -461,7 +460,41 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /**
+     * Local project pages stay in this WebView. Standalone pages on other local ports
+     * (AI settings, kernel maintenance) also stay: an external browser lacks the app cookie.
+     */
+    private boolean inApp(Uri address) {
+        return "http".equals(address.getScheme()) && "127.0.0.1".equals(address.getHost())
+            && (address.getPort() == loadedPort || standalone);
+    }
+
+    private void openOutside(Uri address) {
+        if (!"https".equals(address.getScheme()) && !"http".equals(address.getScheme())) return;
+        try { startActivity(new Intent(Intent.ACTION_VIEW, address)); }
+        catch (ActivityNotFoundException ignored) { }
+    }
+
     private final class FileChooser extends WebChromeClient {
+        @Override public boolean onCreateWindow(WebView view, boolean dialog, boolean userGesture, Message result) {
+            // A throwaway WebView receives the new window's first navigation; nothing renders in it.
+            WebView popup = new WebView(MainActivity.this);
+            popup.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView ignored, WebResourceRequest request) {
+                    Uri address = request.getUrl();
+                    if (inApp(address)) web.loadUrl(address.toString());
+                    else openOutside(address);
+                    handler.post(popup::destroy);
+                    return true;
+                }
+            });
+            WebView.WebViewTransport transport = (WebView.WebViewTransport) result.obj;
+            transport.setWebView(popup);
+            result.sendToTarget();
+            return true;
+        }
+
+
         @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
                                                    FileChooserParams params) {
             if (picker != null) picker.onReceiveValue(null);

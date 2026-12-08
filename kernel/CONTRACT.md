@@ -191,3 +191,9 @@ page shows a bilingual keep-screen-on reminder while AI runs. APK `versionCode`
 is `MAJOR*1000000 + MINOR*10000 + PATCH*100 + launcher_revision` from
 `kernel/manifest.json`. An APK reinstall does not replace the extracted project;
 the owner defines one kernel per standalone install.
+
+Both APKs route `target=_blank` and `window.open` through `onCreateWindow`:
+local project pages (and, in the standalone APK, other local ports) load in the
+main WebView; provider sign-in and other sites open the system browser. With the
+runtime status page and AI-only setup above, Settings → Configure AI opens setup
+and returns to the chat without copying an address.

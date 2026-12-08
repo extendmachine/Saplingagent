@@ -46,6 +46,11 @@ The packaged PRoot executables and Debian image are documented in
 - `versionCode` is derived from `kernel/manifest.json`
   (`MAJOR*1000000 + MINOR*10000 + PATCH*100 + launcher_revision`; 1.0.3 →
   1000300). Raise `launcher_revision` in `build.sh` for a launcher-only rebuild.
+- Settings → Configure AI opens the AI setup page automatically and returns
+  to the chat when you finish. Sign-in links (Codex/ChatGPT) open the system
+  browser. Grok Build has no in-app sign-in: import its account file. These page
+  changes are part of the project kernel, so an app extracted by an older APK
+  needs a fresh install to get them.
 - Android 13+ shows the service notification only after the user allows
   notifications. The APK does not request this permission yet.
 
