@@ -6,6 +6,7 @@ import { readReleaseMetadata } from '../../kernel/contracts/release.mjs';
 import { kernelStatus } from '../../kernel/contracts/kernel.mjs';
 import { readConnections,defaultSelection,codexConnection,codexCredentialStatus } from '../../kernel/contracts/ai-configuration.mjs';
 import { createDrainGate } from '../../kernel/contracts/runtime-drain.mjs';
+import { readClientSecret, requireAppClient } from '../../kernel/contracts/client-secret.mjs';
 import { ensureManagedDirectory } from '../../kernel/contracts/local-storage.mjs';
 import { attachmentIds, attachmentSummary, ATTACHMENT_JSON_BYTES } from '../../contracts/attachments.mjs';
 import http from 'node:http';
@@ -855,9 +856,13 @@ export async function createAgentServer({ root = process.env.SEED_ROOT || defaul
     if (!catalog.ready || !catalog.authenticated) throw new ApiError(catalog.errorCode || 'AGENT_NOT_READY', catalog.error || 'The selected AI is not ready. Check AI configuration.', 503);
     if (!catalog.providers.some(p => p.id === selection.providerId && p.models.some(m => m.id === selection.modelId))) throw new ApiError('MODEL_NOT_AVAILABLE', 'The selected provider or model is no longer available. Refresh the AI choices.');
   }
+  // Read once at startup: a malformed value stops the service instead of disabling the check.
+  const clientSecret = readClientSecret();
   function browserAllowed(req) {
     const host = req.headers.host?.split(':')[0];
     if (!['127.0.0.1', 'localhost', '[::1]'].includes(host)) throw new ApiError('INVALID_HOST', 'Only local access is allowed', 403);
+    try { requireAppClient(req, { secret: clientSecret, token }); }
+    catch (error) { throw new ApiError(error.code, error.message, error.status); }
     const origin = req.headers.origin;
     const allowed = [`http://127.0.0.1:${config.frontPort}`, `http://localhost:${config.frontPort}`, `http://127.0.0.1:${config.agentPort}`];
     if (origin && !allowed.includes(origin)) throw new ApiError('INVALID_ORIGIN', 'Cross-site access denied', 403);

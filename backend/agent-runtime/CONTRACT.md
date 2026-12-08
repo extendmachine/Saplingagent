@@ -269,3 +269,14 @@ request. A missing, expired, unchanged rejected or different-identity token
 requires sign-in or reselecting the credential source. There is no OAuth
 exchange, prompt resend by Saplingagent, account file copy, or original-file
 write. Identity and token fields are never returned through the application API.
+
+
+## App-only loopback access (TASK-20261208-001)
+
+With `SAPLING_CLIENT_SECRET` set by the host app, every Agent request (including
+`GET /health` and `GET /api/status`) needs the `sapling_client` cookie forwarded
+by the gateway or `Authorization: Bearer <service token>`; otherwise 401
+`APP_CLIENT_REQUIRED`. The existing Host/Origin/token checks follow. Without the
+variable nothing changes. `GET /api/status` keeps `activeRuns`; the standalone
+Android service reads it with the service token to hold its wake lock until AI
+work finishes.
