@@ -5,7 +5,7 @@
 - The signed ARM64 APK starts its own Debian/Node runtime and project in app storage. It can be installed alongside the Termux launcher under a separate application ID.
 - An ARM64 Android 15 emulator with no Termux opened the local UI, connected an official Grok account and let Grok add a visible button by editing the phone-local `front/App.tsx`.
 - The same on-device gateway survived switching away and putting the emulator screen to sleep for 20 seconds. Reopening the app showed the modified page.
-- Manual installation and acceptance on the OnePlus remain pending the phone's system confirmation. No main synchronization or release publication.
+- On the OnePlus, the signed standalone APK opened successfully. Grok was configured and completed a real turn that wrote, read and removed a temporary project file. After uninstalling the old launcher, the standalone app, Grok account and completed session were checked again. Termux and its old project were retained. No main synchronization or release publication.
 - Handover: [standalone Android build](kernel/android-app/README.md).
 
 > English translation of committed project records. Historical task statuses below retain their original time and scope. Live development ownership/progress are authoritative in the original project's .worktrees/coordination when present. This candidate does not assert human acceptance or branch synchronization.
