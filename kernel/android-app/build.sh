@@ -11,13 +11,13 @@ fi
 output="${2:-$root/dist/Saplingagent-Android.apk}"
 payload="${SAPLING_ANDROID_STANDALONE_PAYLOAD:-}"
 manifest="$native/AndroidManifest.xml"
-version_code=3
+# Bump only for a launcher-only rebuild of the same kernel version (0-99).
+launcher_revision=0
 standalone=false
 link_options=()
 if [[ -n "$payload" ]]; then
   payload="$(cd "$payload" && pwd -P)"
   manifest="$native/standalone/AndroidManifest.xml"
-  version_code=2
   standalone=true
   link_options+=(--rename-manifest-package org.saplingagent.android.standalone)
   for item in assets/debian.tar.gz assets/project.tar.gz assets/start.sh \
@@ -47,6 +47,13 @@ if [[ ! -f "$platform" ]]; then
   exit 1
 fi
 version="$(node -p 'require(process.argv[1]).version' "$root/kernel/manifest.json")"
+# versionCode follows the kernel version: MAJOR*1000000 + MINOR*10000 + PATCH*100 + revision.
+# Kernel 1.0.3 gives 1000300, above the earlier fixed codes 2 and 3, so installs stay upgradable.
+if [[ ! "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || (( BASH_REMATCH[2] > 99 || BASH_REMATCH[3] > 99 )); then
+  printf 'Kernel version %s cannot be mapped to an Android versionCode.\n' "$version" >&2
+  exit 1
+fi
+version_code=$(( BASH_REMATCH[1] * 1000000 + BASH_REMATCH[2] * 10000 + BASH_REMATCH[3] * 100 + launcher_revision ))
 mkdir -p "$root/.cache" "$(dirname "$output")"
 stage="$(mktemp -d "$root/.cache/android-apk.XXXXXX")"
 signing="$root/local-secrets/android"

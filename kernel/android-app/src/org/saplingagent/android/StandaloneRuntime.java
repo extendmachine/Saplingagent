@@ -17,7 +17,9 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.security.SecureRandom;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
@@ -49,6 +51,8 @@ final class StandaloneRuntime {
         try (InputStream source = context.getAssets().open("start.sh"); OutputStream target = new FileOutputStream(startup)) {
             copy(source, target);
         }
+        File secret = clientSecretFile(context);
+        clientSecret(context);
         updateResolver(rootfs);
         String inside = "/opt/saplingagent/" + folder;
         directory(new File(rootfs, inside.substring(1)));
@@ -56,7 +60,8 @@ final class StandaloneRuntime {
         ProcessBuilder command = new ProcessBuilder(new File(libraries, "libproot.so").getPath(),
             "--kill-on-exit", "--link2symlink", "-0", "-r", rootfs.getPath(),
             "-b", "/proc", "-b", "/dev", "-b", project.getPath() + ":" + inside,
-            "-b", startup.getPath() + ":/run/saplingagent-start.sh", "-w", inside,
+            "-b", startup.getPath() + ":/run/saplingagent-start.sh",
+            "-b", secret.getPath() + ":/run/saplingagent-client-secret", "-w", inside,
             "/usr/bin/env", "-i", "HOME=/root", "LANG=C.UTF-8", "PATH=/usr/local/bin:/usr/bin:/bin",
             "/bin/bash", "/run/saplingagent-start.sh", inside);
         Map<String, String> env = command.environment();
@@ -65,6 +70,32 @@ final class StandaloneRuntime {
         env.put("LD_LIBRARY_PATH", libraries.getPath());
         command.directory(files).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.appendTo(log));
         return command;
+    }
+
+    /** App-private secret the WebView presents as a cookie; other apps cannot read it. */
+    static synchronized String clientSecret(Context context) throws IOException {
+        File file = clientSecretFile(context);
+        if (file.isFile()) {
+            String existing = new String(Files.readAllBytes(file.toPath()), StandardCharsets.US_ASCII).trim();
+            if (existing.matches("[0-9a-f]{64}")) return existing;
+        }
+        directory(file.getParentFile());
+        byte[] random = new byte[32];
+        new SecureRandom().nextBytes(random);
+        StringBuilder hex = new StringBuilder(64);
+        for (byte value : random) hex.append(String.format(Locale.ROOT, "%02x", value & 0xff));
+        File staged = new File(file.getParentFile(), ".client-secret.tmp");
+        Files.write(staged.toPath(), hex.toString().getBytes(StandardCharsets.US_ASCII));
+        staged.setReadable(false, false);
+        staged.setReadable(true, true);
+        staged.setWritable(false, false);
+        staged.setWritable(true, true);
+        Files.move(staged.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        return hex.toString();
+    }
+
+    private static File clientSecretFile(Context context) {
+        return new File(context.getFilesDir(), ".android-runtime/client-secret");
     }
 
     private void updateResolver(File rootfs) throws IOException {

@@ -29,6 +29,26 @@ saved project. Logs are app-private under `files/logs/android-runtime/`.
 The packaged PRoot executables and Debian image are documented in
 [runtime sources](standalone/REFERENCES.md).
 
+### App-only access, AI wake lock and version code
+
+- The APK keeps a random secret in its private storage and passes it to the
+  project as `SAPLING_CLIENT_SECRET`. The WebView presents it as a cookie, so the
+  local project refuses requests from every other app on the phone, even ones
+  that forge browser headers. AI settings and kernel maintenance pages open
+  inside the app for the same reason. A project extracted by an older APK keeps
+  its original kernel code and does not enforce this check (one kernel per
+  install); install the new APK on a fresh app to get it.
+- While any AI run is active, the foreground service holds a partial wake lock
+  and releases it only after the project reports that all runs finished
+  (renewed every 5 seconds, at most 10 minutes past the last confirmation).
+  The chat shows a reminder to keep the screen on, because OEM battery policies
+  can still pause the app.
+- `versionCode` is derived from `kernel/manifest.json`
+  (`MAJOR*1000000 + MINOR*10000 + PATCH*100 + launcher_revision`; 1.0.3 →
+  1000300). Raise `launcher_revision` in `build.sh` for a launcher-only rebuild.
+- Android 13+ shows the service notification only after the user allows
+  notifications. The APK does not request this permission yet.
+
 ## Termux launcher build and signing
 
 Use a JDK 17 or later, Android SDK Platform 35, Build-Tools 36.0.0 and Node.

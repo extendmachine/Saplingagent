@@ -177,3 +177,17 @@ A non-exported Android foreground service starts the existing Linux CLI. The
 WebView checks the gateway's loopback status against the instance ID and port
 from that app-private project's runtime-address receipt. This APK uses a separate
 Android application ID and does not read or import the Termux project's data.
+
+The standalone APK creates a random app-private secret
+(`files/.android-runtime/client-secret`), binds it into PRoot and exports it as
+`SAPLING_CLIENT_SECRET`; its WebView sends it as a host-only `sapling_client`
+cookie and keeps local configuration/maintenance pages in the WebView. Other
+Android apps can reach 127.0.0.1 but are refused (see the runtime-manager
+contract). The service polls `GET /api/status` with the service token and holds a
+partial wake lock while `activeRuns > 0`, renewing it every check (10-minute
+bound) and releasing it after a confirmed idle report. When the activity leaves
+the screen it briefly holds the CPU so this check can run before suspend. The
+page shows a bilingual keep-screen-on reminder while AI runs. APK `versionCode`
+is `MAJOR*1000000 + MINOR*10000 + PATCH*100 + launcher_revision` from
+`kernel/manifest.json`. An APK reinstall does not replace the extracted project;
+the owner defines one kernel per standalone install.

@@ -15,6 +15,7 @@ import android.system.ErrnoException;
 import android.system.OsConstants;
 import android.view.Gravity;
 import android.view.View;
+import android.webkit.CookieManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -71,6 +72,8 @@ public final class MainActivity extends Activity {
     private int loadedPort;
     private String loadedInstance;
     private boolean standalone;
+    // Standalone only: the app-private secret the local project requires on every request.
+    private String clientCookie;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -87,6 +90,20 @@ public final class MainActivity extends Activity {
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        if (standalone) {
+            try {
+                clientCookie = "sapling_client=" + StandaloneRuntime.clientSecret(this);
+                CookieManager cookies = CookieManager.getInstance();
+                cookies.setAcceptCookie(true);
+                // Host-only cookie: WebView sends it to every 127.0.0.1 port, including AI settings.
+                cookies.setCookie("http://127.0.0.1", clientCookie + "; Path=/; HttpOnly; SameSite=Strict");
+                cookies.flush();
+            } catch (IOException failure) {
+                clientCookie = null;
+            }
+            // Lets the page show Android-only guidance such as the keep-screen-on reminder.
+            web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " SaplingagentAndroid/1");
+        }
         web.setWebViewClient(new ProjectWebClient());
         web.setWebChromeClient(new FileChooser());
         frame.addView(web, new FrameLayout.LayoutParams(-1, -1));
@@ -157,6 +174,12 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
 
+    @Override protected void onStop() {
+        // The display may be turning off: let the service confirm AI work before the CPU sleeps.
+        if (standalone) StandaloneService.checkBeforeSuspend();
+        super.onStop();
+    }
+
     @Override protected void onDestroy() {
         visible = false;
         handler.removeCallbacksAndMessages(null);
@@ -174,7 +197,7 @@ public final class MainActivity extends Activity {
         String expected = getString(R.string.project_folder);
         int previous = loadedPort;
         network.execute(() -> {
-            RuntimeAddress found = standalone ? findOwnedRuntime(expected) : findRuntime(expected, previous);
+            RuntimeAddress found = standalone ? findOwnedRuntime(expected) : findRuntime(expected, previous, null);
             handler.post(() -> {
                 probing = false;
                 if (!visible) return;
@@ -266,7 +289,7 @@ public final class MainActivity extends Activity {
             JSONObject ports = address.getJSONObject("ports");
             int port = ports.getInt("frontPort");
             if (port < 1024 || port > 65535) return RuntimeAddress.absent();
-            RuntimeAddress found = probe(folder, port);
+            RuntimeAddress found = probe(folder, port, clientCookie);
             if (found.isProject()) {
                 return found.instance.equals(address.getString("instanceId")) ? found : RuntimeAddress.absent();
             }
@@ -279,20 +302,20 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private static RuntimeAddress findRuntime(String folder, int previous) {
-        RuntimeAddress current = previous == 0 ? RuntimeAddress.absent() : probe(folder, previous);
+    private static RuntimeAddress findRuntime(String folder, int previous, String cookie) {
+        RuntimeAddress current = previous == 0 ? RuntimeAddress.absent() : probe(folder, previous, cookie);
         if (current.isProject()) return current;
         boolean uncertain = current.health == Health.UNCERTAIN;
         for (int port = FIRST_PORT; port < FIRST_PORT + PORT_COUNT; port++) {
             if (port == previous) continue;
-            RuntimeAddress found = probe(folder, port);
+            RuntimeAddress found = probe(folder, port, cookie);
             if (found.isProject()) return found;
             uncertain |= found.health == Health.UNCERTAIN;
         }
         return uncertain ? RuntimeAddress.uncertain() : RuntimeAddress.absent();
     }
 
-    private static RuntimeAddress probe(String folder, int port) {
+    private static RuntimeAddress probe(String folder, int port, String cookie) {
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(
@@ -300,6 +323,7 @@ public final class MainActivity extends Activity {
             connection.setConnectTimeout(500);
             connection.setReadTimeout(1_500);
             connection.setInstanceFollowRedirects(false);
+            if (cookie != null) connection.setRequestProperty("Cookie", cookie);
             int responseCode = connection.getResponseCode();
             if (responseCode != 200) {
                 return responseCode >= 500 ? RuntimeAddress.uncertain() : RuntimeAddress.absent();
@@ -418,8 +442,10 @@ public final class MainActivity extends Activity {
         @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             Uri address = request.getUrl();
             if (!request.isForMainFrame()) return false;
+            // Standalone pages on other local ports (AI settings, kernel maintenance) stay in this
+            // WebView: an external browser lacks the app cookie the project requires.
             if ("http".equals(address.getScheme()) && "127.0.0.1".equals(address.getHost())
-                && address.getPort() == loadedPort) return false;
+                && (address.getPort() == loadedPort || standalone)) return false;
             if ("https".equals(address.getScheme()) || "http".equals(address.getScheme())) {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, address)); }
                 catch (ActivityNotFoundException ignored) { }

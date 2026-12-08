@@ -22,5 +22,11 @@ install_grok() (
 )
 
 install_grok &
+# The APK binds its app-private secret here. With it, the project answers only
+# the APK's WebView (cookie) and internal callers holding the service token.
+if [[ -s /run/saplingagent-client-secret ]]; then
+  SAPLING_CLIENT_SECRET="$(< /run/saplingagent-client-secret)"
+  export SAPLING_CLIENT_SECRET
+fi
 export SAPLING_RUNTIME_MODE=shared SAPLING_RUNTIME_HOME="$project/.runtime/android-tools" SAPLING_NO_OPEN=1
 exec /bin/bash "$project/Saplingagent.sh" --platform linux start --no-open
