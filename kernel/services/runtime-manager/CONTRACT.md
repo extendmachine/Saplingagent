@@ -248,3 +248,11 @@ token. The shared check is `kernel/contracts/client-secret.mjs`. Without the
 variable, desktop behaviour is unchanged. Only the standalone Android APK sets it
 today; other Android apps can forge headers but cannot read its app-private
 cookie or token.
+
+## Opening AI setup without a browser (TASK-20261208-002)
+
+When `/api/runtime/configuration` reports `phase:"ready"` with
+`browserRequested:false` (Android WebView, headless hosts), the status page opens
+the validated loopback setup address in the same page once per configuration id
+(remembered in sessionStorage so returning to the page does not reopen it). The
+address field stays as a fallback. A request that did open a browser is unchanged.

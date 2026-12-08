@@ -124,7 +124,7 @@ test('runtime status changes language without navigation or changing the stop re
 });
 
 
-test('Configure AI opens an async job without navigating or stopping chat and renders a manual address',async()=>{
+test('Configure AI opens an async job without stopping chat and opens setup here when no browser opened',async()=>{
  const calls=[];let job={phase:'idle'};
  const h=pageHarness(async(route,options)=>{calls.push({route,options});if(route.endsWith('/status'))return response(state);if(route.endsWith('/configuration/open'))job={id:'setup-job',phase:'starting'};if(route.includes('/configuration'))return response({configuration:job});return response({language:'zh'})});
  await h.flush();assert.equal(h.elements.get('configure').disabled,false);
@@ -134,8 +134,13 @@ test('Configure AI opens an async job without navigating or stopping chat and re
  assert.deepEqual(JSON.parse(calls.find(c=>c.route.endsWith('/open')).options.body),{instanceId:state.instanceId});
  job={id:'setup-job',phase:'ready',url:'http://127.0.0.1:61234/',browserRequested:false};await h.run('update()');
  assert.equal(h.elements.get('configure').disabled,false);assert.equal(h.elements.get('configuration-address').value,job.url);assert.equal(h.elements.get('configuration-address').hidden,false);
- assert.match(h.elements.get('configuration-message').textContent,/复制/);assert.equal(calls.filter(c=>c.route.endsWith('/restart')||c.route.endsWith('/stop-and-wait')).length,0);
- job={phase:'failed',error:{code:'UI_BUILD_FAILED'}};await h.run('update()');assert.match(h.elements.get('configuration-message').textContent,/UI_BUILD_FAILED/);assert.match(h.elements.get('configuration-message').textContent,/logs\/project-launcher/);assert.equal(h.elements.get('configuration-address').hidden,true);
+ assert.match(h.elements.get('configuration-message').textContent,/正在本页打开/);assert.equal(calls.filter(c=>c.route.endsWith('/restart')||c.route.endsWith('/stop-and-wait')).length,0);
+ const opened=[];h.context.location={assign:url=>opened.push(url)};for(const timer of h.timers.splice(0))if(!timer.cancelled)timer.fn();
+ assert.deepEqual(opened,[job.url]);
+ // Polling again for the same request (for example after returning) shows the address without reopening.
+ await h.flush();await h.run('update()');await h.flush();for(const timer of h.timers.splice(0))if(!timer.cancelled)timer.fn();
+ assert.deepEqual(opened,[job.url]);assert.match(h.elements.get('configuration-message').textContent,/复制/);
+ await h.flush();job={phase:'failed',error:{code:'UI_BUILD_FAILED'}};await h.run('update()');assert.match(h.elements.get('configuration-message').textContent,/UI_BUILD_FAILED/);assert.match(h.elements.get('configuration-message').textContent,/logs\/project-launcher/);assert.equal(h.elements.get('configuration-address').hidden,true);
 });
 
 test('a delayed setup poll cannot overwrite a newer opening request',async()=>{
