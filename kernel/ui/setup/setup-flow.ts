@@ -39,3 +39,15 @@ export function restartedFinalization(health: unknown, id: string): boolean {
   const receipt = (health as { finalization?: { id?: string; phase?: string } }).finalization;
   return receipt?.id === id && (receipt.phase === 'ready' || receipt.phase === 'failed');
 }
+
+// AI-only setup opened from the app's runtime page in the same tab (Android
+// WebView, or a host without a browser opener) returns to that app afterwards.
+// Only a loopback app origin on another port qualifies; a page opened by the
+// system browser has no referrer and stays as before.
+export function appReturnAddress(referrer: string, current: { hostname: string; port: string }): string | null {
+  let from: URL;
+  try { from = new URL(referrer); } catch { return null; }
+  if (from.protocol !== 'http:' || from.hostname !== '127.0.0.1' || current.hostname !== '127.0.0.1') return null;
+  if (!from.port || from.port === current.port || from.username || from.password) return null;
+  return `${from.origin}/`;
+}

@@ -292,3 +292,11 @@ so another local app cannot load the page and read its `X-Sapling-Config` token.
 Only the Node launcher probe `GET /health/project-launcher` is exempt. The APK
 keeps these pages inside its WebView, which already holds the cookie. Desktop
 behaviour is unchanged.
+
+## Return to the app after AI-only setup (TASK-20261208-002)
+
+If the AI-only page was opened in the same tab from a loopback app page on
+another port (its `document.referrer` is `http://127.0.0.1:<port>/…`), the
+finished screen links to that app and replaces the page with it after 1.5 s.
+A page opened by the system browser has no such referrer and keeps the existing
+"close this page" screen. The check is `appReturnAddress` in `ui/setup/setup-flow.ts`.

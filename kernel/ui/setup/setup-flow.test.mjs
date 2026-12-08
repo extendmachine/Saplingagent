@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setupAvailability, restartedFinalization, acceptedConfigurationJob, configurationClosed } from './setup-flow.ts';
+import { setupAvailability, restartedFinalization, acceptedConfigurationJob, configurationClosed, appReturnAddress } from './setup-flow.ts';
 
 test('AI setup starts after settings are saved, without requiring a directory move', () => {
   assert.deepEqual(setupAvailability(null, false, false, false), { configureAI: false, exportApp: false, finishSetup: false });
@@ -60,4 +60,13 @@ test('post-shutdown health must match the accepted handoff before reloading the 
   for (const health of [null, undefined, {}, 'ready', { phase: 'ready' }]) {
     assert.equal(restartedFinalization(health, 'mine'), false);
   }
+});
+
+test('AI-only setup returns only to the loopback app page that opened it', () => {
+  const here = { hostname: '127.0.0.1', port: '41234' };
+  assert.equal(appReturnAddress('http://127.0.0.1:5173/', here), 'http://127.0.0.1:5173/');
+  assert.equal(appReturnAddress('http://127.0.0.1:5173/__saplingagent/runtime', here), 'http://127.0.0.1:5173/');
+  for (const referrer of ['', 'not a url', 'https://127.0.0.1:5173/', 'http://localhost:5173/', 'http://evil.example/', 'http://127.0.0.1:41234/', 'http://user:pw@127.0.0.1:5173/', 'http://127.0.0.1/'])
+    assert.equal(appReturnAddress(referrer, here), null, referrer);
+  assert.equal(appReturnAddress('http://127.0.0.1:5173/', { hostname: 'localhost', port: '41234' }), null);
 });
