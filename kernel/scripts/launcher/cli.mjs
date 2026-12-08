@@ -239,6 +239,12 @@ async function installKernelAndConfigure(repair=false){
  }
  await configureAI(linux||process.env.SAPLING_NO_OPEN==='1',linux);
 }
+// Internal probes present the project service token, which also satisfies the
+// app-only client check when a host app (Android APK) set SAPLING_CLIENT_SECRET.
+async function serviceHeaders() {
+  try { const token = (await fs.readFile(path.join(root, 'local-secrets/runtime/service-token'), 'utf8')).trim(); return token ? { Authorization: `Bearer ${token}` } : {}; }
+  catch { return {}; }
+}
 async function configuredAccess() {
   const mcp = await readMcpAccess(root);
   if (mcp.enabled && mcp.externalOnly) return true;
@@ -293,17 +299,17 @@ async function start(noOpen) {
     while (!ended && !interrupted && Date.now() < deadline) {
       if (!launched) { await delay(100); continue; }
       try {
-        const lifecycleResponse = await fetch(`http://127.0.0.1:${frontPort}/api/runtime/status`, { signal: AbortSignal.timeout(1500) });
+        const lifecycleResponse = await fetch(`http://127.0.0.1:${frontPort}/api/runtime/status`, { headers: await serviceHeaders(), signal: AbortSignal.timeout(1500) });
         if (!lifecycleResponse.ok) { await delay(300); continue; }
         const lifecycle = await lifecycleResponse.json();
         if (lifecycle.phase === 'failed' && !lifecycle.busy) break;
         if (lifecycle.phase !== 'ready' || lifecycle.busy) { await delay(300); continue; }
-        const front = await fetch(`http://127.0.0.1:${frontPort}/`, { signal: AbortSignal.timeout(1500) });
+        const front = await fetch(`http://127.0.0.1:${frontPort}/`, { headers: await serviceHeaders(), signal: AbortSignal.timeout(1500) });
         await front.body?.cancel();
         if (!front.ok) { await delay(300); continue; }
         ready = true;
         const externalMcp = lifecycle.aiConnection === 'external-mcp';
-        const status = externalMcp ? null : await fetch(`http://127.0.0.1:${frontPort}/api/status`, { signal: AbortSignal.timeout(1500) })
+        const status = externalMcp ? null : await fetch(`http://127.0.0.1:${frontPort}/api/status`, { headers: await serviceHeaders(), signal: AbortSignal.timeout(1500) })
           .then(response => response.ok ? response.json() : null).catch(() => null);
         if (externalMcp) {
           console.log(t("External AI / MCP mode: app services are ready. Connect from your own AI client; no built-in model login is required."));
@@ -365,11 +371,11 @@ async function doctor() {
     if (address) {
       if (!Number.isInteger(address.ports?.frontPort) || address.ports.frontPort < 1024 || address.ports.frontPort > 65535 || typeof address.instanceId !== 'string') throw new Error('Invalid runtime discovery');
       port = address.ports.frontPort;
-      const state = await fetch(`http://127.0.0.1:${port}/api/runtime/status`, { signal: AbortSignal.timeout(2000) }).then(r => r.json());
+      const state = await fetch(`http://127.0.0.1:${port}/api/runtime/status`, { headers: await serviceHeaders(), signal: AbortSignal.timeout(2000) }).then(r => r.json());
       if (state.instanceId !== address.instanceId) throw new Error('Stale runtime discovery');
       console.log(t("Runtime address: http://127.0.0.1:{p0}/",{p0:(port)}));
     }
-    const status = await fetch(`http://127.0.0.1:${port}/api/status`, { signal: AbortSignal.timeout(2000) }).then(r => r.json());
+    const status = await fetch(`http://127.0.0.1:${port}/api/status`, { headers: await serviceHeaders(), signal: AbortSignal.timeout(2000) }).then(r => r.json());
     online = status.ready === true;
     console.log(t("Runtime status on configured ports:{p0}; model:{p1}; MCP:{p2}; Skills:{p3}",{p0:(online ?t("ready"):t("process running but Agent not ready")),p1:(status.model ||t("not selected")),p2:(status.mcp?.tools?.length || 0),p3:(status.skills?.length || 0)}));
   } catch { console.log(t("Runtime status: not started. Install the application, then choose Start app in Saplingagent.sh.")); }

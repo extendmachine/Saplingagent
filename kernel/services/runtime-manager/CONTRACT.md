@@ -232,3 +232,19 @@ Restart and controlled shutdown of that runtime wait for the hold to end.
 If the capsule process exits, the manager resumes its own Agent. If the
 Agent cannot resume (for example, a foreign service claimed its port), the
 rest of the project stays running and runtime status reports the failure.
+
+
+## App-only loopback access (TASK-20261208-001)
+
+When the environment contains `SAPLING_CLIENT_SECRET` (32–256 URL-safe
+characters; a malformed value stops startup), the gateway, its WebSocket
+upgrade, the control port and the Vite development server accept a request only
+if it carries the `sapling_client=<secret>` cookie or `Authorization: Bearer
+<service token>`. This applies to every method, including GET. Missing proof
+returns 401 `APP_CLIENT_REQUIRED` (upgrade: 403). Host/Origin/Fetch Metadata and
+existing Bearer rules still apply afterwards. Internal callers (launcher CLI,
+native launcher status, maintenance worker, frontend readiness) send the service
+token. The shared check is `kernel/contracts/client-secret.mjs`. Without the
+variable, desktop behaviour is unchanged. Only the standalone Android APK sets it
+today; other Android apps can forge headers but cannot read its app-private
+cookie or token.

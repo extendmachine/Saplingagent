@@ -5,6 +5,7 @@ import { kernelRequest } from '../../http.mjs';
 import { timingSafeEqual } from 'node:crypto';
 import { projectStatus, openProjectLogs } from './status.mjs';
 import { configurationStatus, openRuntimeConfiguration } from './configuration.mjs';
+import { readClientSecret, requireAppClient } from '../../contracts/client-secret.mjs';
 
 function requireBearer(req, token) {
   const given = Buffer.from(req.headers.authorization || ''), expected = Buffer.from(`Bearer ${token}`);
@@ -12,11 +13,12 @@ function requireBearer(req, token) {
     throw Object.assign(new Error('Local endpoint authentication failed.'), { code: 'UNAUTHORIZED', status: 401 });
 }
 
-export function localAccess(req, { token, frontPort, managerPort }) {
+export function localAccess(req, { token, frontPort, managerPort, clientSecret = readClientSecret() }) {
   const hosts = [`127.0.0.1:${frontPort}`, `localhost:${frontPort}`, `127.0.0.1:${managerPort}`, `localhost:${managerPort}`];
   const origins = [`http://127.0.0.1:${frontPort}`, `http://localhost:${frontPort}`];
   const fail = (code, status) => { throw Object.assign(new Error(code), { code, status }); };
   if (!hosts.includes(req.headers.host)) fail('INVALID_HOST', 403);
+  requireAppClient(req, { secret: clientSecret, token });
   if (req.headers['sec-fetch-site'] === 'cross-site' || req.headers.origin && !origins.includes(req.headers.origin)) fail('INVALID_ORIGIN', 403);
   if (req.method !== 'GET' && !origins.includes(req.headers.origin) && req.headers['sec-fetch-site'] !== 'same-origin') {
     requireBearer(req, token);

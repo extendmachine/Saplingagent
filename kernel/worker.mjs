@@ -11,11 +11,15 @@ import { applyKernel } from './manager.mjs';
 import { restoreKernel } from './recover.mjs';
 import { jsonWrite, validId, record } from './storage.mjs';
 import { terminateOwned } from './contracts/local-process.mjs';
+import { readClientSecret, requireAppClient } from './contracts/client-secret.mjs';
+const clientSecret=readClientSecret();
 const [root,jobId,action,id]=process.argv.slice(2);
 if(!validId(jobId)||!validId(id)||!['apply','restore'].includes(action))throw Error('Invalid maintenance request.');
 const prefix=`.runtime/kernel/jobs/${jobId}`, state={jobId,phase:'waiting',message:'Waiting for the application to stop.',backupId:action==='restore'?id:null,url:null};
 let language=await readLanguage(root,normalizeLanguage(process.env.SAPLING_LANG||process.env.LANG));
 let app, busy=false, begun=false, successful=false;
+// Internal status reads use the project service token, which the app-only client check accepts.
+async function serviceHeaders(){try{const token=(await fs.readFile(path.join(root,'local-secrets/runtime/service-token'),'utf8')).trim();return token?{Authorization:`Bearer ${token}`}:{};}catch{return {};}}
 async function save(phase,message){Object.assign(state,{phase,message});await jsonWrite(root,`${prefix}/state.json`,state);await record(root,'maintenance_phase',{jobId,phase});}
 async function releaseLease(){try{const value=JSON.parse(await fs.readFile(path.join(root,'.runtime/kernel/active-job.json'),'utf8'));if(value.jobId===jobId)await fs.unlink(path.join(root,'.runtime/kernel/active-job.json'));}catch(error){if(error.code!=='ENOENT')throw error;}}
 async function waitOffline(){
@@ -42,7 +46,7 @@ async function restart(){
    const address=JSON.parse(await fs.readFile(path.join(root,'.runtime/runtime-address.json'),'utf8'));
    if(address.pid!==app.pid||!/^http:\/\/127\.0\.0\.1:\d+\/$/.test(address.url||''))throw Error('Not this runtime.');
    state.url=address.url;
-   const response=await fetch(new URL('/api/runtime/status',address.url),{signal:AbortSignal.timeout(1500)});const value=await response.json();
+   const response=await fetch(new URL('/api/runtime/status',address.url),{headers:await serviceHeaders(),signal:AbortSignal.timeout(1500)});const value=await response.json();
    if(value.instanceId!==address.instanceId)throw Error('Stale address.');
    if(value.phase==='ready'&&!value.busy){await save('ready','Kernel maintenance complete; the application is ready.');successful=true;await releaseLease();app.unref();setTimeout(()=>server.close(()=>process.exit(0)),30000).unref();return;}
    if(value.phase==='failed'&&!value.busy)throw Object.assign(Error('Source was applied, but application readiness failed. Check model login, dependencies or service diagnostics. Open runtime recovery or retry.'),{terminal:true});
@@ -83,6 +87,7 @@ const server=http.createServer(async(req,res)=>{
  const port=server.address().port,origin=`http://127.0.0.1:${port}`;
  const send=(code,value)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));};
  if(req.headers.host!==`127.0.0.1:${port}`||req.headers.origin&&req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site')return send(403,{error:'Local origin required.'});
+ try{requireAppClient(req,{secret:clientSecret});}catch{return send(401,{error:'Open this maintenance page from the Saplingagent app.'});}
  if(req.method==='GET'&&req.url==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY'});return res.end(html);}
  if(req.method==='GET'&&req.url==='/status')return send(200,{...state,busy,language,error:state.error?describeError({code:state.error.code,message:state.error.details},language):undefined});
  if(req.method==='POST'&&req.headers.origin===origin&&req.url==='/language'){

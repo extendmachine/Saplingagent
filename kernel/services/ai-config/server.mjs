@@ -11,6 +11,7 @@ import { codexFileSourceAvailable } from '../../contracts/credential-sources.mjs
 import { grokAccountId, requireGrokApp } from '../../contracts/grok-auth.mjs';
 import { ProjectLauncher, prepareSetupUI } from '../../launcher/public.mjs';
 import { readMcpAccess, saveMcpAccess, getMcpAccess } from '../../contracts/mcp-access.mjs';
+import { readClientSecret, requireAppClient } from '../../contracts/client-secret.mjs';
 import {readLanguage, writeLanguage} from '../../localization/store.mjs';
 import {normalizeLanguage, formatMessage, describeError} from '../../localization/public.mjs';
 import {setupMessages} from '../../localization/setup-messages.mjs';
@@ -37,11 +38,14 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
   const accessConfigured=async()=>{const state=await store.state();if(state.activeId&&(state.activeId!==grokAccountId||state.grok.available&&state.grok.ready))return true;const mcp=await readMcpAccess(root);return mcp.enabled&&mcp.externalOnly;};
   const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"};
   const send=(res,status,body)=>{res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(body));};
+  const clientSecret=readClientSecret();
   const server=http.createServer(async(req,res)=>{
     try{
       const address=server.address();const host=`127.0.0.1:${address.port}`;const origin=`http://${host}`;
       if(req.headers.host!==host||req.headers.origin&&req.headers.origin!==origin||['cross-site','same-site'].includes(req.headers['sec-fetch-site']))throw failure('CROSS_SITE','Open this configuration page from its local launcher URL.',403);
       const url=new URL(req.url,origin);
+      // The launcher health probe is a Node caller without the app cookie; every page and API request needs it when the host app set a client secret.
+      if(!(req.method==='GET'&&url.pathname==='/health/project-launcher'))try{requireAppClient(req,{secret:clientSecret});}catch(error){throw failure(error.code,'Open this configuration page from the Saplingagent app.',error.status);}
       if(req.method==='GET'&&url.pathname==='/health/project-launcher'){
         const state=await projectState();
         return send(res,200,{root:project.root,instanceId,configurationMode:mode,busy:project.busy,...(state.finalization?{finalization:{id:state.finalization.id,phase:state.finalization.phase}}:{})});

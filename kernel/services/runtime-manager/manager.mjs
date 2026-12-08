@@ -317,7 +317,7 @@ export class RuntimeManager {
       if (!child.listenerBound) { await delay(25); continue; }
       let ready = false;
       try {
-        const response = await fetch(`http://127.0.0.1:${port}/`, {signal: AbortSignal.timeout(1000)});
+        const response = await fetch(`http://127.0.0.1:${port}/`, {headers: {Authorization: `Bearer ${this.token}`}, signal: AbortSignal.timeout(1000)});
         await response.body?.cancel();
         ready = response.ok;
       } catch {}
