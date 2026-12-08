@@ -1,5 +1,14 @@
 # Current progress of SeedAgent
 
+## Android app-only access, version code and AI wake lock — TASK-20261208-001
+
+- Claude Code, 2026-12-08, local branch `feat/kernel-android-termux` from `44aabe6`. Owner request; no main/release synchronization.
+- With `SAPLING_CLIENT_SECRET` (set only by the standalone APK) the gateway/control port, Agent, AI configuration page, kernel maintenance page and Vite dev server require the app cookie or the service token on every request. Internal launcher/worker/readiness probes send the service token. Desktop and Termux behaviour unchanged.
+- Standalone APK: app-private secret bound into PRoot and set as a WebView cookie; local settings/maintenance pages stay in the WebView; the service holds a wake lock while `GET /api/status` reports `activeRuns > 0` and releases it after a confirmed idle report; the chat shows a bilingual keep-screen-on reminder. versionCode now derives from the kernel version (1.0.3 → 1000300).
+- Verified: new contract/gateway tests and Agent HTTP test, Agent 68/68 (+1 new), AI configuration 98/98, kernel 42/42 after manifest regeneration, frontend 105/105 plus type check and build, JVM policy tests, check APK compile/sign with versionCode 1000300, live Vite gate (401 without cookie, 200 with it). Runtime-manager has 3 and launcher scripts 24 failures that reproduce identically on unmodified `44aabe6` (fixture environment), so they are pre-existing.
+- Not verified: standalone APK payload build, phone installation, real WebView cookie/settings flow and screen-off AI run. An already installed standalone app keeps its extracted project, so only the wake lock reaches it; app-only enforcement and the reminder need a fresh install. Notification permission (Android 13+) is not requested yet.
+- Handover: [Android launcher README](kernel/android-app/README.md), runtime-manager/Agent/AI configuration contracts.
+
 ## Standalone Android APK — TASK-20261207-005
 
 - The signed ARM64 APK starts its own Debian/Node runtime and project in app storage. It can be installed alongside the Termux launcher under a separate application ID.

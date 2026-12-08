@@ -96,6 +96,14 @@ Handover location: service tasks in its ai-tasks; project-level tasks in this do
 - Branch / checkout: `feat/kernel-android-termux`, current checkout, starting from `2ea7366`. Keep existing Termux project data and the upstream repositories intact.
 - Status: emulator and OnePlus verification passed for APK startup and Grok. On the OnePlus, the new project imported the approved Grok access snapshot, completed a real turn and wrote, read and removed a temporary file. The old launcher was uninstalled from the owner's phone profile after these checks. The new launcher, Grok readiness and the test session were verified afterward. Termux and its private project were retained. Handover: [standalone APK](kernel/android-app/README.md).
 
+### TASK-20261208-001 — Android app-only access, version code and AI wake lock
+
+- Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-08.
+- Scope: require an app-owned client secret for loopback browser requests when the standalone APK provides one (runtime-manager gateway/control, agent-runtime, ai-config and kernel maintenance pages); derive the APK versionCode from the kernel version; hold the Android wake lock while AI runs and show an in-page keep-screen-on reminder. Files: kernel/contracts, kernel/services/runtime-manager, kernel/services/ai-config, kernel/worker.mjs, kernel/launcher/manager.mjs, backend/agent-runtime, front/, kernel/android-app, related contracts/docs and kernel/manifest.json.
+- Out of scope: Termux launcher access model, desktop behaviour without the secret, notification permission (explanation only), APK project upgrade (owner: one kernel per standalone install), main/release synchronization.
+- Branch / checkout: `feat/kernel-android-termux`, current checkout, starting from `44aabe6`.
+- Status: implemented and self-checked on the host (see TODO.md). Phone installation and on-device acceptance pending. Handover: [Android launcher README](kernel/android-app/README.md).
+
 ### TASK-20261009-014
 
 - Execute AI: Codex/root, 2026-10-09; Project-level Git save tasks, no microservice business changes.
