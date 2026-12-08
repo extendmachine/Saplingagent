@@ -17,6 +17,8 @@ import { ContextUsageCounter } from '../features/context-usage/ContextUsageCount
 import { ArrowUp, Check, LoaderCircle, RotateCcw, Square, Wrench } from 'lucide-react';
 import { useSeedRuntime } from './useSeedRuntime';
 import type { Message } from './runtime-api';
+// The standalone Android APK marks its WebView user agent. There the phone may pause AI work when the screen turns off.
+const androidApp = typeof navigator !== 'undefined' && navigator.userAgent.includes('SaplingagentAndroid/');
 
 const convertMessage = (message: Message): ThreadMessageLike => ({
   id: message.id, role: message.role, ...(message.attachments?.length ? { attachments: message.attachments.map(completeAttachment) } : {}), content: [{ type: 'text', text: message.text }],
@@ -73,6 +75,7 @@ export function ChatPanel() {
       <div className="composer-area">
         {offline && agent.engineErrorIssue ? <ErrorNotice error={agent.engineErrorIssue} /> : null}
         <EngineControls agent={agent} composer={runtime.thread.composer} changingSession={changingSession} />
+        {agent.isRunning && androidApp && <div className="keep-screen-on" role="status">{t('chat.keepScreenOn')}</div>}
         {agent.error && <div className="chat-error" role="alert"><ErrorNotice error={agent.errorIssue} />{agent.retryable && <button type="button" disabled={agent.isRunning} onClick={() => { void agent.retry(); }}><RotateCcw size={12} />{t('common.retry')}</button>}</div>}
         <ComposerPrimitive.Root className="composer"><RestartDraft sessionId={agent.activeSessionId} /><ComposerAttachments />
           <ComposerPrimitive.Input addAttachmentOnPaste={false} className="composer-input" placeholder={t('chat.placeholder')} aria-label={t('chat.label')} rows={2} autoFocus />

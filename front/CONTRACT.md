@@ -199,3 +199,11 @@ are rendered using the current interface language.
 When the active conversation's last request failed before the engine produced an assistant message, reopening it restores the failed state from the request ledger. Retry requires a user action and uses the original request ID, attachment IDs and engine binding. For older snapshots without a recorded outcome, a failed assistant message still identifies a failed turn.
 
 A permanent response-storage error on the chat stream or its recovery subscription leaves the received answer visible for copying in the current view. A background session read for the same request cannot replace that answer with an older saved body.
+
+## Android keep-screen-on reminder (TASK-20261208-001)
+
+When the WebView user agent contains `SaplingagentAndroid/` (set by the
+standalone APK) and the active conversation is running, the composer shows the
+`chat.keepScreenOn` status notice (English/Simplified Chinese). Other browsers
+are unaffected. With `SAPLING_CLIENT_SECRET` set, the Vite development server
+answers only requests carrying the app cookie or the service token.
