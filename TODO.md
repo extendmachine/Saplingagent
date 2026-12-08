@@ -1,5 +1,13 @@
 # Current progress of SeedAgent
 
+## Automatic AI setup and sign-in navigation on Android — TASK-20261208-002
+
+- Claude Code, 2026-12-08, local branch `feat/kernel-android-termux`, commits `e943275`..`2ccb5c4`. Owner request; no main/release synchronization.
+- The runtime status page opens AI setup in the same page when no browser could open (once per configuration request); AI-only setup returns to the opening app page after finishing; both APKs route `window.open`/`target=_blank` (local pages in the WebView, sign-in sites in the system browser).
+- Verified: runtime-manager status tests 12/12 (one test updated from the old copy-address behaviour; suite still has the 3 pre-existing fixture failures), setup UI 53/53 plus new return-address test and type check (kernel dependencies installed locally under ignored `kernel/node_modules`), kernel 42/42 after manifest refresh, APK compile.
+- Phone: standalone APK from `2ccb5c4` (sha256 `8ca405a4…d678`) installed over the existing app with data kept. The phone was locked afterwards, so the flow was not exercised on the device. The existing app keeps its originally extracted project, so only the WebView routing reaches it; the auto-open and return pages need a fresh install.
+- Pending: owner decision on a fresh install, on-device Configure AI → setup → return flow, Grok import and screen-off AI run; delete the temporary `/sdcard/Download/grok-auth.json` after import.
+
 ## Android app-only access, version code and AI wake lock — TASK-20261208-001
 
 - Claude Code, 2026-12-08, local branch `feat/kernel-android-termux` from `44aabe6`. Owner request; no main/release synchronization.
