@@ -191,6 +191,10 @@ page shows a bilingual keep-screen-on reminder while AI runs. APK `versionCode`
 is `MAJOR*1000000 + MINOR*10000 + PATCH*100 + launcher_revision` from
 `kernel/manifest.json`. An APK reinstall does not replace the extracted project;
 the owner defines one kernel per standalone install.
+The standalone APK also offers an opt-in accessibility service (phone control)
+behind a loopback bridge that accepts only the app client secret; the project's
+MCP server exposes it as `phone_*` tools when the bridge file
+`/run/saplingagent-phone-bridge` exists. See `kernel/android-app/README.md`.
 
 Both APKs route `target=_blank` and `window.open` through `onCreateWindow`:
 local project pages (and, in the standalone APK, other local ports) load in the

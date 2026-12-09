@@ -258,6 +258,14 @@ TASK-20261010-013 through 018 / Codex/root / sequential detached candidate .work
 
 2026-10-11, Codex/root, detached .worktrees/branch-restart based on user-saved main07928eb. Runtime manager/gateway, Agent drain, frontend restart/draft/reconnect, workspace/builder drain, launcher/config/human docs implemented and self-checked with isolated tests and browser fixtures. No real inference/data/auth migration. Pending exact-version human test, main synchronization/push and first-adoption local launcher restart. Final test count and frozen SHA are recorded after freeze in .worktrees/coordination/{TODO,AI_TASKS}.md; main merge none. Other branch tips and independent canvas work preserved.
 
+### TASK-20261208-004 — Android phone control (accessibility) for the Agent
+
+- Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-08.
+- Scope: kernel/android-app (accessibility service, loopback bridge, manifest, strings, README), backend/mcp-runtime (phone-tools.mjs, server registration, tests, CONTRACT/SERVICE), kernel/CONTRACT.md, kernel/manifest.json, TODO.md.
+- Out of scope: Termux launcher, desktop MCP catalog, granting the accessibility permission on the owner's behalf, main/release synchronization.
+- Branch / checkout: `feat/kernel-android-termux`, current checkout, from `c2ec948`.
+- Status: implemented and host-checked; phone verification pending (see TODO.md).
+
 ### TASK-20261208-003 — Ask for battery-optimization exemption on Android
 
 - Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-08.

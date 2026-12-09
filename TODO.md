@@ -1,5 +1,12 @@
 # Current progress of SeedAgent
 
+## Android phone control for the Agent — TASK-20261208-004
+
+- Claude Code, 2026-12-08, local branch `feat/kernel-android-termux`. Owner request ("let it control other apps, e.g. the browser"); no main/release synchronization.
+- Standalone APK: opt-in accessibility service "Saplingagent phone control" plus a loopback bridge (OS-assigned port, Bearer app client secret) bound into PRoot at `/run/saplingagent-phone-bridge`. MCP adds 11 `phone_*` tools (screen tree/screenshot, tap, swipe, scroll, type, keys, open app/URL, list apps) only when that file exists.
+- Verified: MCP tests 7/7 (3 new for phone tools), Java compile via the launcher build.
+- Pending: fresh install, owner turns on the accessibility service (Android may require "Allow restricted settings" for sideloaded apps), on-device bridge check and an AI-driven browser test.
+
 ## Android battery-optimization exemption — TASK-20261208-003
 
 - Claude Code, 2026-12-08, local branch `feat/kernel-android-termux`. Owner request; no main/release synchronization.
