@@ -176,8 +176,8 @@
     },
     {
       "path": "kernel/android-app/build-standalone.sh",
-      "sha256": "1e4d5a9cbfd14e2e550ef1a8a3b06ff6d25e04bacfc72eeb6e610bdddc8268ef",
-      "bytes": 3565,
+      "sha256": "b200fb0510f66a3ca6581e72d2c846fb4a3315e599e7705dde5ab773049f0f16",
+      "bytes": 5512,
       "executable": false
     },
     {
@@ -278,8 +278,8 @@
     },
     {
       "path": "kernel/android-app/standalone/start.sh",
-      "sha256": "d49f94d284c03371ab6b42896e79200f26fa4d23b5aba4a7fec0322b1f0b377e",
-      "bytes": 1410,
+      "sha256": "446cad6176ea2feb7177328a0ac040544949de73c0ec57dffca0e4212b5dadda",
+      "bytes": 1763,
       "executable": false
     },
     {

@@ -1,6 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 project="$1"
+# "prepare" (used only while building the APK) installs Grok Build and the
+# project's locked dependencies at the same in-PRoot path, then exits, so a
+# fresh install starts without downloading them.
+mode="${2:-start}"
 
 install_grok() (
   set -e
@@ -21,6 +25,11 @@ install_grok() (
   mv -f -- "$staged" "$destination/grok"
 )
 
+export SAPLING_RUNTIME_MODE=shared SAPLING_RUNTIME_HOME="$project/.runtime/android-tools" SAPLING_NO_OPEN=1
+if [[ "$mode" == prepare ]]; then
+  install_grok
+  exec /bin/bash "$project/kernel/scripts/linux/bootstrap.sh" ensure-dependencies
+fi
 install_grok &
 # The APK binds its app-private secret here. With it, the project answers only
 # the APK's WebView (cookie) and internal callers holding the service token.
@@ -28,5 +37,4 @@ if [[ -s /run/saplingagent-client-secret ]]; then
   SAPLING_CLIENT_SECRET="$(< /run/saplingagent-client-secret)"
   export SAPLING_CLIENT_SECRET
 fi
-export SAPLING_RUNTIME_MODE=shared SAPLING_RUNTIME_HOME="$project/.runtime/android-tools" SAPLING_NO_OPEN=1
 exec /bin/bash "$project/Saplingagent.sh" --platform linux start --no-open
