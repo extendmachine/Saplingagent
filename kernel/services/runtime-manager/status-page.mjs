@@ -40,6 +40,13 @@ function render(s){
   if(!rows.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=4;cell.textContent=t("No managed services are running.");row.appendChild(cell);rows.push(row)}byId('services').replaceChildren(...rows);
 }
 async function request(route,body,timeout=5000){const response=await fetch(route,{method:body?'POST':'GET',cache:'no-store',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(timeout)});const data=await response.json();if(!response.ok)throw Object.assign(Error(data.error?.message||t("The operation could not be completed.")),{code:data.error?.code});return data}
+const openedConfigurations=new Set();
+function openConfigurationHere(url){
+  const key='saplingagent-configuration-opened:'+(configuration.id||url.href);
+  if(openedConfigurations.has(key))return false;openedConfigurations.add(key);
+  try{if(sessionStorage.getItem(key))return false;sessionStorage.setItem(key,'1')}catch{}
+  setTimeout(()=>location.assign(url.href),300);return true;
+}
 function renderConfiguration(){
   const address=byId('configuration-address');address.hidden=true;address.value='';
   let text='';
@@ -50,6 +57,8 @@ function renderConfiguration(){
     if(url&&url.protocol==='http:'&&url.hostname==='127.0.0.1'&&url.port&&url.pathname==='/'&&!url.search&&!url.hash&&!url.username&&!url.password){
       address.value=url.href;address.hidden=false;
       text=t(configuration.browserRequested?'Requested AI setup in your default browser. If no window appears, copy the address below into a new tab.':'Setup is ready, but the browser could not open. Copy the address below into a new tab.');
+      // No external browser (Android app WebView, headless host): open setup here once per request.
+      if(!configuration.browserRequested&&openConfigurationHere(url))text=t('Opening AI setup on this page…');
     }
   }
   byId('configuration-message').textContent=text;enable();

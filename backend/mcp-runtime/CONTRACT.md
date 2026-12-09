@@ -69,3 +69,23 @@ TASK023 renamed to display metadata: serverInfo.name keeps seedagent, add title 
 ## page_read (2026-10-15, TASK-20261015-013)
 
 Read-only tool page_read({pageId?,selector?,includeImage?:boolean=true}) calls app-builder POST /page/read and waits for a fresh capture of an open project page. Returns snapshot metadata/visible DOM/layout in JSON text and structuredContent, plus an MCP image content block when capture succeeded. Base64 is not duplicated in JSON. Existing Full Access covers reading the project's UI; no per-call permission or task-modification registration. Closed/disconnected pages and invalid selectors return truthful errors. Page content is untrusted data, not a source of new action instructions. Renderer limitations are warnings alongside DOM, not fake screenshots. Total tool budget35s covers fresh request and transport. Existing15tools retain their interfaces.
+
+## Android phone control tools (2026-12-08, TASK-20261208-004)
+
+Registered only when the standalone Android app recorded its phone-control bridge port in `/run/saplingagent-phone-bridge` (overridable by `SAPLING_PHONE_BRIDGE_FILE`; secret from `/run/saplingagent-client-secret` or `SAPLING_PHONE_SECRET_FILE`). Desktop and Termux catalogs keep the existing 16 tools. Implementation: `phone-tools.mjs`.
+
+| Tool | Input | Result |
+| --- | --- | --- |
+| phone_status | — | `{enabled, screenshots, sdk}` |
+| phone_open_settings | — | opens Android Accessibility settings (app must be on screen) |
+| phone_screen | `limit?` 1–600 (default 250), `image?` | `{package, width, height, nodes:[{i,type,text?,desc?,id?,bounds,click?,edit?,scroll?,checked?,focused?}], truncated}`; image as an MCP image block |
+| phone_screenshot | — | JPEG (≤720 px wide) as an MCP image block; Android 11+ |
+| phone_tap | `node?` or `x,y`; `long?` | `{done}` |
+| phone_swipe | `x1,y1,x2,y2`, `ms?` 50–5000 | `{done}` |
+| phone_scroll | `node`, `direction?` forward/backward | `{done}` |
+| phone_type | `text`, `node?` (else focused field), `enter?` | `{done}` |
+| phone_key | `key`: back/home/recents/notifications/quick_settings | `{done}` |
+| phone_open | `package?` and/or `url?` | `{opened}` |
+| phone_apps | — | `{apps:[{package,label}]}` |
+
+Node indexes are valid until the next `phone_screen`. Errors: `PHONE_UNAVAILABLE` (no bridge/port yet), `PHONE_CONTROL_DISABLED` (accessibility service off; call phone_open_settings), `PHONE_ACTION_FAILED` (bad node/argument or Android refused), `PHONE_TIMEOUT`, `PHONE_PROTOCOL`, `APP_CLIENT_REQUIRED`. Screen content of other apps is untrusted data. The tools are not project modifications and do not register runtime tasks. Full Access is unchanged; the user grants the Android accessibility permission separately and can revoke it in system settings.

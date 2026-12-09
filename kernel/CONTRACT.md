@@ -2,7 +2,7 @@
 
 TASK-20261016-001,2026-10-16. Kernel is project-local platform tooling; the runtime gateway hosts its control and a temporary copied loopback worker owns upgrades. Public library exports are in kernel/manager.mjs; the launcher calls kernel/cli.mjs as a separate command. Metadata and startup interlock are kernel/contracts/kernel.mjs, not another service's private implementation.
 
-Manifest kernel/manifest.json: schemaVersion3,layoutVersion1,version 1.0.3,appApi1,minNode,notes and files[{path,sha256,bytes,executable}]. Current membership is defined by isContainedKernelPath and the manifest in kernel/contracts/kernel.mjs; isKernelPath additionally recognizes historical baselines for migration and recovery. Kernel owns install/update tooling, complete process restart, AI configuration/engine adapters and their explicitly declared shared contracts. The mixed Agent HTTP/chat entry, application frontend entry/styles/build/dependency files, chat UI, workspace/context, builder/page reading, the existing application MCP runtime and all Skills/plugin registrations are application-owned. Their source remains in the complete distribution, freely editable and outside kernel update/deletion/restore. Runtime/services config,rules/AGENTS/goals/records,data,secrets,Git metadata,logs and installed dependencies remain excluded. Full Access is unchanged; membership is an update package boundary, not a tool permission boundary.
+Manifest kernel/manifest.json: schemaVersion3,layoutVersion1,version 1.0.4,appApi1,minNode,notes and files[{path,sha256,bytes,executable}]. Current membership is defined by isContainedKernelPath and the manifest in kernel/contracts/kernel.mjs; isKernelPath additionally recognizes historical baselines for migration and recovery. Kernel owns install/update tooling, complete process restart, AI configuration/engine adapters and their explicitly declared shared contracts. The mixed Agent HTTP/chat entry, application frontend entry/styles/build/dependency files, chat UI, workspace/context, builder/page reading, the existing application MCP runtime and all Skills/plugin registrations are application-owned. Their source remains in the complete distribution, freely editable and outside kernel update/deletion/restore. Runtime/services config,rules/AGENTS/goals/records,data,secrets,Git metadata,logs and installed dependencies remain excluded. Full Access is unchanged; membership is an update package boundary, not a tool permission boundary.
 
 Schema3 deliberately refuses earlier schema1 and schema2 baselines, plans and backup manifests before source writes. Old updaters reject3 before treating released application modules as deletions. Use a deliberate complete-tooling transition from0.9.1; preserve originals and customer data. Never regenerate a recipient baseline to hide core edits.
 
@@ -63,7 +63,7 @@ old distributed layout; restoring an explicit backup remains available.
 
 ## Unified kernel version (2026-10-19)
 
-There is one current Saplingagent version: kernel 1.0.3. kernel/manifest.json is authoritative. UI, setup, Bash, packages and upgrade targets use that installed value, never a separate product number. config/release.json and JSON releaseVersion/productVersion fields are deprecated compatibility mirrors/aliases, not independent identities; source packaging verifies agreement. Kernel-only maintenance changes the displayed kernel version without touching business configuration. Missing/invalid installed metadata is unavailable in UI, not a claimed baseline. Git revisions remain source identifiers.
+There is one current Saplingagent version: kernel 1.0.4. kernel/manifest.json is authoritative. UI, setup, Bash, packages and upgrade targets use that installed value, never a separate product number. config/release.json and JSON releaseVersion/productVersion fields are deprecated compatibility mirrors/aliases, not independent identities; source packaging verifies agreement. Kernel-only maintenance changes the displayed kernel version without touching business configuration. Missing/invalid installed metadata is unavailable in UI, not a claimed baseline. Git revisions remain source identifiers.
 
 New comparison normalizes only historical labels0.90→0.9.0,0.91→0.9.2,0.92→0.9.3; original manifests/backups stay byte-exact. Shipped old comparators cannot understand0.9.4. Stop the app, download new tooling into an isolated .cache subfolder, then run that tooling's kernel/cli.mjs --root ORIGINAL_APP check/update with the project-local Node. Default is preview; update requires existing explicit risk acknowledgement and refuses conflicts/live targets. Never overwrite/rebaseline local core edits or regenerate a customer manifest to hide them. Source recovery remains explicit.
 
@@ -153,3 +153,51 @@ The public `kernel/localization/` contract provides keyed English/Simplified Chi
 ## Current shared tool runtime (2026-11-03)
 
 TASK-20261103-001 supersedes historical project-local-tool-only statements for third-party Node/npm, Codex/Claude/OpenCode programs, engine SDKs, Go and their download cache. Installation detects compatible local programs, otherwise uses a per-user versioned shared library. Native launch, repair and full app/backend restart resolve the same bindings. Project credentials/sessions/config/data/logs/build output remain local. Portable mode is available. See kernel/tooling/CONTRACT.md (from the project root), rule11 and docs/shared-runtime.html. Shared tools were introduced in kernel 1.0.0. Native Windows acceptance is tracked separately.
+## Android preview
+
+The Termux host entry is `bash Saplingagent.sh android {install|start|configure|doctor}`.
+It uses ARM64 Debian 12 via PRoot-Distro and forwards to the existing headless
+Linux CLI with portable tools. Its only application bind is the current
+project, which must reside in private Termux home storage. The canonical host
+path determines a stable, distinct guest path. The frontend, configuration
+service and backends keep their existing loopback binding and service interfaces.
+Setup stays in the same PRoot session until its independent configuration process
+and handoff have exited. Existing project data, configuration, logs and account
+files are written through the project bind.
+
+The signed Android launcher under `kernel/android-app/` displays the existing
+project gateway in WebView. It verifies the configured folder through
+`GET /api/runtime/status` and uses the Termux per-app command permission to
+start only that project. Navigation to external sites opens the system
+browser. Runtime and model credentials remain in the Termux project.
+
+The standalone ARM64 APK packages the PRoot host and loader as Android native
+executables and initializes Debian/Node and a clean project in its own app data.
+A non-exported Android foreground service starts the existing Linux CLI. The
+WebView checks the gateway's loopback status against the instance ID and port
+from that app-private project's runtime-address receipt. This APK uses a separate
+Android application ID and does not read or import the Termux project's data.
+
+The standalone APK creates a random app-private secret
+(`files/.android-runtime/client-secret`), binds it into PRoot and exports it as
+`SAPLING_CLIENT_SECRET`; its WebView sends it as a host-only `sapling_client`
+cookie and keeps local configuration/maintenance pages in the WebView. Other
+Android apps can reach 127.0.0.1 but are refused (see the runtime-manager
+contract). The service polls `GET /api/status` with the service token and holds a
+partial wake lock while `activeRuns > 0`, renewing it every check (10-minute
+bound) and releasing it after a confirmed idle report. When the activity leaves
+the screen it briefly holds the CPU so this check can run before suspend. The
+page shows a bilingual keep-screen-on reminder while AI runs. APK `versionCode`
+is `MAJOR*1000000 + MINOR*10000 + PATCH*100 + launcher_revision` from
+`kernel/manifest.json`. An APK reinstall does not replace the extracted project;
+the owner defines one kernel per standalone install.
+The standalone APK also offers an opt-in accessibility service (phone control)
+behind a loopback bridge that accepts only the app client secret; the project's
+MCP server exposes it as `phone_*` tools when the bridge file
+`/run/saplingagent-phone-bridge` exists. See `kernel/android-app/README.md`.
+
+Both APKs route `target=_blank` and `window.open` through `onCreateWindow`:
+local project pages (and, in the standalone APK, other local ports) load in the
+main WebView; provider sign-in and other sites open the system browser. With the
+runtime status page and AI-only setup above, Settings → Configure AI opens setup
+and returns to the chat without copying an address.

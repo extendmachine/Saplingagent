@@ -4,6 +4,15 @@ Run `bash Saplingagent.sh` from a complete project folder using macOS Terminal,
 GNU/Linux Bash or Windows Git Bash. Installation prepares the required runtime
 and opens the configuration page. Start and diagnostics operate on this project.
 
+## Android Termux preview
+
+`bash Saplingagent.sh android install` in ARM64 Termux sets up PRoot-Distro's
+Debian 12 and delegates to the headless Linux launcher. The project uses
+portable tools and lives in private Termux storage. `android start`,
+`android configure` and `android doctor` use the same guest environment.
+See [Android setup](../../docs/android-install.html). Create a local source
+candidate from a committed ref with `node kernel/scripts/package-android.mjs HEAD dist`.
+
 ## Install a release snapshot
 
 The remote `install.sh` resolves the public release branch to a commit and

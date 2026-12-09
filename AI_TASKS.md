@@ -59,6 +59,51 @@ Handover location: service tasks in its ai-tasks; project-level tasks in this do
 
 ## Project-level task record
 
+### TASK-20261207-001 — Android 本机运行
+
+- 执行 AI / 协调与权威索引：Codex，当前独立检出根目录的本文件。
+- 功能与授权：按用户要求从 v1.0.3 拉取源码并在当前文件夹实现 Android 第一阶段，使用 ARM64 Termux + PRoot Debian 验证本机项目、网页、后端和 Codex。
+- 分支与工作目录：`feat/kernel-android-termux`，`/Users/xty/Desktop/projctworks/25.3手机版本`。基线 `ea168af3`。
+- 范围：内核 Android 启动入口、设备条件检查、测试、安装文档与本地候选包。原仓库、既有凭据、其他平台实现细节和上游发布不在范围内。
+- 状态：2026-12-07 实现和模拟器自测通过，待物理设备与真实账号验收。候选提交以当前功能分支及包中 delivery.json 为准。
+- 交接：本记录及内核 Android 合同和部署说明。
+
+### TASK-20261207-002 — Android WebView request compatibility
+
+- Execute AI / authority: Codex, current checkout's root AI_TASKS.md.
+- Function and scope: frontend browser cancellation compatibility and focused regression coverage following Android 14 emulator WebView 113 evidence. The session, status, title and page-context requests use the existing routes.
+- Branch / working directory: `feat/kernel-android-termux`, `/Users/xty/Desktop/projctworks/25.3手机版本`. Assigned 2026-12-07. No off-device changes.
+- Status: implemented; frontend tests, build and Android WebView history/follow-up passed. Candidate revision is recorded by the branch and Android package. Handover: this record and the frontend contract.
+
+### TASK-20261207-003 — Android launcher APK and phone acceptance
+
+- Execute AI / authority: Codex, current checkout's root AI_TASKS.md.
+- Authorization and scope: implement, sign locally and install a Saplingagent APK with a desktop icon and access to the existing phone project. Diagnose the phone failure and verify the launcher with the installed Grok configuration.
+- Working directory and branch: `/Users/xty/Desktop/projctworks/25.3手机版本`, `feat/kernel-android-termux`, starting from `80c52b8`. Scope includes Android launcher source, APK build, device setup, diagnostics and documentation. Existing user credentials and conversations remain private.
+- Status: implemented, signed and installed on the OnePlus device. Native WebView, Grok reply, foreground return and post-stop cold launch passed. Source stays on this local candidate branch. Handover: [Android launcher build and setup](kernel/android-app/README.md).
+
+### TASK-20261207-004 — Android reconnect and startup status
+
+- Execute AI / authority: Codex, current checkout's root AI_TASKS.md.
+- Scope: diagnose the intermittent Android startup screen, distinguish a delayed loopback response from a stopped project, and locally build and install the updated launcher on the connected phone.
+- Branch and baseline: `feat/kernel-android-termux` from `648d434`, current independent checkout. Scope is the Android launcher, its policy test, and related documentation.
+- Status: built, signed and installed as Android version code 3. JVM policy tests, Android slow-response/reconnect fixture, and OnePlus foreground return passed. Handover: kernel/android-app/README.md.
+
+### TASK-20261207-005 — Standalone Android APK
+
+- Execution AI / authority: Codex, current checkout's root AI_TASKS.md.
+- Authorization and scope: build and test a signed Saplingagent APK that hosts its own ARM64 Debian runtime and local project without a separate Termux app. Scope covers the Android launcher, build and runtime packaging, related contracts and documentation, and local device acceptance.
+- Branch / checkout: `feat/kernel-android-termux`, current checkout, starting from `2ea7366`. Keep existing Termux project data and the upstream repositories intact.
+- Status: emulator and OnePlus verification passed for APK startup and Grok. On the OnePlus, the new project imported the approved Grok access snapshot, completed a real turn and wrote, read and removed a temporary file. The old launcher was uninstalled from the owner's phone profile after these checks. The new launcher, Grok readiness and the test session were verified afterward. Termux and its private project were retained. Handover: [standalone APK](kernel/android-app/README.md).
+
+### TASK-20261208-001 — Android app-only access, version code and AI wake lock
+
+- Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-08.
+- Scope: require an app-owned client secret for loopback browser requests when the standalone APK provides one (runtime-manager gateway/control, agent-runtime, ai-config and kernel maintenance pages); derive the APK versionCode from the kernel version; hold the Android wake lock while AI runs and show an in-page keep-screen-on reminder. Files: kernel/contracts, kernel/services/runtime-manager, kernel/services/ai-config, kernel/worker.mjs, kernel/launcher/manager.mjs, backend/agent-runtime, front/, kernel/android-app, related contracts/docs and kernel/manifest.json.
+- Out of scope: Termux launcher access model, desktop behaviour without the secret, notification permission (explanation only), APK project upgrade (owner: one kernel per standalone install), main/release synchronization.
+- Branch / checkout: `feat/kernel-android-termux`, current checkout, starting from `44aabe6`.
+- Status: implemented and self-checked on the host; APK built and installed on the OnePlus over the existing app (data kept), startup and screen-off wake-lock check passed. AI-run wake lock and fresh-install access check pending; Grok token expired (see TODO.md). Handover: [Android launcher README](kernel/android-app/README.md).
+
 ### TASK-20261009-014
 
 - Execute AI: Codex/root, 2026-10-09; Project-level Git save tasks, no microservice business changes.
@@ -212,3 +257,35 @@ TASK-20261010-013 through 018 / Codex/root / sequential detached candidate .work
 ## TASK-20261011-009 through 014 — Version-compatible restart candidate
 
 2026-10-11, Codex/root, detached .worktrees/branch-restart based on user-saved main07928eb. Runtime manager/gateway, Agent drain, frontend restart/draft/reconnect, workspace/builder drain, launcher/config/human docs implemented and self-checked with isolated tests and browser fixtures. No real inference/data/auth migration. Pending exact-version human test, main synchronization/push and first-adoption local launcher restart. Final test count and frozen SHA are recorded after freeze in .worktrees/coordination/{TODO,AI_TASKS}.md; main merge none. Other branch tips and independent canvas work preserved.
+
+### TASK-20261209-001 — Phone bridge stale port and idle-connection fixes
+
+- Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-09 after the read-only review.
+- Scope: kernel/android-app PhoneBridge/StandaloneService/StandaloneRuntime (clear the bridge port file when the bridge is not running; bound request read time and widen the connection pool), its README, kernel/manifest.json, TODO.md; then a read-only pre-release review.
+- Out of scope: prompt-injection hardening (owner accepts model judgement), the other low review items, main/release synchronization, push.
+- Branch / checkout: `feat/kernel-android-termux`, current checkout, from `6d508b3`; fix commit `600d1c3`.
+- Status: implemented and host-checked; on-device bridge check pending (phone locked). Pre-release findings in TODO.md. Not pushed; no main/release sync.
+
+### TASK-20261208-004 — Android phone control (accessibility) for the Agent
+
+- Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-08.
+- Scope: kernel/android-app (accessibility service, loopback bridge, manifest, strings, README), backend/mcp-runtime (phone-tools.mjs, server registration, tests, CONTRACT/SERVICE), kernel/CONTRACT.md, kernel/manifest.json, TODO.md.
+- Out of scope: Termux launcher, desktop MCP catalog, granting the accessibility permission on the owner's behalf, main/release synchronization.
+- Branch / checkout: `feat/kernel-android-termux`, current checkout, from `c2ec948`.
+- Status: implemented; host checks and on-device end-to-end browser control verified 2026-12-08 (see TODO.md). Not pushed; no main/release sync.
+
+### TASK-20261208-003 — Ask for battery-optimization exemption on Android
+
+- Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-08.
+- Scope: standalone Android manifest permission, first-launch exemption dialog and strings in kernel/android-app, its README, kernel/manifest.json, TODO.md.
+- Out of scope: Termux launcher behaviour, notification permission, main/release synchronization.
+- Branch / checkout: `feat/kernel-android-termux`, current checkout, from `acb2487`.
+- Status: implemented; on the phone the owner granted the exemption and the app kept running with the screen off during the 2026-12-08 end-to-end run (see TODO.md). Not pushed; no main/release sync.
+
+### TASK-20261208-002 — Open AI settings and sign-in automatically on Android
+
+- Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-08.
+- Scope: when the runtime cannot open a browser, the status page opens the AI configuration page itself; AI-only setup returns to the app page that opened it; the Android WebView handles `window.open`/`target=_blank` (local pages in the app, sign-in sites in the system browser). Files: kernel/services/runtime-manager/status-page.mjs, kernel/localization, kernel/ui/setup, kernel/android-app, related contracts/docs and kernel/manifest.json.
+- Out of scope: a new Grok in-app sign-in (Grok Build still uses its CLI or account-file import), main/release synchronization.
+- Branch / checkout: `feat/kernel-android-termux`, current checkout, starting from `4fb7891`.
+- Status: implemented; on-device Configure AI auto-open and Finish AI setup return verified 2026-12-08 on a fresh install (see TODO.md). Not pushed; no main/release sync.

@@ -18,3 +18,15 @@ Do not embed tokens/passwords in remote URLs. Local configuration is not publica
 | Open Source Initiative — MIT | https://opensource.org/license/mit | Standard MIT text for project-owned source/documents; commercial use with retained copyright/permission notice including this project's upstream URL | No login to read |
 
 The owner explicitly replaced the previous noncommercial policy. Dependencies, imported materials and provider authentication keep their own terms. Historical release artifacts were not rewritten.
+
+## Android preview — checked 2026-12-07, TASK-20261207-001
+
+| Source | Official URL | Purpose | Authentication |
+| --- | --- | --- | --- |
+| Termux | https://github.com/termux/termux-app#installation | Install the ARM64 terminal app and check Android process limits | None |
+| Termux PRoot-Distro | https://github.com/termux/proot-distro | Install Debian 12 and use the isolated bind and process-lifetime options | None for public Debian images |
+| Codex authentication | https://learn.chatgpt.com/docs/auth | Enable device-code sign-in when needed and use the existing Codex login | The user's own ChatGPT account |
+| Android Emulator | https://developer.android.com/studio/run/emulator | Validate on an Android ARM64 emulator | None |
+| Termux RUN_COMMAND | https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent | Start the phone project from its launcher using a per-app permission | Termux command permission |
+| Android WebView | https://developer.android.com/develop/ui/views/layout/webapps/webview | Display the local Saplingagent gateway in the APK | None |
+| Android app signing | https://developer.android.com/studio/publish/app-signing | Sign the locally installed launcher | Locally managed signing key |

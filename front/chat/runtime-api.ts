@@ -1,3 +1,5 @@
+import { anyAbortSignal } from '../abort-signal.ts';
+
 export type AttachmentMetadata = { id: string; name: string; contentType: string; size: number; kind: 'image' | 'file'; sha256?: string; url?: string };
 export type Message = { id: string; role: 'user' | 'assistant'; text: string; status?: string; requestId?: string; attachments?: AttachmentMetadata[] };
 export type Approval = { id: string; kind: string; description: string; choices?: (string | { label?: string; value?: string; decision?: string })[] };
@@ -69,7 +71,7 @@ export async function checkedFetch(url: string, options?: RequestInit, timeoutMs
   let response: Response;
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), timeoutMs);
-  const signal = options?.signal ? AbortSignal.any([options.signal, timeout.signal]) : timeout.signal;
+  const signal = options?.signal ? anyAbortSignal([options.signal, timeout.signal]) : timeout.signal;
   try { response = await fetch(url, { ...options, signal }); } catch (error) {
     if (timeout.signal.aborted && !options?.signal?.aborted) throw new Error('Local service response timed out. Retry or restart the service.');
     if (error instanceof DOMException && error.name === 'AbortError') throw error;

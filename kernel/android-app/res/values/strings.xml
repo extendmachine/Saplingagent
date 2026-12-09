@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Saplingagent</string>
+    <string name="connecting">Connecting to the project on this phone…</string>
+    <string name="starting">Starting the local project in Termux…</string>
+    <string name="reconnecting">Waiting for the local project to respond…</string>
+    <string name="stopped">The local project is stopped.</string>
+    <string name="start_failed">The local project could not start. Check Termux for details.</string>
+    <string name="unavailable">The local project is taking longer to start. Check the Termux session or try again.</string>
+    <string name="permission_needed">Allow Saplingagent to launch its project in Termux.</string>
+    <string name="termux_missing">Install Termux and set up the Saplingagent project on this phone first.</string>
+    <string name="termux_error">Could not start the Termux session. Open Termux to check setup.</string>
+    <string name="start">Start project</string>
+    <string name="open_termux">Open Termux</string>
+    <string name="standalone_name">Saplingagent (Local)</string>
+    <string name="local_starting">Starting the project on this phone…</string>
+    <string name="local_preparing">Preparing the local runtime for the first launch…</string>
+    <string name="local_failed">The local runtime could not start. Try starting the project again.</string>
+    <string name="local_running">Local project service</string>
+    <string name="local_stop">Stop local project</string>
+    <string name="background_title">Keep AI running with the screen off</string>
+    <string name="background_message">Some phones freeze apps soon after the screen turns off, which stops setup and AI runs. Allow Saplingagent to ignore battery optimization. If your phone has an \"Allow background activity\" switch in the app\'s battery settings, turn it on too.</string>
+    <string name="background_allow">Allow</string>
+    <string name="background_settings">App settings</string>
+    <string name="background_later">Not now</string>
+    <string name="phone_control_name">Saplingagent phone control</string>
+    <string name="phone_control_description">Lets the AI in your Saplingagent project read the screen, tap, swipe, type and open apps on this phone when you ask it to. It can see everything on screen, including passwords you type; turn it off when you are not using it.</string>
+</resources>

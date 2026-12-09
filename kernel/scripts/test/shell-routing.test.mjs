@@ -11,7 +11,7 @@ async function fixture(t, os = 'MINGW64_NT-10.0-19045') {
   const parent = path.join(project, '.cache/shell-routing'); await fs.mkdir(parent, { recursive: true });
   const root = await fs.mkdtemp(path.join(parent, "中文 app's "));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
-  for (const file of ['kernel/localization/installer-messages.sh','kernel/localization/installer-messages.ps1','Saplingagent.sh','kernel/scripts/platform.sh','kernel/scripts/Saplingagent.sh', 'kernel/scripts/windows/bootstrap.sh', 'kernel/scripts/windows/bootstrap.ps1']) {
+  for (const file of ['kernel/localization/installer-messages.sh','kernel/localization/installer-messages.ps1','Saplingagent.sh','kernel/scripts/platform.sh','kernel/scripts/Saplingagent.sh', 'kernel/scripts/windows/bootstrap.sh', 'kernel/scripts/windows/bootstrap.ps1', 'kernel/scripts/android/bootstrap.sh']) {
     await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true }); await fs.copyFile(path.join(project, file), path.join(root, file));
   }
   for(const platform of ['linux','macos']){
@@ -97,6 +97,47 @@ test('invalid Windows action flags stop before PowerShell or downloads', async t
   assert.equal((await run(f, ['doctor', '--repair'])).code, 2);
   assert.equal((await run(f, ['install', '--repair', '--other'])).code, 2);
   await assert.rejects(fs.access(path.join(f.root, 'capture.jsonl')));
+});
+
+test('Android binds only its private project, keeps the setup session alive, and reuses Debian on start', async t => {
+  const f = await fixture(t, 'aarch64');
+  const bin = path.join(f.root, 'fake-bin');
+  const mock = (name, script) => fs.writeFile(path.join(bin, name), '#!/bin/bash\n' + script, { mode: 0o755 });
+  const calls = path.join(f.root, 'proot-calls');
+  await mock('dpkg', 'echo aarch64');
+  await mock('pkg', 'exit 70');
+  await mock('sha256sum', 'echo "abcdef123456  -"');
+  await mock('proot-distro', `
+    if [ "$1" = list ]; then
+      if [ -f "$DISTRO_MARKER" ]; then echo saplingagent-debian; fi
+      exit 0
+    fi
+    printf '%s\\0' "$@" >> "$PROOT_CALLS"
+    if [ "$1" = install ]; then touch "$DISTRO_MARKER"; fi
+    for arg in "$@"; do last="$arg"; done
+    if [ "$last" = start ]; then exit 19; fi
+    exit 0
+  `);
+  Object.assign(f.env, {
+    HOME: path.dirname(f.root),
+    PROOT_CALLS: calls,
+    DISTRO_MARKER: path.join(f.root, 'distro-marker'),
+  });
+  delete f.env.TERMUX_VERSION;
+  assert.match((await run(f, ['--lang', 'en', 'android', 'start'])).output, /Termux host terminal/);
+  f.env.TERMUX_VERSION = '0.118.3';
+  assert.match((await run(f, ['--lang', 'en', 'android', 'start'])).output, /android install first/);
+  assert.equal((await run(f, ['android', 'install', '--repair', '--lang', 'zh'])).code, 0);
+  const started = await run(f, ['--lang', 'en', 'android', 'start']);
+  assert.equal(started.code, 19, started.output);
+  const forwarded = (await fs.readFile(calls, 'utf8')).split('\0');
+  assert.equal(forwarded.filter(arg => arg === '--name').length, 1);
+  assert.equal(forwarded.filter(arg => arg === '--no-kill-on-exit').length, 1);
+  const guest = '/opt/saplingagent/abcdef123456/' + path.basename(f.root);
+  assert.equal(forwarded.filter(arg => arg === f.root + ':' + guest).length, 2);
+  assert.equal(forwarded.filter(arg => arg === 'SAPLING_RUNTIME_MODE=portable').length, 2);
+  assert.deepEqual(forwarded.slice(-7), [guest + '/Saplingagent.sh', '--platform', 'linux', '--lang', 'en', 'start', '']);
+  assert.ok(forwarded.includes('--repair'));
 });
 
 test('Windows kernel routes optional update acknowledgement and recovery ID without shell interpolation',async t=>{const f=await fixture(t),id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';for(const args of [[],['status'],['check'],['update','--accept-risk'],['restore',id]])assert.equal((await run(f,['kernel',...args])).code,7);const rows=await records(f.root);assert.deepEqual(rows.map(x=>[x.action,x.flag,x.secondFlag]),[['kernel','',''],['kernel','status',''],['kernel','check',''],['kernel','update','--accept-risk'],['kernel','restore',id]]);assert.equal((await run(f,['kernel','restore','../escape'])).code,2);assert.equal((await records(f.root)).length,5);});

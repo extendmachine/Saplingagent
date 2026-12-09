@@ -1,0 +1,27 @@
+<resources>
+    <string name="app_name">Saplingagent</string>
+    <string name="connecting">正在连接本机项目…</string>
+    <string name="starting">正在 Termux 中启动本机项目…</string>
+    <string name="reconnecting">本机项目暂未响应，正在重连…</string>
+    <string name="stopped">本机项目未运行。</string>
+    <string name="start_failed">本机项目启动失败，请在 Termux 查看详情。</string>
+    <string name="unavailable">本机项目启动时间较长。可以查看 Termux 会话或重试。</string>
+    <string name="permission_needed">允许 Saplingagent 在 Termux 中启动本机项目。</string>
+    <string name="termux_missing">请先安装 Termux，并在手机上完成 Saplingagent 项目配置。</string>
+    <string name="termux_error">无法启动 Termux 会话。请打开 Termux 检查配置。</string>
+    <string name="start">启动项目</string>
+    <string name="open_termux">打开 Termux</string>
+    <string name="standalone_name">Saplingagent（本机）</string>
+    <string name="local_starting">正在启动手机上的项目…</string>
+    <string name="local_preparing">正在准备首次启动所需的本机环境…</string>
+    <string name="local_failed">本机运行环境启动失败，可以重试。</string>
+    <string name="local_running">本机项目服务</string>
+    <string name="local_stop">停止本机项目</string>
+    <string name="background_title">熄屏后让 AI 继续运行</string>
+    <string name="background_message">部分手机在熄屏后很快会冻结应用，导致安装和 AI 任务中断。请允许 Saplingagent 不受电池优化限制；如果应用的耗电设置里有“允许后台行为”开关，也请一并打开。</string>
+    <string name="background_allow">允许</string>
+    <string name="background_settings">应用设置</string>
+    <string name="background_later">暂不</string>
+    <string name="phone_control_name">Saplingagent 手机控制</string>
+    <string name="phone_control_description">在你提出要求时，让 Saplingagent 项目里的 AI 读取屏幕、点击、滑动、输入文字并打开手机上的其他应用。开启后它能看到屏幕上的所有内容，包括你输入的密码；不用时请关闭。</string>
+</resources>

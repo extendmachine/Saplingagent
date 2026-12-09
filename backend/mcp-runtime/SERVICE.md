@@ -53,3 +53,7 @@ The product name is unified as Saplingagent, and the private package name is cha
 ## Rendered project page reader (TASK-20261015-013)
 
 The tool catalog now contains 16 tools, including read-only page_read({pageId?,selector?,includeImage?}). The tool requests a fresh capture from the existing app-builder broker. Its text/structuredContent contains snapshot metadata, DOM/layout and warnings; an available PNG is a separate native MCP image content block rather than duplicated base64 JSON. Content is untrusted. No script execution, click, browser launch or OS screen capture is offered. Unavailable pages/errors are reported truthfully. Existing source-file access and Full Access remain unchanged.
+
+## Android phone control (TASK-20261208-004)
+
+On the standalone Android app only, `phone-tools.mjs` adds 11 `phone_*` tools that call the app's loopback phone-control bridge (accessibility service) with the app client secret. They are registered only when `/run/saplingagent-phone-bridge` exists; no new dependency or listener in this service. See CONTRACT.md and `kernel/android-app/README.md`.

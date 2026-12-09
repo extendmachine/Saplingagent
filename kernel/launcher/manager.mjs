@@ -111,7 +111,8 @@ export async function saveProject(root, input) {
   return project;
 }
 export async function openExternal(target) {
-  if (process.platform === 'linux') return; // The headless CLI prints the verified loopback URL.
+  // The headless CLI prints the verified loopback URL; false tells callers no browser was asked.
+  if (process.platform === 'linux') return false;
   const command =
     process.platform === "win32" ? "powershell.exe" : "/usr/bin/open";
   const args =
@@ -220,7 +221,9 @@ export class ProjectLauncher {
     if (!Number.isInteger(port) || port < 1024 || port > 65535 || !record.instanceId ||
         !Number.isSafeInteger(record.pid) || record.pid < 2) return unavailable();
     try {
-      const response = await fetch(`http://127.0.0.1:${port}/api/runtime/status`, {signal: AbortSignal.timeout(1500)});
+      // The service token also satisfies the app-only client check of a host-app runtime.
+      const token = await fs.readFile(path.join(this.root, "local-secrets/runtime/service-token"), "utf8").then(value => value.trim(), () => "");
+      const response = await fetch(`http://127.0.0.1:${port}/api/runtime/status`, {headers: token ? {Authorization: `Bearer ${token}`} : {}, signal: AbortSignal.timeout(1500)});
       if (!response.ok) { await response.body?.cancel(); return unavailable(); }
       const state = await response.json();
       if (state.instanceId !== record.instanceId || state.applicationRoot !== this.root) return unavailable();

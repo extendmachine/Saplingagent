@@ -19,7 +19,7 @@ const sse = (id, messages) => new Response([
 ].map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream', 'X-Session-Id': id } });
 function deferred() { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
 
-async function harness({ language = 'en', savedId = null, route, engineCatalog = null, runtimeStatus = null, list = () => json({ sessions: [] }) }) {
+async function harness({ language = 'en', savedId = null, route, engineCatalog = null, runtimeStatus = null, legacyWebView = false, list = () => json({ sessions: [] }) }) {
   const storage = new Map(savedId ? [[KEY, savedId]] : []);
   const requests = [], slots = [], effects = [], timers = new Map();
   let cursor = 0, nextTimer = 0, rendered, scheduled = false, unmounted = false;
@@ -55,7 +55,8 @@ async function harness({ language = 'en', savedId = null, route, engineCatalog =
   const events = new EventTarget();
   const context = vm.createContext({
     window: events,
-    ...react, Error, DOMException, AbortController, AbortSignal, Response, ReadableStream, TextDecoder, TextEncoder,
+    ...react, Error, DOMException, AbortController, Response, ReadableStream, TextDecoder, TextEncoder,
+    AbortSignal: legacyWebView ? Object.create(AbortSignal, { any: { value: undefined } }) : AbortSignal,
     crypto: { randomUUID: () => `fixture-request-${requests.filter(request => request.url === '/api/chat').length + 1}` },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
     setTimeout: (callback, delay) => { const id = ++nextTimer; timers.set(id, { callback, delay }); return id; },
@@ -80,7 +81,7 @@ async function harness({ language = 'en', savedId = null, route, engineCatalog =
     const mock = name === '../localization/LanguageProvider' ? { useLanguage: () => ({ language }) } : name === '../localization/messages' ? uiMessages : null;
     if (mock) return new vm.SyntheticModule(Object.keys(mock), function () { for (const [key, value] of Object.entries(mock)) this.setExport(key, value); }, { context });
     if (modules.has(name)) return modules.get(name);
-    const source = await readFile(new URL(`${name}.ts`, import.meta.url), 'utf8');
+    const source = await readFile(new URL(name.endsWith('.ts') ? name : `${name}.ts`, import.meta.url), 'utf8');
     const module = new vm.SourceTextModule(stripTypeScriptTypes(source), { context, identifier: name });
     modules.set(name, module);
     await module.link(specifier => load(specifier === 'react' ? specifier : specifier.replace(/^\.\//, '')));
@@ -100,6 +101,27 @@ async function harness({ language = 'en', savedId = null, route, engineCatalog =
     close() { unmounted = true; for (const slot of slots) slot?.cleanup?.(); timers.clear(); },
   };
 }
+
+test('a WebView without AbortSignal.any restores history and can abort its requests on unmount', async () => {
+  const h = await harness({
+    legacyWebView: true,
+    savedId: 'android',
+    list: () => json({ sessions: [{ id: 'android', title: 'Phone session' }] }),
+    route: request => request.url === '/api/sessions/android'
+      ? json({ session: session('android', [message('previous', 'Saved on device')]) })
+      : null,
+  });
+  try {
+    assert.equal(h.current.messages[0]?.text, 'Saved on device');
+    const savedRequest = h.requests.find(request => request.url === '/api/sessions/android');
+    assert.equal(savedRequest.signal.aborted, false);
+    h.close();
+    assert.equal(savedRequest.signal.aborted, true);
+    assert.equal(savedRequest.signal.reason.name, 'AbortError');
+  } finally {
+    h.close();
+  }
+});
 
 test('stale startup ID is detached without a POST; the next user send creates a new session', async t => {
   const h = await harness({ savedId: 'obsolete', route: request => {

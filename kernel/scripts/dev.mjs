@@ -7,6 +7,7 @@ import { RuntimeManager } from "../services/runtime-manager/manager.mjs";
 import { selectRuntimePorts, listenAscending, portKeys } from "../services/runtime-manager/ports.mjs";
 import { createManagerServer } from "../services/runtime-manager/server.mjs";
 import { createGateway } from "../services/runtime-manager/gateway.mjs";
+import { readClientSecret } from "../contracts/client-secret.mjs";
 import { acquireKernelLock, assertKernelOffline } from "../contracts/kernel.mjs";
 async function launch() {
   let startupInterrupted=false;
@@ -111,6 +112,7 @@ async function launch() {
 			const options = {
 				manager,
 				token,
+				clientSecret: readClientSecret(),
 				frontPort: config.frontPort,
 				managerPort: config.runtimeManagerPort,
 				onMaintenance: () => stop(0)

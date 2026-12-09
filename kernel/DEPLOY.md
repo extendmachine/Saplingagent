@@ -1,6 +1,23 @@
 # Kernel deployment and recovery
 
-Current manifest version 1.0.3, compatibility appApi1. Maintain this version separately from customer Git versions; keep the original baseline0.90. Stop this app before apply/restore. The launcher exposes kernel management regardless of Git storage mode. Check/preview are read-only; update requires compatibility-risk acknowledgement, creates an owned-source backup and refuses locally changed kernel files. Business extensions outside the manifest,config/runtime/services,credentials,conversations and Git metadata are preserved.
+Current manifest version 1.0.4, compatibility appApi1. Maintain this version separately from customer Git versions; keep the original baseline0.90. Stop this app before apply/restore. The launcher exposes kernel management regardless of Git storage mode. Check/preview are read-only; update requires compatibility-risk acknowledgement, creates an owned-source backup and refuses locally changed kernel files. Business extensions outside the manifest,config/runtime/services,credentials,conversations and Git metadata are preserved.
+
+The Android ARM64 preview runs this kernel in Termux with PRoot-Distro and
+Debian 12. Keep the project under private Termux home storage. In Termux use
+`bash Saplingagent.sh android install`, finish AI setup at the printed loopback
+address, then use `bash Saplingagent.sh android start`. The terminal session
+owns the runtime. The [Android guide](../docs/android-install.html) lists the
+commands and separates Android process recovery from model sign-in.
+
+The standalone ARM64 Android build is locally signed with
+`bash kernel/android-app/build-standalone.sh HEAD`. It bundles the rootless
+Debian/Node environment and a clean committed project snapshot in an APK with
+its own application ID. It downloads locked dependencies and Grok Build on first
+launch and stores all configured accounts in the installed project. See the
+[standalone build and signing guide](android-app/README.md).
+The optional locally signed APK in `kernel/android-app/` adds a home launcher
+entry and a WebView for the installed phone project. See its README for
+the local signing key and Termux per-app startup permission.
 
 After source apply, run bash Saplingagent.sh install --repair to load changed dependency declarations, then start normally and verify actual functionality. An update can break modified apps, imports,dependencies or integrations despite manifest compatibility. No universal compatibility guarantee and no data migration. Startup readiness and model/account behavior are separate checks.
 
@@ -68,7 +85,7 @@ For maintainer publication only, regenerate/check kernel/manifest.json after all
 
 ## Unified kernel version (2026-10-19)
 
-There is one current Saplingagent version: kernel 1.0.3. kernel/manifest.json is authoritative. UI, setup, Bash, packages and upgrade targets use that installed value, never a separate product number. config/release.json and JSON releaseVersion/productVersion fields are deprecated compatibility mirrors/aliases, not independent identities; source packaging verifies agreement. Kernel-only maintenance changes the displayed kernel version without touching business configuration. Missing/invalid installed metadata is unavailable in UI, not a claimed baseline. Git revisions remain source identifiers.
+There is one current Saplingagent version: kernel 1.0.4. kernel/manifest.json is authoritative. UI, setup, Bash, packages and upgrade targets use that installed value, never a separate product number. config/release.json and JSON releaseVersion/productVersion fields are deprecated compatibility mirrors/aliases, not independent identities; source packaging verifies agreement. Kernel-only maintenance changes the displayed kernel version without touching business configuration. Missing/invalid installed metadata is unavailable in UI, not a claimed baseline. Git revisions remain source identifiers.
 
 New comparison normalizes only historical labels0.90→0.9.0,0.91→0.9.2,0.92→0.9.3; original manifests/backups stay byte-exact. Shipped old comparators cannot understand0.9.4. Stop the app, download new tooling into an isolated .cache subfolder, then run that tooling's kernel/cli.mjs --root ORIGINAL_APP check/update with the project-local Node. Default is preview; update requires existing explicit risk acknowledgement and refuses conflicts/live targets. Never overwrite/rebaseline local core edits or regenerate a customer manifest to hide them. Source recovery remains explicit.
 
@@ -113,7 +130,7 @@ baseline regeneration or account/Git rewrite. See docs/configuration-storage.htm
 
 ## External AI / MCP
 
-Install/repair includes the pinned MCP SDK in kernel dependencies. Enable External AI / MCP in web setup and export client JSON after the final folder name is established. External-only mode needs no built-in account. The external client starts the local stdio process; no extra HTTP port or global client configuration is created. Disconnect this project's MCP connections before kernel update/restore, project rename or dependency repair. See `services/mcp-access/DEPLOY.md` and `../docs/mcp-access.html`. Kernel version is 1.0.3; Git SHA identifies the exact source.
+Install/repair includes the pinned MCP SDK in kernel dependencies. Enable External AI / MCP in web setup and export client JSON after the final folder name is established. External-only mode needs no built-in account. The external client starts the local stdio process; no extra HTTP port or global client configuration is created. Disconnect this project's MCP connections before kernel update/restore, project rename or dependency repair. See `services/mcp-access/DEPLOY.md` and `../docs/mcp-access.html`. Kernel version is 1.0.4; Git SHA identifies the exact source.
 
 ### Language resources and maintenance handoff
 
@@ -122,12 +139,12 @@ The independent maintenance worker copies its full localization module closure b
 
 ### Bilingual interface maintenance (2026-10-23)
 
-Keep locale catalogs and their public helpers with the kernel source. Shared-catalog changes invalidate the setup asset fingerprint; prepare the configuration page through the launcher before serving. Existing native apps need export/rebuild for newly compiled launcher behavior, then read the project's current saved language on launch. Browser language saves require the existing local origin/authentication contract; do not publish configuration endpoints. Verify locale parity, interpolation, in-flight state, request drain, both builds and copied configuration/maintenance closures before distribution. Current kernel version is 1.0.3.
+Keep locale catalogs and their public helpers with the kernel source. Shared-catalog changes invalidate the setup asset fingerprint; prepare the configuration page through the launcher before serving. Existing native apps need export/rebuild for newly compiled launcher behavior, then read the project's current saved language on launch. Browser language saves require the existing local origin/authentication contract; do not publish configuration endpoints. Verify locale parity, interpolation, in-flight state, request drain, both builds and copied configuration/maintenance closures before distribution. Current kernel version is 1.0.4.
 
 
 ## AI-only settings for existing projects (2026-10-29)
 
-Existing projects have a separate AI-only configuration entry from runtime Settings (or `configure --ai-only`). It retains project identity/folder/icon/native launcher and existing data; its first AI configuration write pauses owned services, and Finish resumes the existing application after the external host exits and is cleaned. Installation and plain configure retain the full project setup workflow. The server mode, not only hidden UI, separates these operations. Kernel version is 1.0.3.
+Existing projects have a separate AI-only configuration entry from runtime Settings (or `configure --ai-only`). It retains project identity/folder/icon/native launcher and existing data; its first AI configuration write pauses owned services, and Finish resumes the existing application after the external host exits and is cleaned. Installation and plain configure retain the full project setup workflow. The server mode, not only hidden UI, separates these operations. Kernel version is 1.0.4.
 
 
 ## Current shared tool runtime (2026-11-03)

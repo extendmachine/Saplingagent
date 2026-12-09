@@ -1,6 +1,85 @@
 # Current progress of SeedAgent
 
+## Phone bridge fixes and pre-release check — TASK-20261209-001
+
+- Claude Code, 2026-12-09, local branch `feat/kernel-android-termux`, commit `600d1c3`. Owner request after the read-only review; no push, no main/release synchronization.
+- Fixed: the bridge port file is emptied before the bridge starts, on start failure and on service stop (a stop during start no longer leaves a running bridge or a recorded port); each bridge request must arrive within 3 s of accept, four workers, correct status reason phrases.
+- Verified on the host: Java compile (launcher build), Android policy tests (AiWakePolicy, RuntimeRecovery), MCP 7/7 including the empty-port-file case, kernel 42/42, manifest `--check`. Standalone APK from `600d1c3` (sha256 `d27aa524…9eaa`) installed over the existing app with data kept. Not verified on the phone: the bridge request deadline and port-file clearing (the phone was locked; the app is not debuggable, so the file is read only through the MCP tools).
+- Pre-release suites on this branch: agent-runtime 68/68, app-builder 17/17, workspace 40/40, mcp-access 12/12, ai-config 99/99, front 105/105 plus type check, kernel setup type check. Suites with failures match release `ea168af3` on this Mac (Homebrew Node 26.4.0 without the expected npm path → `TOOL_NODE_REQUIRED`/npm errors; missing Claude SDK): tooling 10, configuration 10, launcher 6, runtime-manager 3, scripts 24 (25 on release), engines 8 (7 on release; the extra shutdown-timing test passes 3/3 alone).
+- Release blockers: (1) this branch was cut from `release` and carries its showcase media/README commits, so main must receive the 28 commits after `ea168af3` (trial cherry-pick onto main `68dfcae9`: two README.zh-CN conflicts, result equals this branch minus the release-only files, manifest check passes), not a fast-forward; (2) tag `v1.0.3` already exists, so publication needs an owner-selected kernel version and a CHANGELOG entry for the Android work.
+
+## Android phone control for the Agent — TASK-20261208-004
+
+- Claude Code, 2026-12-08, local branch `feat/kernel-android-termux`. Owner request ("let it control other apps, e.g. the browser"); no main/release synchronization.
+- Standalone APK: opt-in accessibility service "Saplingagent phone control" plus a loopback bridge (OS-assigned port, Bearer app client secret) bound into PRoot at `/run/saplingagent-phone-bridge`. MCP adds 11 `phone_*` tools (screen tree/screenshot, tap, swipe, scroll, type, keys, open app/URL, list apps) only when that file exists.
+- Verified: MCP tests 7/7 (3 new for phone tools), Java compile via the launcher build.
+- Phone (fresh install from `af3098f`, sha256 `37dadc2c…0a29`): project started, chat page loaded with the app cookie, battery exemption granted by the owner; phone bridge listening on loopback and refusing requests without or with a wrong key (401 `APP_CLIENT_REQUIRED`). Settings opened in the app, but Configure AI still showed the copy-address text: on Linux `openExternal` returned normally, so the runtime reported `browserRequested: true`. Fixed: it now returns false and the runtime treats that as not opened (kernel configuration/launcher; runtime test extended; configuration+launcher suites 161 pass / 16 fail, identical to unmodified baseline).
+- Phone (fresh install from `d7ec020`): Configure AI now navigated to setup on its own, but the AI configuration server refused the same-site page load with 403 `CROSS_SITE`. Fixed: same-site is accepted only for a top-level GET navigation outside `/api/` (new raw-HTTP test; AI configuration suite 99/99).
+- Phone (fresh install from `b290a5d`, sha256 `10875952…3156`): Settings → Configure AI opened the AI settings page inside the app automatically (no copy-address step). Not yet exercised: finishing setup and returning, phone-control actions.
+- Phone end-to-end (2026-12-08, same install): owner turned on "Saplingagent 手机控制" (bound in `dumpsys accessibility`). Grok imported from a refreshed local account file via Import a copy (the older phone copy had expired); the temporary `/sdcard/Download/grok-auth.json` was then deleted. Finish AI setup returned to the chat page. A Grok turn used phone_status → phone_open (https://www.bing.com, Chrome) → phone_screen → phone_tap (search box) → phone_type (`open source agent`, enter) → phone_screen; Chrome showed `bing.com/search?q=open+source+agent` and the AI reported the first visible result title. ColorOS asked once "Saplingagent（本机）想要打开 Chrome" (answered Open, not "always allow"). The keep-screen-on reminder showed during the run; `Saplingagent:AiRunning` was held 22:00:57–22:02:15 and released after the run.
+- Notes: the Grok access token expires about every 12 hours and the project does not refresh it; the AI settings page opened in English while the app UI was Chinese (not investigated); `adb input text` is converted by the Chinese IME unless it is switched to English (test harness only).
+- Pending: none required for this task (the bridge check and AI-driven browser test above are done); optional POST_NOTIFICATIONS and Grok token refresh remain open (Android may require "Allow restricted settings" for sideloaded apps). Stale bridge port and idle-connection fixes: TASK-20261209-001.
+
+## Android battery-optimization exemption — TASK-20261208-003
+
+- Claude Code, 2026-12-08, local branch `feat/kernel-android-termux`. Owner request; no main/release synchronization.
+- Finding: after a fresh install on the OnePlus PGKM10 (ColorOS, Android 15), ColorOS "Hans" froze the app 9 s after the screen locked (`OAppNetControlService` blacklisted the app uid), released the `LocalStart` wake lock early and stalled first-launch `npm ci` with no CPU or network. The same freeze would stop screen-off AI runs.
+- Change: standalone manifest requests `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`; on the first launch, when not exempt, a bilingual dialog asks for the exemption and links to the app's settings for vendor background switches (asked once per install).
+- Verification: kernel 42/42 after manifest refresh; standalone APK from `d004a60` (sha256 `90e4de62…48eb`, versionCode 1000300) installed over the fresh install on the OnePlus. The bilingual dialog appeared on launch and Allow opened the system "allow running in the background" prompt, which is left for the owner to accept. Not yet verified: that ColorOS stops freezing the app with the exemption, first-launch `npm ci` completing with the screen off, and the Configure AI auto-open/return flow.
+
+## Automatic AI setup and sign-in navigation on Android — TASK-20261208-002
+
+- Claude Code, 2026-12-08, local branch `feat/kernel-android-termux`, commits `e943275`..`2ccb5c4`. Owner request; no main/release synchronization.
+- The runtime status page opens AI setup in the same page when no browser could open (once per configuration request); AI-only setup returns to the opening app page after finishing; both APKs route `window.open`/`target=_blank` (local pages in the WebView, sign-in sites in the system browser).
+- Verified: runtime-manager status tests 12/12 (one test updated from the old copy-address behaviour; suite still has the 3 pre-existing fixture failures), setup UI 53/53 plus new return-address test and type check (kernel dependencies installed locally under ignored `kernel/node_modules`), kernel 42/42 after manifest refresh, APK compile.
+- Phone: standalone APK from `2ccb5c4` (sha256 `8ca405a4…d678`) installed over the existing app with data kept. The phone was locked afterwards, so the flow was not exercised on the device. The existing app keeps its originally extracted project, so only the WebView routing reaches it; the auto-open and return pages need a fresh install.
+- Pending: owner decision on a fresh install, on-device Configure AI → setup → return flow, Grok import and screen-off AI run; delete the temporary `/sdcard/Download/grok-auth.json` after import.
+
+## Android app-only access, version code and AI wake lock — TASK-20261208-001
+
+- Claude Code, 2026-12-08, local branch `feat/kernel-android-termux` from `44aabe6`. Owner request; no main/release synchronization.
+- With `SAPLING_CLIENT_SECRET` (set only by the standalone APK) the gateway/control port, Agent, AI configuration page, kernel maintenance page and Vite dev server require the app cookie or the service token on every request. Internal launcher/worker/readiness probes send the service token. Desktop and Termux behaviour unchanged.
+- Standalone APK: app-private secret bound into PRoot and set as a WebView cookie; local settings/maintenance pages stay in the WebView; the service holds a wake lock while `GET /api/status` reports `activeRuns > 0` and releases it after a confirmed idle report; the chat shows a bilingual keep-screen-on reminder. versionCode now derives from the kernel version (1.0.3 → 1000300).
+- Verified: new contract/gateway tests and Agent HTTP test, Agent 68/68 (+1 new), AI configuration 98/98, kernel 42/42 after manifest regeneration, frontend 105/105 plus type check and build, JVM policy tests, check APK compile/sign with versionCode 1000300, live Vite gate (401 without cookie, 200 with it). Runtime-manager has 3 and launcher scripts 24 failures that reproduce identically on unmodified `44aabe6` (fixture environment), so they are pre-existing.
+- Phone (2026-12-08): built the standalone APK from `6e8aaab` (sha256 `4d5608c5…f9fa`, versionCode 1000300) and installed it over the existing standalone app on the OnePlus PGKM10 / Android 15 with data kept. The app opened the existing project and conversation, the foreground service ran, and on screen-off the `AiCheck` wake lock was taken and released by the monitor within 30 ms with no AI active. The imported Grok access token has expired, so no AI turn could run.
+- Not verified: real WebView cookie/settings flow on a fresh install and a screen-off AI run (needs Grok sign-in again). An already installed standalone app keeps its extracted project, so only the wake lock reaches it; app-only enforcement and the reminder need a fresh install. Notification permission (Android 13+) is not requested yet.
+- Handover: [Android launcher README](kernel/android-app/README.md), runtime-manager/Agent/AI configuration contracts.
+
+## Standalone Android APK — TASK-20261207-005
+
+- The signed ARM64 APK starts its own Debian/Node runtime and project in app storage. It can be installed alongside the Termux launcher under a separate application ID.
+- An ARM64 Android 15 emulator with no Termux opened the local UI, connected an official Grok account and let Grok add a visible button by editing the phone-local `front/App.tsx`.
+- The same on-device gateway survived switching away and putting the emulator screen to sleep for 20 seconds. Reopening the app showed the modified page.
+- On the OnePlus, the signed standalone APK opened successfully. Grok was configured and completed a real turn that wrote, read and removed a temporary project file. After uninstalling the old launcher, the standalone app, Grok account and completed session were checked again. Termux and its old project were retained. No main synchronization or release publication.
+- Handover: [standalone Android build](kernel/android-app/README.md).
+
 > English translation of committed project records. Historical task statuses below retain their original time and scope. Live development ownership/progress are authoritative in the original project's .worktrees/coordination when present. This candidate does not assert human acceptance or branch synchronization.
+
+## Android reconnect and startup status — TASK-20261207-004
+
+- Codex, 2026-12-07. A slow loopback response was treated like a stopped project. The old launcher could also release a shared Termux wake lock when a launch attempt exited.
+- The launcher now separates slower or uncertain responses from confirmed absence, preserves the existing WebView while reconnecting, and keeps Termux's shared wake lock during and after a launcher attempt. User-initiated release is still available from Termux.
+- JVM recovery policy cases passed. The Android 14 fixture kept the chat view through 800 ms responses and repeated 2.6 second timeouts, then cleared the reconnection notice without reloading the page.
+- Reacquired the existing Termux wake lock on the OnePlus phone, updated the signed application to version code 3, and verified the Grok chat page before and after returning to the app. Extended screen-off recovery remains a device-specific check.
+
+## Android launcher APK — TASK-20261207-003
+
+- Codex, 2026-12-07, local branch `feat/kernel-android-termux` from `80c52b8`.
+- Built and locally signed the Saplingagent APK with launchable activity, icon, project identity check, loopback WebView and per-app Termux startup.
+- Android 15 OnePlus: installed the APK, loaded the existing frontend in WebView, completed a real Grok turn, switched away and back, then stopped the idle backend and verified cold startup from the APK with prior conversation history retained.
+- Ran the foreground/background diagnosis on the phone. Termux startup resumed when brought to the foreground. A Termux-only battery optimization exemption allowed the APK cold startup to finish without opening Termux. Termux maintains its wake lock during the launcher-owned runtime.
+- Verified the APK signature, archive alignment and checksum. All 27 launcher/menu tests passed. The build key stays in ignored project-local storage.
+- Handover: [Android launcher build and setup](kernel/android-app/README.md). User's full conversation-driven page edit remains a separate manual check.
+
+## Android on-device preview — TASK-20261207-001 and TASK-20261207-002
+
+- 2026-12-07, Codex. Local candidate branch `feat/kernel-android-termux` based on official `v1.0.3` (`ea168af3`).
+- Added ARM64 Termux install, start, configure and diagnostics through Debian 12, a source ZIP packager, and English/Simplified Chinese installation instructions.
+- Added browser request cancellation compatibility for WebViews that lack `AbortSignal.any`.
+- Android 14 ARM64 emulator, Termux 0.118.3, Debian 12 and WebView 113: loopback setup and app opened, local Codex 0.171.0 ran a command to add a button through the mock Responses provider, the same button and session survived full restart, and the WebView sent a follow-up after switching apps.
+- Host checks: 105 frontend tests and frontend build passed. Launcher/menu/package checks passed, with the two Linux-only bootstrap cases skipped on macOS.
+- Physical Android device testing and real Codex device-code login/inference remain pending. The local candidate stays on its feature branch.
+- Handover: [Android installation guide](docs/android-install.html), [kernel launcher](kernel/scripts/README.md), and [frontend contract](front/CONTRACT.md).
 
 ## RUN-19e0a395 bottom version and refresh reminder
 

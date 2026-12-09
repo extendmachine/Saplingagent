@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "layoutVersion": 1,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "appApi": 1,
   "minNode": "24.11.0",
   "notes": "Independent platform kernel. Updates may invalidate custom applications; back up, inspect conflicts and verify after dependency repair.",
@@ -169,6 +169,132 @@
       "executable": false
     },
     {
+      "path": "kernel/android-app/AndroidManifest.xml",
+      "sha256": "f9d992c72b41cc278e703103a4adacead132c3143c46db5801c064dd480cdbb6",
+      "bytes": 940,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/build-standalone.sh",
+      "sha256": "1e4d5a9cbfd14e2e550ef1a8a3b06ff6d25e04bacfc72eeb6e610bdddc8268ef",
+      "bytes": 3565,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/build.sh",
+      "sha256": "3c90263a3e8747dc4b9ad130bd8406dc20f855ae25dd561d6dba70e75636b021",
+      "bytes": 5258,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/README.md",
+      "sha256": "4d9b3de8982399d29afced2a1e34dbf9409ae502036845ddf978a4a7c8bfb3ef",
+      "bytes": 7889,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/res/drawable/ic_sapling.xml",
+      "sha256": "96b6c71264802eb0ba41b9ec33535037b1d5f9c964d49ab224014f92f1d92139",
+      "bytes": 476,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/res/values-zh/strings.xml",
+      "sha256": "3be624bfb55137753bd9a674c60f974aa8dd72b3dc19e2d783b74be6a876d1ad",
+      "bytes": 2311,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/res/values/strings.xml",
+      "sha256": "3eb70d28894eb39a37668aab6a4f1ad07d57124bf83ad0119101a840ef8ded76",
+      "bytes": 2392,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/res/xml/loopback_network.xml",
+      "sha256": "9fa73b0651987288a63a5997d388394638c02487e941b3829f3897b99841998f",
+      "bytes": 242,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/res/xml/phone_control.xml",
+      "sha256": "13f4ceb76856a1d9b6807e991e02bb744d547b9606a58fc56ad98cfa173259fb",
+      "bytes": 530,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/src/org/saplingagent/android/AiWakePolicy.java",
+      "sha256": "28a05723c0c409c194d78f8e994247dc205b241a5213d1c3c9e3877fc82b4ddc",
+      "bytes": 738,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/src/org/saplingagent/android/MainActivity.java",
+      "sha256": "a823444a5d246c0db9335d730b269f520c489f4740906953b1d3dcf4ffa8889d",
+      "bytes": 25269,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/src/org/saplingagent/android/PhoneBridge.java",
+      "sha256": "7601d7c0fddd074316ed925bbcd0afe4555962b2142389edd411eb44627df3a0",
+      "bytes": 10932,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/src/org/saplingagent/android/PhoneControlService.java",
+      "sha256": "41a9b4f237d5fdbd1c254b7a118dd74240c429c640d4623ca12b3276c5b44198",
+      "bytes": 11938,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/src/org/saplingagent/android/RuntimeRecovery.java",
+      "sha256": "e78ade0fc3a5b978423d6f4a4dfda350fb0af903e0dcc009ef9f307b743e8cc9",
+      "bytes": 1269,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/src/org/saplingagent/android/StandaloneRuntime.java",
+      "sha256": "cd717d6d37c802facfb9e7cbc80d9fe1e2f1c5999d7e6783b884445d8950f651",
+      "bytes": 9111,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/src/org/saplingagent/android/StandaloneService.java",
+      "sha256": "990a4d546c532fe34a6c6346ba47ee2c883f04232cbb1fe212cb43db73a13f4c",
+      "bytes": 10841,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/standalone/AndroidManifest.xml",
+      "sha256": "e179fdb7db49241cb2c90d07d6e46b44b7ae81abec66ead84b390204dcdba699",
+      "bytes": 2555,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/standalone/REFERENCES.md",
+      "sha256": "94f30b2b077c6663dad37d510fb7b99971334b2354c5589a27d921a6b25877b3",
+      "bytes": 1773,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/standalone/start.sh",
+      "sha256": "d49f94d284c03371ab6b42896e79200f26fa4d23b5aba4a7fec0322b1f0b377e",
+      "bytes": 1410,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/test/AiWakePolicyTest.java",
+      "sha256": "522a96b872a2b729e818fc3fdeeec27be37497d97a8ac5ecf3e78669c897de1b",
+      "bytes": 737,
+      "executable": false
+    },
+    {
+      "path": "kernel/android-app/test/RuntimeRecoveryTest.java",
+      "sha256": "64153b36295e22a2ccc07ee0c60bcb0a09acd5962cd75a1628bc94588a6acea4",
+      "bytes": 2547,
+      "executable": false
+    },
+    {
       "path": "kernel/build-manifest.mjs",
       "sha256": "1a8edee62ee148f0ee9ff6db1edd822030e6c25f50b480598a6db2df322a3d76",
       "bytes": 4437,
@@ -230,7 +356,7 @@
     },
     {
       "path": "kernel/configuration/CONTRACT.md",
-      "sha256": "86361a7297dc6fb5dba2687842198cdaa3c26c90ba9f6eefcdc9d223244e5a64",
+      "sha256": "4e0e82429e704e561009eab47cec1cfff62f413dfafa27f2d9abaf66763c9f9c",
       "bytes": 11582,
       "executable": false
     },
@@ -242,7 +368,7 @@
     },
     {
       "path": "kernel/configuration/DEPLOY.md",
-      "sha256": "59f680246da58174ba1492f0f757e65b1c020d9fab918e6996e89da9e3dc302c",
+      "sha256": "c01e01b14bb0fff58cc4e23a978b83d1a8bbf2052ac99209b4969b3e4e23439f",
       "bytes": 4913,
       "executable": false
     },
@@ -278,8 +404,8 @@
     },
     {
       "path": "kernel/configuration/runtime.mjs",
-      "sha256": "5064d9dd46f8f5a597f22ac7ad947b95fba2365a35dc2bba77cefef3954a7a01",
-      "bytes": 2733,
+      "sha256": "4cf739b784b207d68db75721f66fc541da86d8f99c189d310a2e99d991c0bd6d",
+      "bytes": 2824,
       "executable": false
     },
     {
@@ -326,20 +452,32 @@
     },
     {
       "path": "kernel/configuration/test/runtime.test.mjs",
-      "sha256": "7a0a56c82f2eb76fef592db2e799421fccea96617f34d3a4b15fca77de81b6a6",
-      "bytes": 5360,
+      "sha256": "bba80257fe05ccbab8f221efed114fa0404d16d723338e7b76a8701bba1ff45e",
+      "bytes": 5538,
       "executable": false
     },
     {
       "path": "kernel/CONTRACT.md",
-      "sha256": "5be0ca2bbc76da60763062257fa6e409d522b0511e32d55e4cf84eea725c8dde",
-      "bytes": 19746,
+      "sha256": "928f02df90c19013b3ccebabddc7313af85f904dd2ed2b66fe1e991503f8a450",
+      "bytes": 22925,
       "executable": false
     },
     {
       "path": "kernel/contracts/ai-configuration.mjs",
       "sha256": "f22c6ad79756cad93dadf98b1d5e7bc0acb72f856152c5bbc67e57f54a641acf",
       "bytes": 11874,
+      "executable": false
+    },
+    {
+      "path": "kernel/contracts/client-secret.d.mts",
+      "sha256": "d9d66706a128f325c043b2ccf4ae63c90c9321dc334c1077df57d493f60fa67a",
+      "bytes": 717,
+      "executable": false
+    },
+    {
+      "path": "kernel/contracts/client-secret.mjs",
+      "sha256": "a6536b1be8190089718331d62000b9f532f56a8155da1c8c1f7c183258771ff9",
+      "bytes": 2729,
       "executable": false
     },
     {
@@ -422,8 +560,8 @@
     },
     {
       "path": "kernel/DEPLOY.md",
-      "sha256": "0e574156a99df293cad9526d946d553ea8da2a13ae81b98893e36c9cd290b1a4",
-      "bytes": 17911,
+      "sha256": "8fbd691b7c50d52b29b063611c20079aa59476edee7f33e56e69d040cabc7c47",
+      "bytes": 19009,
       "executable": false
     },
     {
@@ -638,8 +776,8 @@
     },
     {
       "path": "kernel/handoff.mjs",
-      "sha256": "b6a73313d9ab65fa71b0ad3ef9a6d651a8dcbe0770955cd6461c26ed324108b1",
-      "bytes": 4931,
+      "sha256": "2d5856d86fcd4741aeb4f934328e7452a8f9462b3a19a8b5138ae04bb0f6efe4",
+      "bytes": 4975,
       "executable": false
     },
     {
@@ -662,7 +800,7 @@
     },
     {
       "path": "kernel/launcher/CONTRACT.md",
-      "sha256": "b816cd2d89826f0500187678f4f58d015ac8ff7f24b7bdc0f2fa5539c43ee8c6",
+      "sha256": "6091a13df93ab497ead1cad09cb7c89727a5cca63783dd316c11efec7fb5d60e",
       "bytes": 28982,
       "executable": false
     },
@@ -710,8 +848,8 @@
     },
     {
       "path": "kernel/launcher/manager.mjs",
-      "sha256": "de94675011115690ccb14344717d508efae51c5528a518f49d8900fd5b674ab7",
-      "bytes": 27457,
+      "sha256": "bc2668e28e438f4cab8980bd0e31cfbd0db66641c3c61f11d76384f66947dc24",
+      "bytes": 27802,
       "executable": false
     },
     {
@@ -944,8 +1082,8 @@
     },
     {
       "path": "kernel/localization/installer-messages.sh",
-      "sha256": "b71b46e556d574ca2a7eac52d9f0ab801e69361936197d2a19fcc18a725e2495",
-      "bytes": 10851,
+      "sha256": "216e0fbf1ab76f6a63fc6ee8520e21a138992b08bceea2db3c529c920abd61cd",
+      "bytes": 12442,
       "executable": false
     },
     {
@@ -968,14 +1106,14 @@
     },
     {
       "path": "kernel/localization/runtime-messages.mjs",
-      "sha256": "29f6af8d1f0fbf1ccabdc51535bb550a8e55254750181976be3ad065541a10cc",
-      "bytes": 24025,
+      "sha256": "5eb1ffbbe8143420b976ae31cf87e6a3be970cef7413d3e114773211d5a2255e",
+      "bytes": 24176,
       "executable": false
     },
     {
       "path": "kernel/localization/setup-messages.mjs",
-      "sha256": "d33b3d1258f64601a3ed7eba0b58a301677784836dc5ee09359389acdb113e99",
-      "bytes": 52439,
+      "sha256": "a9d265f8427678ad46857258e1eeb23e6a15c08192e9ea643623ad8e9d78f328",
+      "bytes": 52544,
       "executable": false
     },
     {
@@ -998,13 +1136,13 @@
     },
     {
       "path": "kernel/package-lock.json",
-      "sha256": "7461a04fc6ac8bf230d14d749a2ffbbb4f104a591fc37e17fe8c946848f585bb",
+      "sha256": "312285703ccd4da588f95b4c1b904fdf8c76c4de78bd8b8c4122c01d621646b7",
       "bytes": 82319,
       "executable": false
     },
     {
       "path": "kernel/package.json",
-      "sha256": "3b40a133f078b8b28e4869c903d79e5cf960597fca994245425110e2ee5d51ab",
+      "sha256": "c8cdf50131c41a242141aae5be09078a1b66ca2cb6ffa664161d6f51ce646dd4",
       "bytes": 561,
       "executable": false
     },
@@ -1021,9 +1159,15 @@
       "executable": false
     },
     {
+      "path": "kernel/scripts/android/bootstrap.sh",
+      "sha256": "0f19761aee96e5400794fc4d0f88bad3595dcde54feced290c69ff29818338d6",
+      "bytes": 2671,
+      "executable": true
+    },
+    {
       "path": "kernel/scripts/dev.mjs",
-      "sha256": "23c8372501cb7746d677b436c04e13cde04415542e913e6c2190bd8ebaaf624c",
-      "bytes": 5874,
+      "sha256": "938a68f25e7b144894ba35b517018503740a6a28ae2ea5a680046c9bff796459",
+      "bytes": 5979,
       "executable": false
     },
     {
@@ -1040,13 +1184,13 @@
     },
     {
       "path": "kernel/scripts/launcher/cli.mjs",
-      "sha256": "a5f5086a136966175588b94c09de388517df6acc8a808b5310d547d00c0916e2",
-      "bytes": 30103,
+      "sha256": "fdb2ee43d3892cd8a29c5330e4f25685b69fc80fd58a9f326612fe6cc58e7eaf",
+      "bytes": 30662,
       "executable": false
     },
     {
       "path": "kernel/scripts/launcher/README.md",
-      "sha256": "6c2b1ac1d6f40122fe2f9e83221229f2f9d32392181212a1cd97ad7ee0165ef2",
+      "sha256": "89371cfc4c1c98173cb2cf83539d23c721aa62c8319582e834cbcfd4ef38c254",
       "bytes": 10592,
       "executable": false
     },
@@ -1106,8 +1250,14 @@
     },
     {
       "path": "kernel/scripts/macos/README.md",
-      "sha256": "8155113724ba4756666820da1d15c6d9ec545d80eeb88b00849cb51fc7049276",
+      "sha256": "0549651efab99a1ead0b4fe30eadb257a09b844825675c6e0c12c4665773653b",
       "bytes": 21691,
+      "executable": false
+    },
+    {
+      "path": "kernel/scripts/package-android.mjs",
+      "sha256": "8df6fbae9046d487cbfbf4f69f9d06584e3a95ba0258ba97789cb56e9cc70c91",
+      "bytes": 418,
       "executable": false
     },
     {
@@ -1118,8 +1268,8 @@
     },
     {
       "path": "kernel/scripts/package-macos.mjs",
-      "sha256": "a8cec737fac2616910f3442a92b8edc6d73e06d99f8959519ccecfdf3b092707",
-      "bytes": 12211,
+      "sha256": "d8c1a4c678a8322fbe5fe5e3e5726ffdbd07aa035381b1151091d630ba9d89a8",
+      "bytes": 12446,
       "executable": false
     },
     {
@@ -1136,14 +1286,14 @@
     },
     {
       "path": "kernel/scripts/README.md",
-      "sha256": "61728ea8674b2748243a1a47090f3d3ba2acf49792c3b720bf2c484c34a61cd7",
-      "bytes": 10543,
+      "sha256": "97a538618449aaf52ab4b0385183eab46c5e1f61ccbd57e9d45731108cf91e48",
+      "bytes": 11029,
       "executable": false
     },
     {
       "path": "kernel/scripts/REFERENCES.md",
-      "sha256": "b2476d63cf5308846ee4bdf53e0711df76de2ae7645b7bd2888e4439a34806d6",
-      "bytes": 1755,
+      "sha256": "82dd086cc70345a55f146f611a4c526b424095f5ae42d413c3991f97ff640d18",
+      "bytes": 2982,
       "executable": false
     },
     {
@@ -1154,8 +1304,8 @@
     },
     {
       "path": "kernel/scripts/Saplingagent.sh",
-      "sha256": "4213e9b30629b0bd5ac87c35af18e46b1dc4d8b71dfde8f67495a2c8cdcbfe3b",
-      "bytes": 7318,
+      "sha256": "2f82da43463c01d6835e4f0e84d76b3682214ce00bc463507abbcef12cb21864",
+      "bytes": 7411,
       "executable": true
     },
     {
@@ -1232,8 +1382,8 @@
     },
     {
       "path": "kernel/scripts/test/shell-routing.test.mjs",
-      "sha256": "4f7d3a0a3b0d88c403eb6fb21cd74689bdcd15b572a83212894e9852f0f09827",
-      "bytes": 10959,
+      "sha256": "fd348b052a77d37b91d220a4b70145c17b6f057d2f4fdebce6178680ebb670fa",
+      "bytes": 13103,
       "executable": false
     },
     {
@@ -1268,7 +1418,7 @@
     },
     {
       "path": "kernel/scripts/windows/README.md",
-      "sha256": "1ae5ba7697195e6ac6d497a4d0bfb9fffd1553316c9aa84f9296487085352960",
+      "sha256": "23e41f63653f8ebc92e07c5f760d1c45003c5ad3106a6e6c3471a3509128b391",
       "bytes": 17364,
       "executable": false
     },
@@ -1286,8 +1436,8 @@
     },
     {
       "path": "kernel/services/ai-config/CONTRACT.md",
-      "sha256": "c4f5c7ddf01d99e9e564512115c5629acce99a1b86a033656100aaf49761c93d",
-      "bytes": 29175,
+      "sha256": "05cdef1073e40be45cc26d5181483c006bee4dc4cf2dd2dd570c6c8dd86d85ae",
+      "bytes": 30607,
       "executable": false
     },
     {
@@ -1316,8 +1466,8 @@
     },
     {
       "path": "kernel/services/ai-config/server.mjs",
-      "sha256": "8c0872584927e19539e4b74fd278886682e432256d0c7faf2518be301713368e",
-      "bytes": 20410,
+      "sha256": "7b0f1507c7f42433cb4145a295be97b33dc2e34a010b8ac1ec2dba0f91b50362",
+      "bytes": 21347,
       "executable": false
     },
     {
@@ -1394,8 +1544,8 @@
     },
     {
       "path": "kernel/services/ai-config/test/static.test.mjs",
-      "sha256": "f1594eaec00e2ebdb76d928fd121e57db6fc35ede423b7f454c72ab8e3fd34cb",
-      "bytes": 5126,
+      "sha256": "42494d9a8af01c40fcf9507c177f3bd2a21bafdaf944aa623cc90d75ef39406f",
+      "bytes": 6307,
       "executable": false
     },
     {
@@ -1472,13 +1622,13 @@
     },
     {
       "path": "kernel/services/runtime-manager/CONTRACT.md",
-      "sha256": "98ddaa8cabace0b039408b6d5cfc7d65d91c374b070aad5d6a085ce8833b0c3c",
-      "bytes": 25267,
+      "sha256": "8e998c7ca6ed67eaea1be2ee35d27b719e85b1b3649d3cc4b3a5b7b2f5bab7ea",
+      "bytes": 26638,
       "executable": false
     },
     {
       "path": "kernel/services/runtime-manager/DEPLOY.md",
-      "sha256": "f22b8432929f54a5a47791709d76b10fa86f1a6abcd16cc5131d36e5e10a10a2",
+      "sha256": "16651126fdfcf5d4f6b46446223676e20edcf08a2022e3d03c6c214d3f4b4409",
       "bytes": 12529,
       "executable": false
     },
@@ -1496,8 +1646,8 @@
     },
     {
       "path": "kernel/services/runtime-manager/manager.mjs",
-      "sha256": "43a2e6e24031bd524f807560dbe706400dfb7ece4e9c14b14d3ceeae693feca0",
-      "bytes": 30787,
+      "sha256": "a0b9a513a28a5f4896da0f59b62bcc883525da13f987210c67c2b4a6e1e08b65",
+      "bytes": 30837,
       "executable": false
     },
     {
@@ -1520,13 +1670,13 @@
     },
     {
       "path": "kernel/services/runtime-manager/server.mjs",
-      "sha256": "95ffa9c7d2f754968d4c54a6c6a15a224208a62cb3c178e2023d2bc6436d82d1",
-      "bytes": 11226,
+      "sha256": "f81aaed20a29b4899f20841a493c8a1d3cfd17604a8cb5616b64a17df81971a9",
+      "bytes": 11407,
       "executable": false
     },
     {
       "path": "kernel/services/runtime-manager/SERVICE.md",
-      "sha256": "1c913e08c1fb81b15be5678672341bc8efac853d563be3cbd94b2c2e5f9896b3",
+      "sha256": "4c8dc23be09c3556b202aaf5084437e20390d435361958abfa8a9f94086461b7",
       "bytes": 6289,
       "executable": false
     },
@@ -1544,14 +1694,20 @@
     },
     {
       "path": "kernel/services/runtime-manager/status-page.mjs",
-      "sha256": "b878cf5b8b120e24f2a577af1ef581e9747f88b860bcbabdcdbafed3a86e4f69",
-      "bytes": 16387,
+      "sha256": "8947b0131931de1c222e3be335c16079a58ae6e967c414cbf780d9ca5b76c878",
+      "bytes": 16987,
       "executable": false
     },
     {
       "path": "kernel/services/runtime-manager/status.mjs",
       "sha256": "bbba0ae5fb8df487bffcef25fde52edd0dd98f1aef3994961851620c6a9df36b",
       "bytes": 2398,
+      "executable": false
+    },
+    {
+      "path": "kernel/services/runtime-manager/test/app-client.test.mjs",
+      "sha256": "3074987fa7faaf5af209de4e62cfe82c23d0dc7daad18a0adaec7d8c5aa41e60",
+      "bytes": 2867,
       "executable": false
     },
     {
@@ -1586,8 +1742,8 @@
     },
     {
       "path": "kernel/services/runtime-manager/test/status.test.mjs",
-      "sha256": "de6a62135ea21fb8085a138b7d137660db23f33ed281df36aab4989eeebdde3d",
-      "bytes": 13738,
+      "sha256": "1b0485b5570b5286f1662e5da67cdd55c306df71908492cb5ef8fa7bcf8d6b1f",
+      "bytes": 14286,
       "executable": false
     },
     {
@@ -1706,13 +1862,13 @@
     },
     {
       "path": "kernel/tooling/sdk/package-lock.json",
-      "sha256": "519cbcca9ff65bf1952ebb7eea3cda6ef9fb6e88fd45385072564a10ec7a0d18",
+      "sha256": "f93af57a4a8b468282787583c3f10cb91128a37d8bad6fced768bae5440da68d",
       "bytes": 53882,
       "executable": false
     },
     {
       "path": "kernel/tooling/sdk/package.json",
-      "sha256": "05c7d92c42609a0590756e3bf802788ed91b4c476369c4f00204574bce31473e",
+      "sha256": "db20b82a622e47eba339469484c741f934f3f904b6be941f312855cb5a236b5c",
       "bytes": 228,
       "executable": false
     },
@@ -1826,8 +1982,8 @@
     },
     {
       "path": "kernel/ui/setup/main.tsx",
-      "sha256": "06caa25160714e375026aa0be2f54b60c21a59fb2490c94d2ee4d2a65c24d7fc",
-      "bytes": 32818,
+      "sha256": "33e6f5163986c0b41d49fade2436e48a9341ad8f639dfc9dcf5d89438a01bffc",
+      "bytes": 33193,
       "executable": false
     },
     {
@@ -1880,14 +2036,14 @@
     },
     {
       "path": "kernel/ui/setup/setup-flow.test.mjs",
-      "sha256": "738935ce2dd99829d1e28ac16a29bfabbc6293b45056d507acc5103451762d43",
-      "bytes": 4338,
+      "sha256": "2a23c3975a3b7e28375a5978c6ff0057edc2cde1636f3680c42d118a5a66ecbb",
+      "bytes": 5086,
       "executable": false
     },
     {
       "path": "kernel/ui/setup/setup-flow.ts",
-      "sha256": "605f9ca283d78e4c3c84790dc131cfd9136d32b70d099a54354ce7ce96740614",
-      "bytes": 2305,
+      "sha256": "6bc4589c68f8cf23b86898f6a085e9ed1a96123e5a8f8e1f95ac9e8a84cd76fc",
+      "bytes": 3025,
       "executable": false
     },
     {
@@ -1916,14 +2072,14 @@
     },
     {
       "path": "kernel/worker.mjs",
-      "sha256": "edf4fcbbd6d81a872ad0ca160609987a19ab48caee30d3cb34fb2c7a3bea6ec5",
-      "bytes": 11923,
+      "sha256": "a6d86507185fb0082e30e5056444d925967bbd3a039a6fb9f977b01a63d89034",
+      "bytes": 12520,
       "executable": false
     },
     {
       "path": "Saplingagent.sh",
-      "sha256": "3ce87493071a9627c70bdaeb933eb0cbfcf8d0a36b511e50acb477adf269f033",
-      "bytes": 194,
+      "sha256": "0b794da67ee764066a2beceaf5941d53415d35190d7bd332894d0cfea06def62",
+      "bytes": 192,
       "executable": true
     },
     {

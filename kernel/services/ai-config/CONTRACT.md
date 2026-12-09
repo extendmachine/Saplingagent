@@ -282,3 +282,25 @@ The configuration page opens with Node and kernel dependencies. Codex account si
 Saving a scheme and fetching its model list may reuse a saved API key only for the same URL origin. Changing the scheme, host or effective port requires an explicitly supplied credential or an unauthenticated endpoint. The API returns KEY_ORIGIN_CHANGED when this check fails. A broken project Codex login returns a sanitized repairRequired status; the page can still replace it explicitly. Schemes with unreadable credentials remain editable and are omitted from engine catalogs until repaired. Healthy schemes can still be selected.
 
 Configuration writers stage the credential, reference ledger and connection revision under the shared writer lease. Project readers see the previous committed configuration until all replacements succeed. If a writer stops before publication, the prior image remains readable and its verified pending transaction is restored before the next write. Private recovery data stays in local-secrets/ai-config with owner-only access. External tools continue to use the conventional Codex auth.json. AI-only configuration stops the project's Agent before it can write new authentication.
+
+
+## App-only loopback access (TASK-20261208-001)
+
+With `SAPLING_CLIENT_SECRET` set (standalone Android APK), the configuration
+page, its assets and `/api/*` additionally require the `sapling_client` cookie,
+so another local app cannot load the page and read its `X-Sapling-Config` token.
+Only the Node launcher probe `GET /health/project-launcher` is exempt. The APK
+keeps these pages inside its WebView, which already holds the cookie. Desktop
+behaviour is unchanged.
+
+## Return to the app after AI-only setup (TASK-20261208-002)
+
+If the AI-only page was opened in the same tab from a loopback app page on
+another port (its `document.referrer` is `http://127.0.0.1:<port>/…`), the
+finished screen links to that app and replaces the page with it after 1.5 s.
+A page opened by the system browser has no such referrer and keeps the existing
+"close this page" screen. The check is `appReturnAddress` in `ui/setup/setup-flow.ts`.
+
+## Same-site page navigation (2026-12-08, TASK-20261208-004)
+
+Requests with `Sec-Fetch-Site: cross-site` are refused with 403 `CROSS_SITE`. `same-site` (another 127.0.0.1 port) is accepted only for a top-level page load: `GET`, not under `/api/`, `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`. This lets the runtime status page open AI setup in the same tab (Android app). API calls still require this page's origin, the per-page `X-Sapling-Config` token and, when set, the app client cookie.

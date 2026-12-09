@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saplingagent on Android</title>
+<style>
+  body { max-width: 48rem; margin: 0 auto; padding: 1rem; font: 1rem/1.65 system-ui, sans-serif; }
+  pre { padding: .8rem; background: #f1f4f0; overflow: auto; }
+</style>
+<main>
+<nav><a href="#en">English</a> · <a href="#zh" lang="zh-CN">简体中文</a></nav>
+<section id="en">
+<h1>Run Saplingagent on Android</h1>
+<p>For a one-app setup on ARM64 Android, build and install <code>Saplingagent-Android-Standalone.apk</code> and open <strong>Saplingagent (Local)</strong>. It hosts the project and Debian/Node on the phone. Connect Grok in Settings → Configure AI after the first launch. See the <a href="../kernel/android-app/README.md">standalone build and setup guide</a>.</p>
+<h2>Termux preview</h2>
+<p>The Android preview uses ARM64 Termux and Debian 12 under PRoot. The browser, Node.js services, Codex App Server and writable project files are on the phone. Codex still needs an internet connection for sign-in and inference.</p>
+<ol>
+<li>Install <a href="https://github.com/termux/termux-app#installation">Termux</a>. Open it and run <code>pkg install unzip</code>. Place one <code>Saplingagent-Android-1.0.4-*.zip</code> in Downloads. Run <code>termux-setup-storage</code>, grant access, and extract the ZIP into your private Termux home.
+<pre>cd "$HOME"
+unzip "$HOME"/storage/downloads/Saplingagent-Android-1.0.4-*.zip
+cd Saplingagent-Android-1.0.4-*/</pre>
+</li>
+<li>Run <code>bash Saplingagent.sh android install</code>. Keep the Termux session open and visit the printed <code>http://127.0.0.1:…/</code> address in the phone browser. In AI setup choose <strong>Codex device-code sign-in</strong>, complete the account prompt, then finish setup. If device-code sign-in is disabled for your account, check the <a href="https://learn.chatgpt.com/docs/auth">Codex authentication guide</a>.</li>
+<li>Run <code>bash Saplingagent.sh android start</code> and open the app address printed by Termux. Use the port shown each time. Stop the app with Termux <kbd>Ctrl</kbd>+<kbd>C</kbd>. For AI settings run <code>bash Saplingagent.sh android configure</code>. For startup diagnostics run <code>bash Saplingagent.sh android doctor</code> and check the project's <code>logs/</code>.</li>
+</ol>
+<h2>Acceptance check</h2>
+<ol>
+<li>In a fresh project chat ask “Add a button labelled Android test to the home page.” Confirm the assistant edits the project and the button appears.</li>
+<li>Open <strong>Settings → Restart app</strong>. Wait for the app to be ready, then confirm the button and conversation still appear.</li>
+<li>Switch to another Android app and back, then send a follow-up in the same session. If Android has stopped Termux, reopen it, run <code>android start</code> through the launcher, and check the same conversation again.</li>
+</ol>
+<p>Android may terminate background Termux processes. Keep the Termux session open while using the browser. If the system restricts Termux battery use, adjust the app's battery setting on the device. See <a href="https://github.com/termux/termux-app#installation">Termux's Android notes</a>.</p>
+<h2>Saplingagent app icon</h2>
+<p>After setting up the project, install the signed <code>Saplingagent-Android.apk</code> and open <strong>Saplingagent</strong> from the app drawer. The launcher connects to the existing project and can start it through Termux. See <a href="../kernel/android-app/README.md">building, signing and enabling one-tap launch</a>.</p>
+</section>
+<section id="zh" lang="zh-CN">
+<h1>在 Android 本机运行 Saplingagent</h1>
+<p>ARM64 安卓手机可以构建并安装 <code>Saplingagent-Android-Standalone.apk</code>，打开 <strong>Saplingagent（本机）</strong>。项目、Debian 和 Node 都在手机的 App 内运行。首次启动后，在「设置 → 配置 AI」连接 Grok。参见<a href="../kernel/android-app/README.md">独立版构建和安装说明</a>。</p>
+<h2>Termux 预览版</h2>
+<p>Android 预览版使用 ARM64 Termux 和 PRoot Debian 12。浏览器、Node.js 服务、Codex App Server 和可编辑的项目文件都在手机上。Codex 登录和模型推理仍需要联网。</p>
+<ol>
+<li>安装并打开 <a href="https://github.com/termux/termux-app#installation">Termux</a>，运行 <code>pkg install unzip</code>。把一份 <code>Saplingagent-Android-1.0.4-*.zip</code> 放进手机的下载目录，运行 <code>termux-setup-storage</code> 并授权，再把 ZIP 解压到 Termux 的私有主目录。
+<pre>cd "$HOME"
+unzip "$HOME"/storage/downloads/Saplingagent-Android-1.0.4-*.zip
+cd Saplingagent-Android-1.0.4-*/</pre>
+</li>
+<li>运行 <code>bash Saplingagent.sh --lang zh android install</code>。保持 Termux 会话打开，用手机浏览器访问终端打印的 <code>http://127.0.0.1:…/</code>。在 AI 配置页选 <strong>Codex 设备码登录</strong>，按账号页面的提示登录，然后点完成。如果账号的设备码登录未启用，参见 <a href="https://learn.chatgpt.com/docs/auth">Codex 登录说明</a>。</li>
+<li>运行 <code>bash Saplingagent.sh android start</code>，在手机浏览器打开终端本次打印的应用网址。按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 停止。修改账号配置可运行 <code>bash Saplingagent.sh android configure</code>。排查启动问题可运行 <code>bash Saplingagent.sh android doctor</code>，并检查项目下的 <code>logs/</code>。</li>
+</ol>
+<h2>实机验收</h2>
+<ol>
+<li>打开一个新会话，发「给首页加一个写着『Android 测试』的按钮」。确认 Codex 修改了手机内的项目文件，网页显示按钮。</li>
+<li>进入<strong>设置 → 重启应用</strong>。等服务就绪，确认按钮和会话都还在。</li>
+<li>切到其他 Android 应用后再返回，在同一个会话里发一条后续消息。若 Android 已关闭 Termux，重新打开 Termux、运行 <code>bash Saplingagent.sh android start</code>，检查原会话能否恢复。</li>
+</ol>
+<p>Android 可能回收后台的 Termux 进程。使用浏览器时请保留 Termux 会话，必要时检查手机对 Termux 的电池限制。参见 <a href="https://github.com/termux/termux-app#installation">Termux 的 Android 说明</a>。</p>
+<h2>手机桌面的 Saplingagent App</h2>
+<p>手机项目配置完成后，安装自签的 <code>Saplingagent-Android.apk</code>，从桌面或应用抽屉打开绿色芽苗图标的 <strong>Saplingagent</strong>。App 会连接手机本机的项目，授权后也能从 App 一键启动 Termux 后端。参见 <a href="../kernel/android-app/README.md">构建、签名和一键启动说明</a>。</p>
+</section>
+</main>
+</html>

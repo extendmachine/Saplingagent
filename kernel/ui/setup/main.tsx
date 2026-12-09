@@ -4,7 +4,7 @@ import {readCredentialFile} from './import-file';
 import './styles.css';
 import {ErrorNotice, Notice, LanguageSelector, translate, msg, setupError, normalizeLanguage, type Language, type Translation, type Message} from './localization';
 import {ProjectSetup, type ProjectSetupState} from './ProjectSetup';
-import {configurationClosed} from './setup-flow';
+import {appReturnAddress, configurationClosed} from './setup-flow';
 import {McpAccess, type McpAccessHandle, type McpAccessStatus} from './McpAccess';
 import {aiConnectionReady, type McpSummary, type McpState} from './mcp-access';
 import {blankProfile as blank, changeClaudeAuthentication, changeProfileEngine, canKeepCredential, sameProviderOrigin, profilePayload, type Profile} from './profile-draft';
@@ -67,6 +67,8 @@ function App(){
  const [state,setState]=useState<State|null>(null),[draft,setDraft]=useState<Profile>(blank),[key,setKey]=useState(''),[method,setMethod]=useState<'account'|'api'|'grok'|'mcp'>('account');
  const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>(null),[notice,setNotice]=useState<Message|null>(null),[models,setModels]=useState<{id:string;name:string}[]>([]),[done,setDone]=useState(false);
  const aiOnly=state?.configurationMode==='ai';
+ const returnTo=aiOnly&&typeof location!=='undefined'?appReturnAddress(String(document.referrer||''),location):null;
+ useEffect(()=>{if(!done||!returnTo)return;const timer=setTimeout(()=>location.replace(returnTo),1500);return()=>clearTimeout(timer);},[done,returnTo]);
  const mode=useRef<State['configurationMode']>(undefined),actionLock=useRef(false);
  const acceptState=(value:State)=>{const next=value.configurationMode??mode.current??'setup';if(!['setup','ai'].includes(next)||mode.current&&mode.current!==next)throw Object.assign(new Error('Configuration mode changed unexpectedly.'),{code:'CONFIGURATION_MODE_CONFLICT'});mode.current=next;setState({...value,configurationMode:next});};
  useEffect(()=>{document.documentElement.lang=lang;document.title=t(state?(aiOnly?'setup.ai.title':'common.setup.title'):'setup.reading.local.configuration');},[lang,aiOnly,!!state]);
@@ -191,7 +193,7 @@ function App(){
    </section>
   </div>}
  </>;
- if(done)return <main className="finished"><span className="brand">Saplingagent</span><h1>{(aiOnly ? t('setup.ai.finished') : directory.external ? t("setup.setup.complete") : t("setup.setup.closed"))}</h1>{!aiOnly&&directory.external&&directory.artifact&&<p className="project-path"><strong>{directory.artifact}</strong></p>}<p>{(aiOnly ? t('setup.ai.finished.details') : directory.external ? t("setup.your.settings.and.app.are.saved.in") : t("setup.double.click.your.compiled.launcher.to.open"))}</p>{state?.mcp?.enabled&&state.mcp.externalOnly&&<p>{t("setup.use.your.external.ai.client.with.the")}</p>}</main>;
+ if(done)return <main className="finished"><span className="brand">Saplingagent</span><h1>{(aiOnly ? t('setup.ai.finished') : directory.external ? t("setup.setup.complete") : t("setup.setup.closed"))}</h1>{!aiOnly&&directory.external&&directory.artifact&&<p className="project-path"><strong>{directory.artifact}</strong></p>}{returnTo&&<p><a className="primary" href={returnTo}>{t('setup.ai.returning')}</a></p>}<p>{(aiOnly ? t('setup.ai.finished.details') : directory.external ? t("setup.your.settings.and.app.are.saved.in") : t("setup.double.click.your.compiled.launcher.to.open"))}</p>{state?.mcp?.enabled&&state.mcp.externalOnly&&<p>{t("setup.use.your.external.ai.client.with.the")}</p>}</main>;
  return <main className="setup">
   <header><a className="brand" href="/">Saplingagent <span>/ {t(aiOnly?'setup.ai.title':'setup.ai.setup')}</span></a><div className="header-actions"><LanguageSelector language={lang} onChange={next=>void changeLanguage(next)} disabled={languageSaving}/><a className="quiet" href={'/help?lang='+lang} target="_blank" rel="noreferrer">{t('common.help')}</a><button className="quiet" onClick={()=>{void refresh();void mcp.current?.refresh();}} disabled={busy||directory.busy||mcpStatus.busy}>{t("setup.refresh.status")}</button><button onClick={finish} disabled={!state||busy||pending||mcpStatus.busy||languageSaving||(!aiOnly&&(mcpStatus.dirty||directory.busy||(directory.external&&!directory.finishReady)))}>{(aiOnly ? t('setup.ai.finish') : directory.external ? t("setup.finish.setup") : t("setup.close.setup"))}</button></div></header>
   <ErrorNotice issue={languageError} language={lang}/>{!!languageError&&<button className="quiet" disabled={languageSaving} onClick={()=>void changeLanguage(lang)}>{t('common.language.retry')}</button>}<section className="intro"><div className="eyebrow">{t("setup.your.project.your.ai")}</div><h1>{t(!state?'setup.reading.local.configuration':aiOnly?'setup.ai.title':'setup.set.up.your.project')}</h1><p>{(aiOnly ? t('setup.ai.intro') : directory.external ? t("setup.use.your.own.account.api.endpoint.or") : t("setup.use.your.own.account.api.endpoint.or.2"))}</p></section>
