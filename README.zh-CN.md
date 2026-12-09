@@ -58,7 +58,7 @@
 多个项目还可复用已验证的公开 npm 安装包。各项目分别安装可写依赖、管理自己的进程，关闭其中一个项目时其他项目可以继续运行。在设备上长期运行时，可在 `config/runtime.json` 中加入 `"frontendMode": "static"`，再点击**重启应用**。前端构建后由现有网关提供页面，可省去常驻的 Vite 进程。需要边改边看时，使用默认的 `development` 模式。
 
 
-## 内核 1.0.3
+## 内核 1.0.4
 
 同一个 Bash 入口支持 macOS、Windows 和无桌面的 GNU/Linux。安装时可按回车接受检测结果，也可手动选择平台；探测失败时默认 Linux。每台设备仅安装对应系统和 CPU 的运行包。
 
@@ -72,9 +72,9 @@
 
 ## 配置和启动
 
-当前源码版本为 **内核 1.0.3**。下方一行安装命令下载公开 release 分支。在 Linux 上，无桌面 x64 或 ARM64 设备请按 [Linux 终端安装指南](docs/linux-install.html) 操作。以下原生应用步骤适用于 macOS 和 Windows。
+当前源码版本为 **内核 1.0.4**。下方一行安装命令下载公开 release 分支。在 Linux 上，无桌面 x64 或 ARM64 设备请按 [Linux 终端安装指南](docs/linux-install.html) 操作。以下原生应用步骤适用于 macOS 和 Windows。
 
-Android 1.0.3 预览版从完整的手机版源码目录启动。Termux 在手机本机运行网页、后端和 Codex，项目保存在 Termux 私有目录。参见 [Android 安装与验收指南](docs/android-install.html#zh)。
+Android 1.0.4 预览版从完整的手机版源码目录启动。Termux 在手机本机运行网页、后端和 Codex，项目保存在 Termux 私有目录。参见 [Android 安装与验收指南](docs/android-install.html#zh)。
 
 配置手机项目后，可安装自签的 Saplingagent APK，从手机桌面进入现有项目。参见 [Android App 构建与启动](kernel/android-app/README.md)。
 
@@ -208,7 +208,7 @@ bash Saplingagent.sh logout
 
 主页面右上角的**设置（Settings）**会在新标签页打开当前项目的 `/__saplingagent/runtime`，保留原聊天页与草稿，在那里查看状态、重启或停止应用。主页面不再显示底部内核标识和独立的重启／内核按钮。更新内核时直接打开 `/__saplingagent/kernel`，依次选择**检查内核更新 → 升级内核并重启**（英文界面对应 Check for kernel update → Upgrade kernel & restart）。升级器固定 release 提交并校验清单，显示变更和冲突，再停止当前应用、备份和替换内核、修复内核自己的依赖、完整重启并跳转到实际端口。页面、聊天、MCP、Skills、自定义业务和应用依赖声明保留。独立进度网页在原服务停止后继续工作，失败时可重试或手动恢复；不自动回退。
 
-当前内核版本为 **1.0.3 / schema3**。发布后可在 release 分支和 GitHub Releases 获取本版本。0.9.1 的 schema2 原型不能直接跨边界升级：请下载0.9.2到新目录，保留原目录，再人工迁移自己的应用/数据/配置；不要覆盖真实凭据或重新生成旧目录基线。之后同 schema3 内核可在网页升级。完整说明：[内核管理](docs/kernel-management.html)。
+当前内核版本为 **1.0.4 / schema3**。发布后可在 release 分支和 GitHub Releases 获取本版本。0.9.1 的 schema2 原型不能直接跨边界升级：请下载0.9.2到新目录，保留原目录，再人工迁移自己的应用/数据/配置；不要覆盖真实凭据或重新生成旧目录基线。之后同 schema3 内核可在网页升级。完整说明：[内核管理](docs/kernel-management.html)。
 
 
 ## 使用已有的 AI 凭据
@@ -400,9 +400,9 @@ Windows 内部借助系统 PowerShell 做检测 / 下载 / 解压，但用户仍
 
 ## 发布版本识别
 
-当前统一称为 **内核版本 1.0.3**，唯一依据为 `kernel/manifest.json`，不再区分产品版本。页面、配置、安装和更新均读取内核版本；数据不可用时如实显示不可用。旧 `config/release.json` 与 `releaseVersion` 字段仅为兼容别名，不作为运行时版本依据。
+当前统一称为 **内核版本 1.0.4**，唯一依据为 `kernel/manifest.json`，不再区分产品版本。页面、配置、安装和更新均读取内核版本；数据不可用时如实显示不可用。旧 `config/release.json` 与 `releaseVersion` 字段仅为兼容别名，不作为运行时版本依据。
 
-源码 ZIP 的 `delivery.json` 记录 `kernelVersion` 和精确的 `sourceCommit`，`releaseVersion` 是同值兼容别名。下载当前 **1.0.3** 修订版，请使用 [最新发布页面](https://github.com/extendmachine/Saplingagent/releases/latest) 中的 macOS、Linux、Windows 源码 ZIP 和 SHA-256 校验文件；一行安装命令下载当前 release 分支。不可移动的标签、发布页面和包内回执必须对应同一份已核对源码，旧标签保持不变。参见[发布检查表](docs/release-checklist.html)。源码包不是已签名的原生安装器；真机和真实模型验收单独记录。
+源码 ZIP 的 `delivery.json` 记录 `kernelVersion` 和精确的 `sourceCommit`，`releaseVersion` 是同值兼容别名。下载当前 **1.0.4** 修订版，请使用 [最新发布页面](https://github.com/extendmachine/Saplingagent/releases/latest) 中的 macOS、Linux、Windows 源码 ZIP 和 SHA-256 校验文件；一行安装命令下载当前 release 分支。不可移动的标签、发布页面和包内回执必须对应同一份已核对源码，旧标签保持不变。参见[发布检查表](docs/release-checklist.html)。源码包不是已签名的原生安装器；真机和真实模型验收单独记录。
 
 ## 旧内核编号的一次性升级
 

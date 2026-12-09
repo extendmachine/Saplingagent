@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "layoutVersion": 1,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "appApi": 1,
   "minNode": "24.11.0",
   "notes": "Independent platform kernel. Updates may invalidate custom applications; back up, inspect conflicts and verify after dependency repair.",
@@ -356,7 +356,7 @@
     },
     {
       "path": "kernel/configuration/CONTRACT.md",
-      "sha256": "86361a7297dc6fb5dba2687842198cdaa3c26c90ba9f6eefcdc9d223244e5a64",
+      "sha256": "4e0e82429e704e561009eab47cec1cfff62f413dfafa27f2d9abaf66763c9f9c",
       "bytes": 11582,
       "executable": false
     },
@@ -368,7 +368,7 @@
     },
     {
       "path": "kernel/configuration/DEPLOY.md",
-      "sha256": "59f680246da58174ba1492f0f757e65b1c020d9fab918e6996e89da9e3dc302c",
+      "sha256": "c01e01b14bb0fff58cc4e23a978b83d1a8bbf2052ac99209b4969b3e4e23439f",
       "bytes": 4913,
       "executable": false
     },
@@ -458,7 +458,7 @@
     },
     {
       "path": "kernel/CONTRACT.md",
-      "sha256": "e1f8ece5a9286aa03b0f86654eace66873e2dfa7e568cb97688665618e0af2e6",
+      "sha256": "928f02df90c19013b3ccebabddc7313af85f904dd2ed2b66fe1e991503f8a450",
       "bytes": 22925,
       "executable": false
     },
@@ -560,7 +560,7 @@
     },
     {
       "path": "kernel/DEPLOY.md",
-      "sha256": "59f0aa5d16a774fbbfc0e3c775939787a7d5c318e04f2dd315c7105d03e7be49",
+      "sha256": "8fbd691b7c50d52b29b063611c20079aa59476edee7f33e56e69d040cabc7c47",
       "bytes": 19009,
       "executable": false
     },
@@ -800,7 +800,7 @@
     },
     {
       "path": "kernel/launcher/CONTRACT.md",
-      "sha256": "b816cd2d89826f0500187678f4f58d015ac8ff7f24b7bdc0f2fa5539c43ee8c6",
+      "sha256": "6091a13df93ab497ead1cad09cb7c89727a5cca63783dd316c11efec7fb5d60e",
       "bytes": 28982,
       "executable": false
     },
@@ -1136,13 +1136,13 @@
     },
     {
       "path": "kernel/package-lock.json",
-      "sha256": "7461a04fc6ac8bf230d14d749a2ffbbb4f104a591fc37e17fe8c946848f585bb",
+      "sha256": "312285703ccd4da588f95b4c1b904fdf8c76c4de78bd8b8c4122c01d621646b7",
       "bytes": 82319,
       "executable": false
     },
     {
       "path": "kernel/package.json",
-      "sha256": "3b40a133f078b8b28e4869c903d79e5cf960597fca994245425110e2ee5d51ab",
+      "sha256": "c8cdf50131c41a242141aae5be09078a1b66ca2cb6ffa664161d6f51ce646dd4",
       "bytes": 561,
       "executable": false
     },
@@ -1190,7 +1190,7 @@
     },
     {
       "path": "kernel/scripts/launcher/README.md",
-      "sha256": "6c2b1ac1d6f40122fe2f9e83221229f2f9d32392181212a1cd97ad7ee0165ef2",
+      "sha256": "89371cfc4c1c98173cb2cf83539d23c721aa62c8319582e834cbcfd4ef38c254",
       "bytes": 10592,
       "executable": false
     },
@@ -1250,7 +1250,7 @@
     },
     {
       "path": "kernel/scripts/macos/README.md",
-      "sha256": "8155113724ba4756666820da1d15c6d9ec545d80eeb88b00849cb51fc7049276",
+      "sha256": "0549651efab99a1ead0b4fe30eadb257a09b844825675c6e0c12c4665773653b",
       "bytes": 21691,
       "executable": false
     },
@@ -1418,7 +1418,7 @@
     },
     {
       "path": "kernel/scripts/windows/README.md",
-      "sha256": "1ae5ba7697195e6ac6d497a4d0bfb9fffd1553316c9aa84f9296487085352960",
+      "sha256": "23e41f63653f8ebc92e07c5f760d1c45003c5ad3106a6e6c3471a3509128b391",
       "bytes": 17364,
       "executable": false
     },
@@ -1628,7 +1628,7 @@
     },
     {
       "path": "kernel/services/runtime-manager/DEPLOY.md",
-      "sha256": "f22b8432929f54a5a47791709d76b10fa86f1a6abcd16cc5131d36e5e10a10a2",
+      "sha256": "16651126fdfcf5d4f6b46446223676e20edcf08a2022e3d03c6c214d3f4b4409",
       "bytes": 12529,
       "executable": false
     },
@@ -1676,7 +1676,7 @@
     },
     {
       "path": "kernel/services/runtime-manager/SERVICE.md",
-      "sha256": "1c913e08c1fb81b15be5678672341bc8efac853d563be3cbd94b2c2e5f9896b3",
+      "sha256": "4c8dc23be09c3556b202aaf5084437e20390d435361958abfa8a9f94086461b7",
       "bytes": 6289,
       "executable": false
     },
@@ -1862,13 +1862,13 @@
     },
     {
       "path": "kernel/tooling/sdk/package-lock.json",
-      "sha256": "519cbcca9ff65bf1952ebb7eea3cda6ef9fb6e88fd45385072564a10ec7a0d18",
+      "sha256": "f93af57a4a8b468282787583c3f10cb91128a37d8bad6fced768bae5440da68d",
       "bytes": 53882,
       "executable": false
     },
     {
       "path": "kernel/tooling/sdk/package.json",
-      "sha256": "05c7d92c42609a0590756e3bf802788ed91b4c476369c4f00204574bce31473e",
+      "sha256": "db20b82a622e47eba339469484c741f934f3f904b6be941f312855cb5a236b5c",
       "bytes": 228,
       "executable": false
     },

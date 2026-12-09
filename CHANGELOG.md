@@ -1,5 +1,13 @@
 # Saplingagent changelog
 
+## 1.0.4 — Android standalone app and phone control (2026-12-09)
+
+- Run Saplingagent on ARM64 Android: the Termux launcher opens an existing Termux project, and the standalone APK "Saplingagent (Local)" hosts Debian, Node and the project inside the app. versionCode follows the kernel version.
+- Only the app's own page can reach the project's local services; other apps on the phone get 401 `APP_CLIENT_REQUIRED`.
+- Keep the phone awake while AI work runs (with a keep-screen-on reminder) and ask once for the battery-optimization exemption that vendor freezers need.
+- Settings → Configure AI opens the AI setup page in the app on devices without a browser, and Finish AI setup returns to the chat.
+- Optional phone control: after the owner turns on the "Saplingagent phone control" accessibility service, the Agent gets `phone_*` MCP tools to read the screen, tap, type, scroll, press keys and open apps or links. The loopback bridge accepts only this app's secret and forgets its port when it stops.
+
 ## 1.0.3 — Independent runtimes and credential file references (2026-12-04)
 
 - Restore independent AI settings, engine processes and sessions for each project.

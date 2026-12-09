@@ -71,7 +71,7 @@ then retry from the configuration page. The saved settings remain in the project
 Cleanup receipts are in `.runtime/ai-configuration.json` and
 `.runtime/configuration-complete.json`. Logs remain under `logs/project-launcher`.
 A code update requires one cold launch of an existing runtime controller.
-Kernel version is 1.0.3.
+Kernel version is 1.0.4.
 
 Direct development startup also supports Configure AI. The runtime bridge
 canonicalizes the project directory before launch and discovery, so the default
