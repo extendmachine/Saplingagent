@@ -8,6 +8,7 @@ import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { toolFingerprint } from '../../contracts/agent-tools.mjs';
 import { findProjectContext } from './context-guide.mjs';
+import { phoneControlAvailable, registerPhoneTools } from './phone-tools.mjs';
 
 const ownDirectory = dirname(fileURLToPath(import.meta.url));
 const inferredRoot = resolve(ownDirectory, '../..');
@@ -172,6 +173,10 @@ export function createSeedServer(options = {}) {
         const outcome = await handler(args, extra, taskId);
         const output = registrationWarning ? { ...outcome, warnings: [...(Array.isArray(outcome.warnings) ? outcome.warnings : []), registrationWarning] } : outcome;
         await logTool(name, 'OK');
+        if (name.startsWith('phone_') && typeof output.image === 'string') {
+          const { image, ...metadata } = output;
+          return { content: [{ type: 'text', text: JSON.stringify(metadata) }, { type: 'image', data: image, mimeType: 'image/jpeg' }], structuredContent: metadata };
+        }
         if (name === 'page_read' && output.snapshot?.image) {
           const { image, ...snapshot } = output.snapshot;
           const metadata = { ...output, snapshot };
@@ -191,6 +196,10 @@ export function createSeedServer(options = {}) {
     selector: z.string().min(1).max(500).optional(),
     includeImage: z.boolean().optional(),
   }, (input, extra) => request('builder', '/page/read', { method: 'POST', body: input, timeout: 35000, signal: extra.signal }));
+
+  // Standalone Android only: the app's phone-control bridge (accessibility service).
+  const phoneEnv = options.env ?? process.env;
+  if (phoneControlAvailable(phoneEnv)) registerPhoneTools(tool, ToolError, phoneEnv);
 
   tool('workspace_list_files', 'List files at any directory available to the current OS user, including absolute/parent paths and symbolic links. Defaults to the project root (.). Follow nextCursor when truncated.', {
     path: pathSchema.optional(),
