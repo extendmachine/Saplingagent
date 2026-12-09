@@ -61,6 +61,31 @@ The packaged PRoot executables and Debian image are documented in
 - Android 13+ shows the service notification only after the user allows
   notifications. The APK does not request this permission yet.
 
+### Phone control (standalone only)
+
+The standalone APK has an accessibility service, "Saplingagent phone control",
+that lets the project's AI operate other apps (for example a browser) when you
+ask it to. Turn it on in Android Settings → Accessibility → Saplingagent phone
+control. Sideloaded apps on Android 13+ may first need App info → ⋮ → "Allow
+restricted settings". It can read everything on screen, including typed
+passwords; turn it off when you do not use it.
+
+- The foreground service runs a loopback HTTP bridge on an OS-assigned port,
+  writes the port to `files/.android-runtime/phone-bridge` and binds that file
+  into PRoot at `/run/saplingagent-phone-bridge`. Requests are
+  `POST /phone/<action>` with `Authorization: Bearer <app client secret>`;
+  anything else returns 401 `APP_CLIENT_REQUIRED` or 404.
+- Actions: `status`, `open_settings`, `screen` (accessibility tree of the active
+  window, optional screenshot), `screenshot` (Android 11+), `tap`, `swipe`,
+  `scroll`, `type`, `key`, `open` (app package or URL), `apps`. When the service
+  is off, actions other than `status`/`open_settings` return 409
+  `PHONE_CONTROL_DISABLED`.
+- The project's MCP server registers matching `phone_*` tools only when the
+  bridge file exists, so desktop and Termux catalogs are unchanged (see
+  `backend/mcp-runtime/CONTRACT.md`).
+- The MCP tools are project (application) code: an app extracted by an older APK
+  needs a fresh install, or the AI can copy the new MCP files into its project.
+
 ## Termux launcher build and signing
 
 Use a JDK 17 or later, Android SDK Platform 35, Build-Tools 36.0.0 and Node.

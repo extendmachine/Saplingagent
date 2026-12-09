@@ -22,4 +22,6 @@
     <string name="background_allow">Allow</string>
     <string name="background_settings">App settings</string>
     <string name="background_later">Not now</string>
+    <string name="phone_control_name">Saplingagent phone control</string>
+    <string name="phone_control_description">Lets the AI in your Saplingagent project read the screen, tap, swipe, type and open apps on this phone when you ask it to. It can see everything on screen, including passwords you type; turn it off when you are not using it.</string>
 </resources>

@@ -53,6 +53,8 @@ final class StandaloneRuntime {
         }
         File secret = clientSecretFile(context);
         clientSecret(context);
+        File bridge = phoneBridgeFile(context);
+        if (!bridge.exists()) Files.write(bridge.toPath(), new byte[0]);
         updateResolver(rootfs);
         String inside = "/opt/saplingagent/" + folder;
         directory(new File(rootfs, inside.substring(1)));
@@ -61,7 +63,8 @@ final class StandaloneRuntime {
             "--kill-on-exit", "--link2symlink", "-0", "-r", rootfs.getPath(),
             "-b", "/proc", "-b", "/dev", "-b", project.getPath() + ":" + inside,
             "-b", startup.getPath() + ":/run/saplingagent-start.sh",
-            "-b", secret.getPath() + ":/run/saplingagent-client-secret", "-w", inside,
+            "-b", secret.getPath() + ":/run/saplingagent-client-secret",
+            "-b", bridge.getPath() + ":/run/saplingagent-phone-bridge", "-w", inside,
             "/usr/bin/env", "-i", "HOME=/root", "LANG=C.UTF-8", "PATH=/usr/local/bin:/usr/bin:/bin",
             "/bin/bash", "/run/saplingagent-start.sh", inside);
         Map<String, String> env = command.environment();
@@ -92,6 +95,19 @@ final class StandaloneRuntime {
         staged.setWritable(true, true);
         Files.move(staged.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         return hex.toString();
+    }
+
+    /** The phone-control bridge port, read by the project's MCP tools inside PRoot. */
+    static void writePhoneBridgePort(Context context, int port) throws IOException {
+        File file = phoneBridgeFile(context);
+        directory(file.getParentFile());
+        File staged = new File(file.getParentFile(), ".phone-bridge.tmp");
+        Files.write(staged.toPath(), Integer.toString(port).getBytes(StandardCharsets.UTF_8));
+        if (!staged.renameTo(file)) throw new IOException("Could not record the phone bridge port.");
+    }
+
+    private static File phoneBridgeFile(Context context) {
+        return new File(context.getFilesDir(), ".android-runtime/phone-bridge");
     }
 
     private static File clientSecretFile(Context context) {

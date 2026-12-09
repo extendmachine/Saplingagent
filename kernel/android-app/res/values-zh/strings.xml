@@ -22,4 +22,6 @@
     <string name="background_allow">允许</string>
     <string name="background_settings">应用设置</string>
     <string name="background_later">暂不</string>
+    <string name="phone_control_name">Saplingagent 手机控制</string>
+    <string name="phone_control_description">在你提出要求时，让 Saplingagent 项目里的 AI 读取屏幕、点击、滑动、输入文字并打开手机上的其他应用。开启后它能看到屏幕上的所有内容，包括你输入的密码；不用时请关闭。</string>
 </resources>

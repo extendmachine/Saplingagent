@@ -47,6 +47,7 @@ public final class StandaloneService extends Service {
     private Process process;
     private PowerManager.WakeLock aiWake;
     private PowerManager.WakeLock briefWake;
+    private PhoneBridge phoneBridge;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -107,6 +108,7 @@ public final class StandaloneService extends Service {
             wake.acquire(5 * 60_000L);
             synchronized (PREPARATION) {
                 if (stopping) return;
+                startPhoneBridge();
                 ProcessBuilder command = new StandaloneRuntime(this).prepare();
                 synchronized (lifecycle) {
                     if (stopping) return;
@@ -125,6 +127,17 @@ public final class StandaloneService extends Service {
         } finally {
             if (wake.isHeld()) wake.release();
             stopSelf();
+        }
+    }
+
+    /** Lets the project's MCP tools reach phone control; the project still runs if this fails. */
+    private void startPhoneBridge() {
+        try {
+            PhoneBridge bridge = new PhoneBridge(this, StandaloneRuntime.clientSecret(this));
+            StandaloneRuntime.writePhoneBridgePort(this, bridge.start());
+            phoneBridge = bridge;
+        } catch (IOException failure) {
+            Log.w(TAG, "Phone control bridge: " + failure.getMessage());
         }
     }
 
@@ -205,6 +218,7 @@ public final class StandaloneService extends Service {
         synchronized (SIGNAL) { SIGNAL.notifyAll(); }
         worker.shutdownNow();
         monitor.shutdownNow();
+        if (phoneBridge != null) phoneBridge.stop();
         if (aiWake.isHeld()) aiWake.release();
         if (briefWake.isHeld()) briefWake.release();
         super.onDestroy();
