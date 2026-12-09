@@ -42,8 +42,10 @@ export function createConfigurationServer({root=process.env.SEED_ROOT||defaultRo
   const server=http.createServer(async(req,res)=>{
     try{
       const address=server.address();const host=`127.0.0.1:${address.port}`;const origin=`http://${host}`;
-      if(req.headers.host!==host||req.headers.origin&&req.headers.origin!==origin||['cross-site','same-site'].includes(req.headers['sec-fetch-site']))throw failure('CROSS_SITE','Open this configuration page from its local launcher URL.',403);
       const url=new URL(req.url,origin);
+      // A top-level page load from another 127.0.0.1 port (the runtime status page opening AI setup in the same tab) is same-site; allow only that navigation. APIs keep requiring this origin and the page token.
+      const pageNavigation=req.method==='GET'&&!url.pathname.startsWith('/api/')&&req.headers['sec-fetch-mode']==='navigate'&&req.headers['sec-fetch-dest']==='document';
+      if(req.headers.host!==host||req.headers.origin&&req.headers.origin!==origin||req.headers['sec-fetch-site']==='cross-site'||req.headers['sec-fetch-site']==='same-site'&&!pageNavigation)throw failure('CROSS_SITE','Open this configuration page from its local launcher URL.',403);
       // The launcher health probe is a Node caller without the app cookie; every page and API request needs it when the host app set a client secret.
       if(!(req.method==='GET'&&url.pathname==='/health/project-launcher'))try{requireAppClient(req,{secret:clientSecret});}catch(error){throw failure(error.code,'Open this configuration page from the Saplingagent app.',error.status);}
       if(req.method==='GET'&&url.pathname==='/health/project-launcher'){

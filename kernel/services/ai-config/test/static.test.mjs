@@ -39,3 +39,14 @@ test('HTML navigation escapes build error details instead of turning them into e
  t.mock.method(fs,'readFile',async(file,...args)=>{if(file===languageFile)throw Object.assign(Error(attack),{code:'UI_BUILD_FAILED',status:503});return original(file,...args);});
  const base=await serve(t,root),response=await fetch(base,{headers:{Accept:'text/html','Accept-Language':'zh'}});assert.equal(response.status,503);const html=await response.text();assert.match(html,/配置页面暂时无法显示/);assert.match(html,/UI_BUILD_FAILED/);assert.match(html,/&lt;script&gt;/);assert.match(html,/&quot;synthetic&quot;/);assert.doesNotMatch(html,/<script|<img|<\/pre><\/details><script/);
 });
+
+// Node fetch forces Sec-Fetch-Mode: cors, so send browser navigation headers with node:http.
+async function raw(base,pathname,headers){const http=await import('node:http');return new Promise((resolve,reject)=>{const request=http.request(base+pathname,{headers},response=>{let body='';response.on('data',chunk=>{body+=chunk;});response.on('end',()=>resolve({status:response.statusCode,code:JSON.parse(body).error?.code}));});request.on('error',reject);request.end();});}
+test('same-site top-level page loads are allowed but same-site API and subresource requests are refused',async t=>{
+ const root=await fixture(t),base=await serve(t,root);
+ const navigate={'Sec-Fetch-Site':'same-site','Sec-Fetch-Mode':'navigate','Sec-Fetch-Dest':'document'};
+ assert.deepEqual(await raw(base,'/',navigate),{status:503,code:'UI_NOT_BUILT'});
+ assert.deepEqual(await raw(base,'/',{...navigate,'Sec-Fetch-Site':'cross-site'}),{status:403,code:'CROSS_SITE'});
+ assert.deepEqual(await raw(base,'/',{...navigate,'Sec-Fetch-Mode':'cors','Sec-Fetch-Dest':'empty'}),{status:403,code:'CROSS_SITE'});
+ assert.deepEqual(await raw(base,'/api/config/language',navigate),{status:403,code:'CROSS_SITE'});
+});

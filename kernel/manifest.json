@@ -1436,8 +1436,8 @@
     },
     {
       "path": "kernel/services/ai-config/CONTRACT.md",
-      "sha256": "42b78a2043b0e81cac5da027752994eed9f286e8840567afe80f5158a8faf88c",
-      "bytes": 30104,
+      "sha256": "05cdef1073e40be45cc26d5181483c006bee4dc4cf2dd2dd570c6c8dd86d85ae",
+      "bytes": 30607,
       "executable": false
     },
     {
@@ -1466,8 +1466,8 @@
     },
     {
       "path": "kernel/services/ai-config/server.mjs",
-      "sha256": "230212b8b01f801f087dadd67f8c8289003a5850b98458114754d1db778f2c18",
-      "bytes": 20925,
+      "sha256": "7b0f1507c7f42433cb4145a295be97b33dc2e34a010b8ac1ec2dba0f91b50362",
+      "bytes": 21347,
       "executable": false
     },
     {
@@ -1544,8 +1544,8 @@
     },
     {
       "path": "kernel/services/ai-config/test/static.test.mjs",
-      "sha256": "f1594eaec00e2ebdb76d928fd121e57db6fc35ede423b7f454c72ab8e3fd34cb",
-      "bytes": 5126,
+      "sha256": "42494d9a8af01c40fcf9507c177f3bd2a21bafdaf944aa623cc90d75ef39406f",
+      "bytes": 6307,
       "executable": false
     },
     {

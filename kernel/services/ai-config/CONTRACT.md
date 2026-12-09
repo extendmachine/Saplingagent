@@ -300,3 +300,7 @@ another port (its `document.referrer` is `http://127.0.0.1:<port>/…`), the
 finished screen links to that app and replaces the page with it after 1.5 s.
 A page opened by the system browser has no such referrer and keeps the existing
 "close this page" screen. The check is `appReturnAddress` in `ui/setup/setup-flow.ts`.
+
+## Same-site page navigation (2026-12-08, TASK-20261208-004)
+
+Requests with `Sec-Fetch-Site: cross-site` are refused with 403 `CROSS_SITE`. `same-site` (another 127.0.0.1 port) is accepted only for a top-level page load: `GET`, not under `/api/`, `Sec-Fetch-Mode: navigate`, `Sec-Fetch-Dest: document`. This lets the runtime status page open AI setup in the same tab (Android app). API calls still require this page's origin, the per-page `X-Sapling-Config` token and, when set, the app client cookie.
