@@ -17,4 +17,9 @@
     <string name="local_failed">The local runtime could not start. Try starting the project again.</string>
     <string name="local_running">Local project service</string>
     <string name="local_stop">Stop local project</string>
+    <string name="background_title">Keep AI running with the screen off</string>
+    <string name="background_message">Some phones freeze apps soon after the screen turns off, which stops setup and AI runs. Allow Saplingagent to ignore battery optimization. If your phone has an \"Allow background activity\" switch in the app\'s battery settings, turn it on too.</string>
+    <string name="background_allow">Allow</string>
+    <string name="background_settings">App settings</string>
+    <string name="background_later">Not now</string>
 </resources>

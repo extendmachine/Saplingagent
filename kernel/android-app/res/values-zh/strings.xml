@@ -17,4 +17,9 @@
     <string name="local_failed">本机运行环境启动失败，可以重试。</string>
     <string name="local_running">本机项目服务</string>
     <string name="local_stop">停止本机项目</string>
+    <string name="background_title">熄屏后让 AI 继续运行</string>
+    <string name="background_message">部分手机在熄屏后很快会冻结应用，导致安装和 AI 任务中断。请允许 Saplingagent 不受电池优化限制；如果应用的耗电设置里有“允许后台行为”开关，也请一并打开。</string>
+    <string name="background_allow">允许</string>
+    <string name="background_settings">应用设置</string>
+    <string name="background_later">暂不</string>
 </resources>

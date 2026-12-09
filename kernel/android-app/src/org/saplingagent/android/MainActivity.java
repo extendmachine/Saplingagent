@@ -1,6 +1,7 @@
 package org.saplingagent.android;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -11,6 +12,8 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.os.SystemClock;
 import android.system.ErrnoException;
 import android.system.OsConstants;
@@ -124,6 +127,43 @@ public final class MainActivity extends Activity {
         connectionScreen = makeConnectionScreen();
         frame.addView(connectionScreen, new FrameLayout.LayoutParams(-1, -1));
         setContentView(frame);
+        if (standalone && state == null) askToRunInBackground();
+    }
+
+    /**
+     * Phone vendors freeze apps shortly after the screen turns off even with a foreground service,
+     * which also drops wake locks and network. Ask once per install to be exempt from battery
+     * optimization, and point to the app's settings for vendor "background activity" switches.
+     */
+    private void askToRunInBackground() {
+        PowerManager power = getSystemService(PowerManager.class);
+        if (power == null || power.isIgnoringBatteryOptimizations(getPackageName())) return;
+        android.content.SharedPreferences preferences = getSharedPreferences("android-app", MODE_PRIVATE);
+        if (preferences.getBoolean("background-asked", false)) return;
+        preferences.edit().putBoolean("background-asked", true).apply();
+        Uri self = Uri.fromParts("package", getPackageName(), null);
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.background_title)
+            .setMessage(R.string.background_message)
+            .setPositiveButton(R.string.background_allow, (dialog, which) ->
+                openSettings(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, self)))
+            .setNeutralButton(R.string.background_settings, (dialog, which) ->
+                openSettings(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self)))
+            .setNegativeButton(R.string.background_later, null)
+            .show();
+    }
+
+    private void openSettings(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException | SecurityException failure) {
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", getPackageName(), null)));
+            } catch (ActivityNotFoundException ignored) {
+                // No settings screen: the app still runs while it stays in the foreground.
+            }
+        }
     }
 
     private LinearLayout makeConnectionScreen() {
