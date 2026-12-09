@@ -258,6 +258,14 @@ TASK-20261010-013 through 018 / Codex/root / sequential detached candidate .work
 
 2026-10-11, Codex/root, detached .worktrees/branch-restart based on user-saved main07928eb. Runtime manager/gateway, Agent drain, frontend restart/draft/reconnect, workspace/builder drain, launcher/config/human docs implemented and self-checked with isolated tests and browser fixtures. No real inference/data/auth migration. Pending exact-version human test, main synchronization/push and first-adoption local launcher restart. Final test count and frozen SHA are recorded after freeze in .worktrees/coordination/{TODO,AI_TASKS}.md; main merge none. Other branch tips and independent canvas work preserved.
 
+### TASK-20261209-001 — Phone bridge stale port and idle-connection fixes
+
+- Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-09 after the read-only review.
+- Scope: kernel/android-app PhoneBridge/StandaloneService/StandaloneRuntime (clear the bridge port file when the bridge is not running; bound request read time and widen the connection pool), its README, kernel/manifest.json, TODO.md; then a read-only pre-release review.
+- Out of scope: prompt-injection hardening (owner accepts model judgement), the other low review items, main/release synchronization, push.
+- Branch / checkout: `feat/kernel-android-termux`, current checkout, from `6d508b3`; fix commit `600d1c3`.
+- Status: implemented and host-checked; on-device bridge check pending (phone locked). Pre-release findings in TODO.md. Not pushed; no main/release sync.
+
 ### TASK-20261208-004 — Android phone control (accessibility) for the Agent
 
 - Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-08.
@@ -272,7 +280,7 @@ TASK-20261010-013 through 018 / Codex/root / sequential detached candidate .work
 - Scope: standalone Android manifest permission, first-launch exemption dialog and strings in kernel/android-app, its README, kernel/manifest.json, TODO.md.
 - Out of scope: Termux launcher behaviour, notification permission, main/release synchronization.
 - Branch / checkout: `feat/kernel-android-termux`, current checkout, from `acb2487`.
-- Status: implemented; phone verification in progress (see TODO.md).
+- Status: implemented; on the phone the owner granted the exemption and the app kept running with the screen off during the 2026-12-08 end-to-end run (see TODO.md). Not pushed; no main/release sync.
 
 ### TASK-20261208-002 — Open AI settings and sign-in automatically on Android
 
@@ -280,4 +288,4 @@ TASK-20261010-013 through 018 / Codex/root / sequential detached candidate .work
 - Scope: when the runtime cannot open a browser, the status page opens the AI configuration page itself; AI-only setup returns to the app page that opened it; the Android WebView handles `window.open`/`target=_blank` (local pages in the app, sign-in sites in the system browser). Files: kernel/services/runtime-manager/status-page.mjs, kernel/localization, kernel/ui/setup, kernel/android-app, related contracts/docs and kernel/manifest.json.
 - Out of scope: a new Grok in-app sign-in (Grok Build still uses its CLI or account-file import), main/release synchronization.
 - Branch / checkout: `feat/kernel-android-termux`, current checkout, starting from `4fb7891`.
-- Status: implemented and host-checked; phone verification pending (see TODO.md).
+- Status: implemented; on-device Configure AI auto-open and Finish AI setup return verified 2026-12-08 on a fresh install (see TODO.md). Not pushed; no main/release sync.

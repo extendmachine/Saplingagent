@@ -1,5 +1,13 @@
 # Current progress of SeedAgent
 
+## Phone bridge fixes and pre-release check — TASK-20261209-001
+
+- Claude Code, 2026-12-09, local branch `feat/kernel-android-termux`, commit `600d1c3`. Owner request after the read-only review; no push, no main/release synchronization.
+- Fixed: the bridge port file is emptied before the bridge starts, on start failure and on service stop (a stop during start no longer leaves a running bridge or a recorded port); each bridge request must arrive within 3 s of accept, four workers, correct status reason phrases.
+- Verified on the host: Java compile (launcher build), Android policy tests (AiWakePolicy, RuntimeRecovery), MCP 7/7 including the empty-port-file case, kernel 42/42, manifest `--check`. Standalone APK from `600d1c3` (sha256 `d27aa524…9eaa`) installed over the existing app with data kept. Not verified on the phone: the bridge request deadline and port-file clearing (the phone was locked; the app is not debuggable, so the file is read only through the MCP tools).
+- Pre-release suites on this branch: agent-runtime 68/68, app-builder 17/17, workspace 40/40, mcp-access 12/12, ai-config 99/99, front 105/105 plus type check, kernel setup type check. Suites with failures match release `ea168af3` on this Mac (Homebrew Node 26.4.0 without the expected npm path → `TOOL_NODE_REQUIRED`/npm errors; missing Claude SDK): tooling 10, configuration 10, launcher 6, runtime-manager 3, scripts 24 (25 on release), engines 8 (7 on release; the extra shutdown-timing test passes 3/3 alone).
+- Release blockers: (1) this branch was cut from `release` and carries its showcase media/README commits, so main must receive the 28 commits after `ea168af3` (trial cherry-pick onto main `68dfcae9`: two README.zh-CN conflicts, result equals this branch minus the release-only files, manifest check passes), not a fast-forward; (2) tag `v1.0.3` already exists, so publication needs an owner-selected kernel version and a CHANGELOG entry for the Android work.
+
 ## Android phone control for the Agent — TASK-20261208-004
 
 - Claude Code, 2026-12-08, local branch `feat/kernel-android-termux`. Owner request ("let it control other apps, e.g. the browser"); no main/release synchronization.
@@ -10,7 +18,7 @@
 - Phone (fresh install from `b290a5d`, sha256 `10875952…3156`): Settings → Configure AI opened the AI settings page inside the app automatically (no copy-address step). Not yet exercised: finishing setup and returning, phone-control actions.
 - Phone end-to-end (2026-12-08, same install): owner turned on "Saplingagent 手机控制" (bound in `dumpsys accessibility`). Grok imported from a refreshed local account file via Import a copy (the older phone copy had expired); the temporary `/sdcard/Download/grok-auth.json` was then deleted. Finish AI setup returned to the chat page. A Grok turn used phone_status → phone_open (https://www.bing.com, Chrome) → phone_screen → phone_tap (search box) → phone_type (`open source agent`, enter) → phone_screen; Chrome showed `bing.com/search?q=open+source+agent` and the AI reported the first visible result title. ColorOS asked once "Saplingagent（本机）想要打开 Chrome" (answered Open, not "always allow"). The keep-screen-on reminder showed during the run; `Saplingagent:AiRunning` was held 22:00:57–22:02:15 and released after the run.
 - Notes: the Grok access token expires about every 12 hours and the project does not refresh it; the AI settings page opened in English while the app UI was Chinese (not investigated); `adb input text` is converted by the Chinese IME unless it is switched to English (test harness only).
-- Pending: none required for this task; optional POST_NOTIFICATIONS and Grok token refresh remain open (Android may require "Allow restricted settings" for sideloaded apps), on-device bridge check and an AI-driven browser test.
+- Pending: none required for this task (the bridge check and AI-driven browser test above are done); optional POST_NOTIFICATIONS and Grok token refresh remain open (Android may require "Allow restricted settings" for sideloaded apps). Stale bridge port and idle-connection fixes: TASK-20261209-001.
 
 ## Android battery-optimization exemption — TASK-20261208-003
 
