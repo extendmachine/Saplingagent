@@ -264,7 +264,7 @@ TASK-20261010-013 through 018 / Codex/root / sequential detached candidate .work
 - Scope: kernel/android-app PhoneBridge/StandaloneService/StandaloneRuntime (clear the bridge port file when the bridge is not running; bound request read time and widen the connection pool), its README, kernel/manifest.json, TODO.md; then a read-only pre-release review.
 - Out of scope: prompt-injection hardening (owner accepts model judgement), the other low review items, main/release synchronization, push.
 - Branch / checkout: `feat/kernel-android-termux`, current checkout, from `6d508b3`; fix commit `600d1c3`.
-- Status: implemented and host-checked; on-device bridge check pending (phone locked). Pre-release findings in TODO.md. Not pushed; no main/release sync.
+- Status: implemented and host-checked; published as Kernel 1.0.4 on owner request — main `c74b0cf`, release `56a4163`, tag `v1.0.4`. On-device bridge check and GitHub Releases assets not done (see TODO.md).
 
 ### TASK-20261208-004 — Android phone control (accessibility) for the Agent
 
