@@ -258,6 +258,14 @@ TASK-20261010-013 through 018 / Codex/root / sequential detached candidate .work
 
 2026-10-11, Codex/root, detached .worktrees/branch-restart based on user-saved main07928eb. Runtime manager/gateway, Agent drain, frontend restart/draft/reconnect, workspace/builder drain, launcher/config/human docs implemented and self-checked with isolated tests and browser fixtures. No real inference/data/auth migration. Pending exact-version human test, main synchronization/push and first-adoption local launcher restart. Final test count and frozen SHA are recorded after freeze in .worktrees/coordination/{TODO,AI_TASKS}.md; main merge none. Other branch tips and independent canvas work preserved.
 
+### TASK-20261209-002 — Standalone APK with pre-installed dependencies
+
+- Execution AI / authority: Claude Code, main AI_TASKS.md. Owner request 2026-12-09 ("package the APK and get it ready; no new phone yet").
+- Scope: kernel/android-app (build-standalone.sh, standalone/start.sh prepare mode, README), kernel/manifest.json, TODO.md; build the 1.0.4 standalone APK into ignored `dist/`; verify the first launch offline in an ARM64 container.
+- Out of scope: credentials in the APK, GitHub Releases assets, installing on a phone, release branch/tag changes.
+- Branch / checkout: `main`, `.worktrees/main`, from `b6a9e7d`.
+- Status: in progress.
+
 ### TASK-20261209-001 — Phone bridge stale port and idle-connection fixes
 
 - Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-09 after the read-only review.
