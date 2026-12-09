@@ -5,7 +5,7 @@
 - Claude Code, 2026-12-08, local branch `feat/kernel-android-termux`. Owner request; no main/release synchronization.
 - Finding: after a fresh install on the OnePlus PGKM10 (ColorOS, Android 15), ColorOS "Hans" froze the app 9 s after the screen locked (`OAppNetControlService` blacklisted the app uid), released the `LocalStart` wake lock early and stalled first-launch `npm ci` with no CPU or network. The same freeze would stop screen-off AI runs.
 - Change: standalone manifest requests `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`; on the first launch, when not exempt, a bilingual dialog asks for the exemption and links to the app's settings for vendor background switches (asked once per install).
-- Verification: see the phone results below once recorded; whether ColorOS honours the exemption is device-dependent.
+- Verification: kernel 42/42 after manifest refresh; standalone APK from `d004a60` (sha256 `90e4de62…48eb`, versionCode 1000300) installed over the fresh install on the OnePlus. The bilingual dialog appeared on launch and Allow opened the system "allow running in the background" prompt, which is left for the owner to accept. Not yet verified: that ColorOS stops freezing the app with the exemption, first-launch `npm ci` completing with the screen off, and the Configure AI auto-open/return flow.
 
 ## Automatic AI setup and sign-in navigation on Android — TASK-20261208-002
 
