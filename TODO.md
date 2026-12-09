@@ -5,7 +5,8 @@
 - Claude Code, 2026-12-08, local branch `feat/kernel-android-termux`. Owner request ("let it control other apps, e.g. the browser"); no main/release synchronization.
 - Standalone APK: opt-in accessibility service "Saplingagent phone control" plus a loopback bridge (OS-assigned port, Bearer app client secret) bound into PRoot at `/run/saplingagent-phone-bridge`. MCP adds 11 `phone_*` tools (screen tree/screenshot, tap, swipe, scroll, type, keys, open app/URL, list apps) only when that file exists.
 - Verified: MCP tests 7/7 (3 new for phone tools), Java compile via the launcher build.
-- Pending: fresh install, owner turns on the accessibility service (Android may require "Allow restricted settings" for sideloaded apps), on-device bridge check and an AI-driven browser test.
+- Phone (fresh install from `af3098f`, sha256 `37dadc2c…0a29`): project started, chat page loaded with the app cookie, battery exemption granted by the owner; phone bridge listening on loopback and refusing requests without or with a wrong key (401 `APP_CLIENT_REQUIRED`). Settings opened in the app, but Configure AI still showed the copy-address text: on Linux `openExternal` returned normally, so the runtime reported `browserRequested: true`. Fixed: it now returns false and the runtime treats that as not opened (kernel configuration/launcher; runtime test extended; configuration+launcher suites 161 pass / 16 fail, identical to unmodified baseline).
+- Pending: fresh install with that fix, owner turns on the accessibility service (Android may require "Allow restricted settings" for sideloaded apps), on-device bridge check and an AI-driven browser test.
 
 ## Android battery-optimization exemption — TASK-20261208-003
 

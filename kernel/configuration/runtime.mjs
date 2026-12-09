@@ -32,6 +32,7 @@ export async function launchConfiguration(root, { launch = spawn, find = findCon
   if (!address || address.root !== root || address.configurationHost !== 'external' || address.configurationMode !== 'ai' || address.port !== receipt.port || address.instanceId !== receipt.instanceId) throw failure('CONFIGURATION_START_FAILED');
   const url = `http://127.0.0.1:${address.port}/`;
   let browserRequested = false;
-  try { await open(url); browserRequested = true; } catch { /* Keep the verified address for manual opening. */ }
+  // open() resolves false when no browser exists (headless Linux, the Android app).
+  try { browserRequested = (await open(url)) !== false; } catch { /* Keep the verified address for manual opening. */ }
   return { url, browserRequested };
 }

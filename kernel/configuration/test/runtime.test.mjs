@@ -44,6 +44,7 @@ test('runtime bridge refuses stale/foreign discovery and keeps a verified URL wh
     await assert.rejects(launchConfiguration(root, { launch, find: async () => found, open: () => assert.fail('Must not open') }), { code: 'CONFIGURATION_START_FAILED' });
   }
   assert.deepEqual(await launchConfiguration(root, { launch, find: async () => address, open: async () => { throw Error('No browser'); } }), { url: 'http://127.0.0.1:61234/', browserRequested: false });
+  assert.deepEqual(await launchConfiguration(root, { launch, find: async () => address, open: async () => false }), { url: 'http://127.0.0.1:61234/', browserRequested: false });
 });
 test('spawn errors and nonzero exits report sanitized structured errors without child output', async t => {
   const root = await fixture(t);

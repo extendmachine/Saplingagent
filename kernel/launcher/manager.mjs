@@ -111,7 +111,8 @@ export async function saveProject(root, input) {
   return project;
 }
 export async function openExternal(target) {
-  if (process.platform === 'linux') return; // The headless CLI prints the verified loopback URL.
+  // The headless CLI prints the verified loopback URL; false tells callers no browser was asked.
+  if (process.platform === 'linux') return false;
   const command =
     process.platform === "win32" ? "powershell.exe" : "/usr/bin/open";
   const args =

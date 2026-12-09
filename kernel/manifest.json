@@ -404,8 +404,8 @@
     },
     {
       "path": "kernel/configuration/runtime.mjs",
-      "sha256": "5064d9dd46f8f5a597f22ac7ad947b95fba2365a35dc2bba77cefef3954a7a01",
-      "bytes": 2733,
+      "sha256": "4cf739b784b207d68db75721f66fc541da86d8f99c189d310a2e99d991c0bd6d",
+      "bytes": 2824,
       "executable": false
     },
     {
@@ -452,8 +452,8 @@
     },
     {
       "path": "kernel/configuration/test/runtime.test.mjs",
-      "sha256": "7a0a56c82f2eb76fef592db2e799421fccea96617f34d3a4b15fca77de81b6a6",
-      "bytes": 5360,
+      "sha256": "bba80257fe05ccbab8f221efed114fa0404d16d723338e7b76a8701bba1ff45e",
+      "bytes": 5538,
       "executable": false
     },
     {
@@ -848,8 +848,8 @@
     },
     {
       "path": "kernel/launcher/manager.mjs",
-      "sha256": "e6e1b8a7b1512c516f1f10e5862f3682e5dcc7b6958492b6e62e4009fe8fcc5a",
-      "bytes": 27752,
+      "sha256": "bc2668e28e438f4cab8980bd0e31cfbd0db66641c3c61f11d76384f66947dc24",
+      "bytes": 27802,
       "executable": false
     },
     {
