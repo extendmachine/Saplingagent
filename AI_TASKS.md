@@ -263,8 +263,8 @@ TASK-20261010-013 through 018 / Codex/root / sequential detached candidate .work
 - Execution AI / authority: Claude Code, main AI_TASKS.md. Owner request 2026-12-09 ("package the APK and get it ready; no new phone yet").
 - Scope: kernel/android-app (build-standalone.sh, standalone/start.sh prepare mode, README), kernel/manifest.json, TODO.md; build the 1.0.4 standalone APK into ignored `dist/`; verify the first launch offline in an ARM64 container.
 - Out of scope: credentials in the APK, GitHub Releases assets, installing on a phone, release branch/tag changes.
-- Branch / checkout: `main`, `.worktrees/main`, from `b6a9e7d`.
-- Status: in progress.
+- Branch / checkout: `main` (worktree `.worktrees/main`, then the root checkout for the signing key), from `b6a9e7d`; change `00c8d3c`.
+- Status: implemented; APK built and verified offline in an ARM64 container (see TODO.md). Phone install pending (no new phone yet). Pushed to main; release/tag unchanged.
 
 ### TASK-20261209-001 — Phone bridge stale port and idle-connection fixes
 

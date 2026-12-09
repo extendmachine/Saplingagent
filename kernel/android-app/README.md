@@ -14,9 +14,20 @@ bash kernel/android-app/build-standalone.sh HEAD
 adb install -r dist/Saplingagent-Android-Standalone.apk
 ```
 
-Open **Saplingagent (Local)**. The first launch unpacks the project and
-Linux runtime, downloads the locked project dependencies and installs the
-pinned Grok Build CLI from the official service. Use Settings → Configure AI
+The build prepares the project inside the ARM64 Debian container at the same
+path the app uses in PRoot (`/opt/saplingagent/Saplingagent`): `standalone/start.sh
+<project> prepare` installs the pinned Grok Build CLI and runs
+`ensure-dependencies` (locked npm dependencies of every service plus the AI
+tools). Download caches, temporary/lock state and `local-secrets/` are removed
+before packing, and recorded tool mtimes are rounded to whole seconds so the
+phone's readiness check matches after extraction. The APK is about 430 MB
+(1.0.4: 428 MB) and needs roughly 1.5 GB of free app storage once unpacked.
+
+Open **Saplingagent (Local)**. A fresh install unpacks the project and Linux
+runtime and starts without downloading dependencies or the Grok CLI, so the
+first launch works offline. An app updated over an older install keeps its
+already unpacked project and runtime, which then install what they are
+missing as before. Use Settings → Configure AI
 to connect an account. The APK carries no user account or history. It can be
 installed alongside the Termux launcher and starts a separate app-private
 project. Reinstall with the same signing key to keep that project. Uninstalling

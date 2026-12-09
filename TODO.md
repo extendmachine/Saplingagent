@@ -1,5 +1,13 @@
 # Current progress of SeedAgent
 
+## Standalone APK with pre-installed dependencies — TASK-20261209-002
+
+- Claude Code, 2026-12-09, `main`. Owner request: package the APK and get ready for a new phone (no new phone yet).
+- Change: the standalone build prepares the project in the ARM64 rootfs container at its in-app PRoot path with the new `start.sh <project> prepare` mode (Grok Build 1.0.106 into `/root/.grok`, `ensure-dependencies` for kernel/front/backend services and the Codex tool), removes caches, temporary/lock state and `local-secrets/` (only Codex temp dirs, no tokens), and rounds recorded tool mtimes to whole seconds (tool readiness compares exact mtimes; tar keeps seconds).
+- Built `dist/Saplingagent-Android-Standalone.apk` from `00c8d3c` (Kernel 1.0.4, versionCode 1000400): 428 MB, sha256 `8a6982f16474a3f4bd74b0a51a2f7a9a5e338ec0b100caefbc026da97e51cbfb`, signed with the existing local key (`local-secrets/android`, so it can update the current phone install). Assets: debian.tar.gz 188 MB, project.tar.gz 239 MB.
+- Verified: the APK's own rootfs imported as an ARM64 container with `--network none`, project extracted at `/opt/saplingagent/Saplingagent`, normal `start.sh`: no dependency installation or download, runtime `phase: ready`, front 200, `grok 1.0.106`. Not verified: a real phone fresh install (no new phone yet; PRoot is slower than the container), extraction time and storage on a phone.
+- Pending: install on the new phone; it still needs "continue install", the background-running exemption, optional accessibility, and AI sign-in.
+
 ## Phone bridge fixes and pre-release check — TASK-20261209-001
 
 - Claude Code, 2026-12-09, local branch `feat/kernel-android-termux`, commit `600d1c3`. Owner request after the read-only review; no push, no main/release synchronization.
