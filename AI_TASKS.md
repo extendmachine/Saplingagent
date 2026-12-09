@@ -258,6 +258,14 @@ TASK-20261010-013 through 018 / Codex/root / sequential detached candidate .work
 
 2026-10-11, Codex/root, detached .worktrees/branch-restart based on user-saved main07928eb. Runtime manager/gateway, Agent drain, frontend restart/draft/reconnect, workspace/builder drain, launcher/config/human docs implemented and self-checked with isolated tests and browser fixtures. No real inference/data/auth migration. Pending exact-version human test, main synchronization/push and first-adoption local launcher restart. Final test count and frozen SHA are recorded after freeze in .worktrees/coordination/{TODO,AI_TASKS}.md; main merge none. Other branch tips and independent canvas work preserved.
 
+### TASK-20261208-003 — Ask for battery-optimization exemption on Android
+
+- Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-08.
+- Scope: standalone Android manifest permission, first-launch exemption dialog and strings in kernel/android-app, its README, kernel/manifest.json, TODO.md.
+- Out of scope: Termux launcher behaviour, notification permission, main/release synchronization.
+- Branch / checkout: `feat/kernel-android-termux`, current checkout, from `acb2487`.
+- Status: implemented; phone verification in progress (see TODO.md).
+
 ### TASK-20261208-002 — Open AI settings and sign-in automatically on Android
 
 - Execution AI / authority: Claude Code, current checkout's root AI_TASKS.md. Owner request 2026-12-08.

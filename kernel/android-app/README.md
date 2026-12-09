@@ -43,6 +43,13 @@ The packaged PRoot executables and Debian image are documented in
   (renewed every 5 seconds, at most 10 minutes past the last confirmation).
   The chat shows a reminder to keep the screen on, because OEM battery policies
   can still pause the app.
+- Vendor freezers (for example ColorOS "Hans") freeze the app a few seconds
+  after the screen turns off despite the foreground service: they drop its
+  wake locks and network, which stalls first-launch `npm ci` and AI runs. On the
+  first launch the standalone app asks once to ignore battery optimization
+  (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) and offers the app's settings page
+  for vendor "Allow background activity" switches. If you skipped it, open the
+  system app settings → Battery yourself.
 - `versionCode` is derived from `kernel/manifest.json`
   (`MAJOR*1000000 + MINOR*10000 + PATCH*100 + launcher_revision`; 1.0.3 →
   1000300). Raise `launcher_revision` in `build.sh` for a launcher-only rebuild.

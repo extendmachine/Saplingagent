@@ -1,5 +1,12 @@
 # Current progress of SeedAgent
 
+## Android battery-optimization exemption — TASK-20261208-003
+
+- Claude Code, 2026-12-08, local branch `feat/kernel-android-termux`. Owner request; no main/release synchronization.
+- Finding: after a fresh install on the OnePlus PGKM10 (ColorOS, Android 15), ColorOS "Hans" froze the app 9 s after the screen locked (`OAppNetControlService` blacklisted the app uid), released the `LocalStart` wake lock early and stalled first-launch `npm ci` with no CPU or network. The same freeze would stop screen-off AI runs.
+- Change: standalone manifest requests `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`; on the first launch, when not exempt, a bilingual dialog asks for the exemption and links to the app's settings for vendor background switches (asked once per install).
+- Verification: see the phone results below once recorded; whether ColorOS honours the exemption is device-dependent.
+
 ## Automatic AI setup and sign-in navigation on Android — TASK-20261208-002
 
 - Claude Code, 2026-12-08, local branch `feat/kernel-android-termux`, commits `e943275`..`2ccb5c4`. Owner request; no main/release synchronization.
