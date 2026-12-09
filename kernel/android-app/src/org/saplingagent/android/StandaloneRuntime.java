@@ -99,10 +99,28 @@ final class StandaloneRuntime {
 
     /** The phone-control bridge port, read by the project's MCP tools inside PRoot. */
     static void writePhoneBridgePort(Context context, int port) throws IOException {
+        recordPhoneBridge(context, Integer.toString(port));
+    }
+
+    /**
+     * Empties the port file so the MCP tools never send the client secret to a port this app
+     * no longer owns. Called before the bridge starts, when it fails and when the service stops.
+     */
+    static void clearPhoneBridgePort(Context context) {
+        try {
+            recordPhoneBridge(context, "");
+        } catch (IOException failure) {
+            if (!phoneBridgeFile(context).delete() && phoneBridgeFile(context).exists()) {
+                android.util.Log.w("SaplingagentLocal", "Could not clear the phone bridge port: " + failure.getMessage());
+            }
+        }
+    }
+
+    private static void recordPhoneBridge(Context context, String value) throws IOException {
         File file = phoneBridgeFile(context);
         directory(file.getParentFile());
         File staged = new File(file.getParentFile(), ".phone-bridge.tmp");
-        Files.write(staged.toPath(), Integer.toString(port).getBytes(StandardCharsets.UTF_8));
+        Files.write(staged.toPath(), value.getBytes(StandardCharsets.UTF_8));
         if (!staged.renameTo(file)) throw new IOException("Could not record the phone bridge port.");
     }
 

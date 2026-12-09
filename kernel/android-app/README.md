@@ -75,6 +75,12 @@ passwords; turn it off when you do not use it.
   into PRoot at `/run/saplingagent-phone-bridge`. Requests are
   `POST /phone/<action>` with `Authorization: Bearer <app client secret>`;
   anything else returns 401 `APP_CLIENT_REQUIRED` or 404.
+- The port file is emptied before the bridge starts, when it fails to start and
+  when the service stops, so the MCP tools never send the secret to a port the
+  app no longer owns; an empty file makes them report `PHONE_UNAVAILABLE`.
+- Each request (line, headers and body) must arrive within 3 seconds of being
+  accepted; four requests are served at a time, so idle local connections cannot
+  hold phone control for long.
 - Actions: `status`, `open_settings`, `screen` (accessibility tree of the active
   window, optional screenshot), `screenshot` (Android 11+), `tap`, `swipe`,
   `scroll`, `type`, `key`, `open` (app package or URL), `apps`. When the service

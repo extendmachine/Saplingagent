@@ -30,9 +30,13 @@ import java.util.concurrent.Executors;
 final class PhoneBridge {
     private static final String TAG = "SaplingagentPhone";
     private static final int MAX_BODY = 64 * 1024;
+    /** Reading one request (line, headers, body) must finish within this time. */
+    private static final long REQUEST_READ_MS = 3_000;
+    /** Concurrent requests; a slow or idle client holds a slot for at most REQUEST_READ_MS. */
+    private static final int WORKERS = 4;
     private final Context context;
     private final byte[] secret;
-    private final ExecutorService connections = Executors.newFixedThreadPool(2);
+    private final ExecutorService connections = Executors.newFixedThreadPool(WORKERS);
     private ServerSocket server;
 
     PhoneBridge(Context context, String secret) {
@@ -47,7 +51,9 @@ final class PhoneBridge {
             while (!server.isClosed()) {
                 try {
                     Socket socket = server.accept();
-                    connections.execute(() -> serve(socket));
+                    // The read deadline starts at accept, so queued idle connections expire too.
+                    long deadline = System.nanoTime() + REQUEST_READ_MS * 1_000_000L;
+                    connections.execute(() -> serve(socket, deadline));
                 } catch (IOException closed) {
                     return;
                 }
@@ -63,14 +69,15 @@ final class PhoneBridge {
         connections.shutdownNow();
     }
 
-    private void serve(Socket socket) {
+    private void serve(Socket socket, long deadline) {
         try (Socket connection = socket) {
-            connection.setSoTimeout(15_000);
+            checkDeadline(deadline);
+            connection.setSoTimeout((int) REQUEST_READ_MS);
             InputStream input = new BufferedInputStream(connection.getInputStream());
-            String requestLine = line(input);
+            String requestLine = line(input, deadline);
             String authorization = null;
             int length = 0;
-            for (String header = line(input); header != null && !header.isEmpty(); header = line(input)) {
+            for (String header = line(input, deadline); header != null && !header.isEmpty(); header = line(input, deadline)) {
                 int colon = header.indexOf(':');
                 if (colon < 0) continue;
                 String name = header.substring(0, colon).trim().toLowerCase(Locale.ROOT);
@@ -96,6 +103,7 @@ final class PhoneBridge {
                 int count = input.read(body, read, length - read);
                 if (count < 0) throw new IOException("Request body ended early.");
                 read += count;
+                checkDeadline(deadline);
             }
             JSONObject arguments = length == 0 ? new JSONObject() : new JSONObject(new String(body, StandardCharsets.UTF_8));
             String action = parts[1].substring("/phone/".length());
@@ -179,18 +187,35 @@ final class PhoneBridge {
     private static void reply(Socket connection, int status, JSONObject body) throws IOException {
         byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
         OutputStream output = connection.getOutputStream();
-        output.write(("HTTP/1.1 " + status + " OK\r\nContent-Type: application/json\r\nContent-Length: " + bytes.length
+        output.write(("HTTP/1.1 " + status + " " + reason(status) + "\r\nContent-Type: application/json\r\nContent-Length: " + bytes.length
             + "\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
         output.write(bytes);
         output.flush();
     }
 
-    private static String line(InputStream input) throws IOException {
+    private static String reason(int status) {
+        switch (status) {
+            case 200: return "OK";
+            case 400: return "Bad Request";
+            case 401: return "Unauthorized";
+            case 404: return "Not Found";
+            case 409: return "Conflict";
+            case 413: return "Payload Too Large";
+            default: return "Internal Server Error";
+        }
+    }
+
+    private static void checkDeadline(long deadline) throws IOException {
+        if (System.nanoTime() - deadline > 0) throw new java.net.SocketTimeoutException("Request read took too long.");
+    }
+
+    private static String line(InputStream input, long deadline) throws IOException {
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         int value;
         while ((value = input.read()) >= 0 && value != '\n') {
             if (value != '\r') buffer.write(value);
             if (buffer.size() > 8192) throw new IOException("Header line too long.");
+            checkDeadline(deadline);
         }
         return value < 0 && buffer.size() == 0 ? null : buffer.toString("UTF-8");
     }

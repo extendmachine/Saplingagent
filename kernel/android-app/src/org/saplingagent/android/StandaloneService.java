@@ -132,11 +132,19 @@ public final class StandaloneService extends Service {
 
     /** Lets the project's MCP tools reach phone control; the project still runs if this fails. */
     private void startPhoneBridge() {
+        StandaloneRuntime.clearPhoneBridgePort(this);
+        PhoneBridge bridge = null;
         try {
-            PhoneBridge bridge = new PhoneBridge(this, StandaloneRuntime.clientSecret(this));
-            StandaloneRuntime.writePhoneBridgePort(this, bridge.start());
-            phoneBridge = bridge;
-        } catch (IOException failure) {
+            bridge = new PhoneBridge(this, StandaloneRuntime.clientSecret(this));
+            int port = bridge.start();
+            synchronized (lifecycle) {
+                if (stopping) throw new IOException("service is stopping");
+                StandaloneRuntime.writePhoneBridgePort(this, port);
+                phoneBridge = bridge;
+            }
+        } catch (IOException | RuntimeException failure) {
+            if (bridge != null) bridge.stop();
+            StandaloneRuntime.clearPhoneBridgePort(this);
             Log.w(TAG, "Phone control bridge: " + failure.getMessage());
         }
     }
@@ -218,7 +226,13 @@ public final class StandaloneService extends Service {
         synchronized (SIGNAL) { SIGNAL.notifyAll(); }
         worker.shutdownNow();
         monitor.shutdownNow();
-        if (phoneBridge != null) phoneBridge.stop();
+        PhoneBridge bridge;
+        synchronized (lifecycle) {
+            bridge = phoneBridge;
+            phoneBridge = null;
+            StandaloneRuntime.clearPhoneBridgePort(this);
+        }
+        if (bridge != null) bridge.stop();
         if (aiWake.isHeld()) aiWake.release();
         if (briefWake.isHeld()) briefWake.release();
         super.onDestroy();
