@@ -264,7 +264,7 @@ TASK-20261010-013 through 018 / Codex/root / sequential detached candidate .work
 - Scope: kernel/android-app (accessibility service, loopback bridge, manifest, strings, README), backend/mcp-runtime (phone-tools.mjs, server registration, tests, CONTRACT/SERVICE), kernel/CONTRACT.md, kernel/manifest.json, TODO.md.
 - Out of scope: Termux launcher, desktop MCP catalog, granting the accessibility permission on the owner's behalf, main/release synchronization.
 - Branch / checkout: `feat/kernel-android-termux`, current checkout, from `c2ec948`.
-- Status: implemented and host-checked; phone verification pending (see TODO.md).
+- Status: implemented; host checks and on-device end-to-end browser control verified 2026-12-08 (see TODO.md). Not pushed; no main/release sync.
 
 ### TASK-20261208-003 — Ask for battery-optimization exemption on Android
 
