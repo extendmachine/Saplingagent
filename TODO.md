@@ -1,5 +1,12 @@
 # Current progress of SeedAgent
 
+## GitHub Release v1.0.4 with APK — TASK-20261209-003
+
+- Claude Code, 2026-12-09. Owner request: upload the APK to GitHub Releases; every future release ships source packages plus the APK.
+- Published https://github.com/extendmachine/Saplingagent/releases/tag/v1.0.4 (Latest, not draft/prerelease), tag `v1.0.4` → release `56a4163` unchanged. Assets built from `56a41635`, each with `.sha256`: `Saplingagent-{macOS,Linux,Windows,Android}-1.0.4-56a41635.zip` (about 4.1 MB each; audited: no private/runtime/dependency files, `delivery.json` kernelVersion 1.0.4, sourceCommit 56a41635) and `Saplingagent-Android-Standalone-1.0.4-56a41635.apk` (429 MB, sha256 `f4ede722421890ce101fa9aff81658c65320f58652fc2270d11c611091f3b9ff`, versionCode 1000400, embedded source commit 56a41635, built with main `4156897` tooling).
+- Verified: APK signing certificate SHA-256 `3019a010…184f` equals the app installed on the OnePlus (updates in place); APK payload offline in an ARM64 container reached `ready` with no downloads and `grok 1.0.106`; all 10 assets downloaded back from GitHub match the local files byte for byte and their checksums. Not verified: installing the release APK on a phone.
+- Rule: contracts/release.md "Required GitHub Releases assets", docs/release-checklist.html and AGENTS.md now require these five packages plus checksums for every release; docs/android-install.html points to the latest release APK. These docs are on main only; release branch docs update with the next promotion.
+
 ## Standalone APK with pre-installed dependencies — TASK-20261209-002
 
 - Claude Code, 2026-12-09, `main`. Owner request: package the APK and get ready for a new phone (no new phone yet).

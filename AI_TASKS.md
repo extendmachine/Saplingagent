@@ -258,6 +258,14 @@ TASK-20261010-013 through 018 / Codex/root / sequential detached candidate .work
 
 2026-10-11, Codex/root, detached .worktrees/branch-restart based on user-saved main07928eb. Runtime manager/gateway, Agent drain, frontend restart/draft/reconnect, workspace/builder drain, launcher/config/human docs implemented and self-checked with isolated tests and browser fixtures. No real inference/data/auth migration. Pending exact-version human test, main synchronization/push and first-adoption local launcher restart. Final test count and frozen SHA are recorded after freeze in .worktrees/coordination/{TODO,AI_TASKS}.md; main merge none. Other branch tips and independent canvas work preserved.
 
+### TASK-20261209-003 — Publish v1.0.4 GitHub Release with APK; APK required in every release
+
+- Execution AI / authority: Claude Code, main AI_TASKS.md. Owner request 2026-12-09: upload the APK to GitHub Releases; from now on every release carries the source packages plus the APK.
+- Scope: GitHub Release `v1.0.4` (tag already at release `56a4163`) with macOS/Linux/Windows/Android-Termux source ZIPs and the standalone APK, each with `.sha256`; contracts/release.md, docs/release-checklist.html, docs/android-install.html, AGENTS.md note, TODO.md.
+- Out of scope: moving or creating tags, release branch changes, app-store or cloud publication.
+- Branch / checkout: `main`, root checkout, from `4156897`.
+- Status: published and download-verified; release rule documented on main (see TODO.md).
+
 ### TASK-20261209-002 — Standalone APK with pre-installed dependencies
 
 - Execution AI / authority: Claude Code, main AI_TASKS.md. Owner request 2026-12-09 ("package the APK and get it ready; no new phone yet").
